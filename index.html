@@ -2948,10 +2948,13 @@ function showAuthModal() {
           const me = await Cloud.login(u, p);
           currentUser = me.name || u;
           try { localStorage.setItem(SESSION_USER_KEY, currentUser); } catch(e){}
-          if (Array.isArray(me.labels) && me.labels.includes('admin')) {
+          if (await checkIsAdmin(me)) {
             modal.classList.remove('open');
             enterAdminMode(me);
             return;
+          }
+          if (String(me.name || '').trim().toUpperCase() === 'ADMIN') {
+            showToast('חסרה תווית admin למשתמש ADMIN ב-Appwrite Console (Users -> Labels -> admin)');
           }
           const res = await Cloud.loadPlayerDoc();
           if (res.doc) applyDocToState(res.doc);
@@ -4215,6 +4218,17 @@ document.addEventListener('visibilitychange', () => {
 let _adminUsersCache = [];
 let _adminSelectedUser = null;
 
+function hasAdminLabel(u) {
+  return Array.isArray(u?.labels) && u.labels.some(l => String(l).toLowerCase() === 'admin');
+}
+async function checkIsAdmin(u) {
+  if (hasAdminLabel(u)) return true;
+  if (String(u?.name || '').trim().toUpperCase() === 'ADMIN') {
+    const srv = await Cloud.execAuthority('admin_check');
+    if (srv && srv.isAdmin) return true;
+  }
+  return false;
+}
 function enterAdminMode(me) {
   document.body.classList.add('is-admin');
   document.getElementById('hud-username').textContent = me.name || 'ADMIN';
@@ -4366,7 +4380,7 @@ document.getElementById('admin-refresh-logs').addEventListener('click', async ()
   const activeAccount = await Cloud.getActiveSessionUser();
   if (activeAccount) {
     currentUser = activeAccount.name || localStorage.getItem(SESSION_USER_KEY) || 'שחקן';
-    if (Array.isArray(activeAccount.labels) && activeAccount.labels.includes('admin')) {
+    if (await checkIsAdmin(activeAccount)) {
       enterAdminMode(activeAccount);
       return;
     }
