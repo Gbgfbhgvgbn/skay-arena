@@ -906,6 +906,7 @@ function enterFullscreenLandscape() {
   } catch (e) {}
 }
 let fsAttempted = false;
+window.addEventListener('resize', () => { if (Battle.running) Battle.layoutArena(); });
 window.addEventListener('pointerdown', () => { if (!fsAttempted) { fsAttempted = true; enterFullscreenLandscape(); } }, { passive: true });
 
 function showToast(msg) {
@@ -1085,12 +1086,24 @@ const Cloud = (function() {
     return `u_${hex}@skay.arena`;
   }
 
+  async function withNetRetry(fn) {
+    try { return await fn(); }
+    catch (e) {
+      const msg = String(e?.message || '');
+      if (e instanceof TypeError || /fetch|network/i.test(msg)) {
+        await new Promise(r => setTimeout(r, 600));
+        return await fn();
+      }
+      throw e;
+    }
+  }
+
   async function register(username, password) {
-    if (!client) init();
+    if (!client && !init()) throw new Error('ספריית הענן לא נטענה, בדוק חיבור אינטרנט');
     const { ID } = Appwrite;
     const email = toEmail(username);
-    await account.create({ userId: ID.unique(), email, password, name: username.trim() });
-    await account.createEmailPasswordSession({ email, password });
+    await withNetRetry(() => account.create({ userId: ID.unique(), email, password, name: username.trim() }));
+    await withNetRetry(() => account.createEmailPasswordSession({ email, password }));
     const me = await account.get();
     userId = me.$id;
     setOnline(true);
@@ -1098,10 +1111,14 @@ const Cloud = (function() {
   }
 
   async function login(username, password) {
-    if (!client) init();
+    if (!client && !init()) throw new Error('ספריית הענן לא נטענה, בדוק חיבור אינטרנט');
     const email = toEmail(username);
-    try { await account.deleteSession({ sessionId: 'current' }); } catch (e) {}
-    await account.createEmailPasswordSession({ email, password });
+    try {
+      const cur = await account.get();
+      if (cur && cur.email === email) { userId = cur.$id; setOnline(true); return cur; }
+      await account.deleteSession({ sessionId: 'current' });
+    } catch (e) {}
+    await withNetRetry(() => account.createEmailPasswordSession({ email, password }));
     const me = await account.get();
     userId = me.$id;
     setOnline(true);
@@ -1741,21 +1758,21 @@ function renderCollection() {
     card.className = `skay-card ${inDeck ? 'selected' : ''}`;
     card.innerHTML = `
       ${renderCardVisualHtml(c)}
-      <div class="rarity-badge" style="background:${RARITY_COLOR[c.rarity]}">${c.rarity}</div>
       ${inDeck ? `<div class="oc-deck-tag">${tr.inDeck}</div>` : ''}
-      <button class="oc-info-btn" title="פרטים">${svgIco('eye', 'ico-sm')}</button>
+      ${canUpgrade ? `<button class="oc-merge-btn">${tr.upgradeBtn(cost)}</button>` : ''}
+      <button class="oc-info-btn" title="פרטים" style="${canUpgrade ? 'top:20px;' : ''}">${svgIco('eye', 'ico-sm')}</button>
       <div class="oc-bottom">
         <div class="oc-name">${escapeHtml(cardDisplayName(c))}</div>
         <div class="oc-meta-row">
+          <span class="rarity-badge rarity-bg-${c.rarity}">${c.rarity}</span>
           <span class="oc-lvl-inline">Lv.${own.level} (${own.copies}/${cost})</span>
-          ${canUpgrade ? `<button class="oc-merge-btn">${tr.upgradeBtn(cost)}</button>` : ''}
         </div>
         <div class="oc-stats">
-          <span>${svgIco('heart', 'ico-sm')} ${st.hp}</span>
-          <span>${svgIco('sword', 'ico-sm')} ${st.atk}</span>
+          <span class="stat-hp">${svgIco('heart', 'ico-sm')} ${st.hp}</span>
+          <span class="stat-atk">${svgIco('sword', 'ico-sm')} ${st.atk}</span>
         </div>
         <div class="oc-powers-inline">
-          ${(c.powers || []).slice(0, 4).map(p => `<span class="oc-pw-item">${svgIco(p.power_id, 'ico-sm')}<span class="oc-pw-qty">${p.quantity}</span></span>`).join('')}
+          ${(c.powers || []).slice(0, 4).map(p => `<span class="oc-pw-item">${svgIco(p.power_id, 'oc-pw-ico')}<span class="oc-pw-qty">${p.quantity}</span></span>`).join('')}
         </div>
       </div>`;
     card.querySelector('.oc-info-btn').onclick = (ev) => { ev.stopPropagation(); showCardInspector(c, own); };
@@ -1777,20 +1794,26 @@ function renderCollection() {
   });
 }
 
-function showCardInspector(c, own) {
+function showCardInspector(c, own, onCloseCb) {
   const st = getCardStats(c, own?.level || 1);
-  const pws = (c.powers || []).map(p => `<div style="display:flex;align-items:center;gap:6px;margin:4px 0;">${svgIco(p.power_id)} <strong>${escapeHtml(powerDisplayName(p.power_id))} (x${p.quantity})</strong> — <span style="font-size:11px;color:var(--text-muted);">${escapeHtml(powerDisplayDesc(p.power_id))}</span></div>`).join('');
+  const pws = (c.powers || []).map(p => {
+    const rem = own?.powersLeft ? (own.powersLeft[p.power_id] ?? 0) : p.quantity;
+    return `<div style="display:flex;align-items:center;gap:6px;margin:4px 0;">${svgIco(p.power_id)} <strong>${escapeHtml(powerDisplayName(p.power_id))} (${rem}/${p.quantity})</strong> — <span style="font-size:11px;color:var(--text-muted);">${escapeHtml(powerDisplayDesc(p.power_id))}</span></div>`;
+  }).join('');
   const leg = c.legend_ability_id ? `<div style="margin-top:8px;padding:6px;border-radius:8px;background:rgba(245,158,11,.15);border:1px solid #f59e0b;"><strong>${svgIco('crown')} ${escapeHtml(powerDisplayName(c.legend_ability_id))}</strong><div style="font-size:11px;">${escapeHtml(powerDisplayDesc(c.legend_ability_id))}</div></div>` : '';
+  const hpTxt = own?.hp !== undefined ? `${Math.round(own.hp)}/${own.maxHp}` : `${st.hp}`;
+  const atkTxt = own?.curAtk !== undefined ? `${own.curAtk}` : `${st.atk}`;
   showDialog(cardDisplayName(c), `
-    <div style="display:flex;gap:12px;align-items:flex-start;">
-      <div style="width:92px;height:126px;position:relative;border-radius:10px;overflow:hidden;flex-shrink:0;">${renderCardVisualHtml(c)}</div>
+    <div style="display:flex;gap:12px;align-items:flex-start;text-align:start;">
+      <div style="width:92px;height:132px;position:relative;border-radius:10px;overflow:hidden;flex-shrink:0;">${renderCardVisualHtml(c)}</div>
       <div style="flex:1;font-size:12px;">
         <div><strong>${c.rarity.toUpperCase()}</strong> | Lv.${own?.level || 1}</div>
-        <div style="margin:4px 0;">${svgIco('heart')} ${st.hp} &nbsp; ${svgIco('sword')} ${st.atk} &nbsp; SPD: ${st.spd}</div>
+        <div style="margin:4px 0;">${svgIco('heart')} ${hpTxt} &nbsp; ${svgIco('sword')} ${atkTxt} &nbsp; SPD: ${st.spd}</div>
         ${pws}${leg}
       </div>
-    </div>`, [{ text: t().ok, primary: true }]);
+    </div>`, [{ text: t().ok, primary: true, onClick: onCloseCb }]);
 }
+
 
 function autofillDeck() {
   const best = Object.keys(state.owned)
@@ -2069,7 +2092,11 @@ function openPackModal(kind) {
               <div class="oc-bottom"><div class="oc-name">${escapeHtml(cardDisplayName(g.card))}</div></div>
             </div>
           </div>`;
-        w.onclick = () => { if (!w.classList.contains('flipped')) { w.classList.add('flipped'); SFX.hit(); } };
+        w.onclick = () => {
+          if (w.classList.contains('flipped') || w.classList.contains('flipping')) return;
+          w.classList.add('flipping'); SFX.hit();
+          setTimeout(() => { w.classList.remove('flipping'); w.classList.add('flipped'); }, 150);
+        };
         row.appendChild(w);
       });
       btnAll.onclick = () => { row.querySelectorAll('.flip-card-wrap').forEach(x => x.classList.add('flipped')); SFX.pack(); };
@@ -2154,7 +2181,7 @@ function showAuthModal() {
       }
       modal.classList.remove('open');
       onLoggedInReady();
-    } catch (e) { err.textContent = e?.message || 'שגיאת התחברות'; }
+    } catch (e) { err.textContent = /fetch|network/i.test(String(e?.message||'')) ? 'שגיאת רשת (Failed to fetch) — בדוק חיבור אינטרנט ורענן' : (e?.message || 'שגיאת התחברות'); }
   };
 
   const btnReg = document.createElement('button');
@@ -2176,7 +2203,7 @@ function showAuthModal() {
       await Cloud.savePlayerDoc(state, currentUser);
       modal.classList.remove('open');
       onLoggedInReady();
-    } catch (e) { err.textContent = e?.message || 'שגיאת הרשמה'; }
+    } catch (e) { err.textContent = /fetch|network/i.test(String(e?.message||'')) ? 'שגיאת רשת (Failed to fetch) — בדוק חיבור אינטרנט ורענן' : (e?.message || 'שגיאת הרשמה'); }
   };
 
   act.appendChild(btnLogin); act.appendChild(btnReg);
@@ -2226,7 +2253,20 @@ function mulberry32(a) {
 
 const Battle = {
   running: false, paused: false, _battleId: 0, mode: 'ai', stageNum: 1, isBoss: false,
-  turn: 0, units: [], rng: Math.random, liveBattleId: null, timer: null,
+  turn: 0, units: [], rng: Math.random, liveBattleId: null, timer: null, fxRings: [], fxSlashes: [], fxParticles: [], fxRaf: null, _onResize: null,
+
+  layoutArena() {
+    const arena = document.getElementById('view-battle');
+    if (!arena) return;
+    const w = arena.clientWidth || window.innerWidth;
+    const h = arena.clientHeight || window.innerHeight;
+    const maxRowH = Math.max(88, Math.floor((h - 28) / 2));
+    const maxCardWByRow = Math.floor((w - 56) / 5);
+    const cardH = Math.min(maxRowH, Math.floor(maxCardWByRow * 1.5), 168);
+    const cardW = Math.max(58, Math.floor(cardH / 1.5));
+    document.documentElement.style.setProperty('--battle-card-w', `${cardW}px`);
+    document.documentElement.style.setProperty('--battle-card-h', `${cardH}px`);
+  },
 
   makeUnit(card, level, side, slotIdx) {
     const st = getCardStats(card, level);
@@ -2234,7 +2274,7 @@ const Battle = {
     const maxHp = Math.max(10, Math.round(st.hp * scale));
     const baseAttack = Math.max(2, Math.round(st.atk * scale));
     return {
-      uid: `${side}_${slotIdx}_${card.id}`, card, side, slotIdx,
+      uid: `${side}_${slotIdx}_${card.id}`, card, level: st.level, side, slotIdx,
       maxHp, hp: maxHp, baseAttack, baseSpeed: st.spd,
       shield: 0, shieldTurns: 0, dodgePct: 0, dodgeTurns: 0,
       atkBuffs: [], spdBuffs: [], spdSlows: [], poisons: [], burns: [],
@@ -2285,14 +2325,18 @@ const Battle = {
       ...eEntries.map((e, i) => this.makeUnit(CARDS_BY_ID[e.id] || GAME_DATA.cards[0], e.level, 'enemy', i))
     ];
 
+    document.documentElement.style.setProperty('--speed-mult', String(state.speed || 1));
     switchView('battle');
+    this.layoutArena();
     this.renderArenaCards();
+    this.fxRings = []; this.fxSlashes = []; this.fxParticles = [];
+    this.initCanvas();
     document.getElementById('battle-turn').textContent = t().turn(1);
     document.getElementById('battle-ticker').textContent = t().battleStart;
     this.scheduleNextTick(myId, 650);
   },
 
-  stop() { this.running = false; clearTimeout(this.timer); },
+  stop() { this.running = false; clearTimeout(this.timer); if (this.fxRaf) cancelAnimationFrame(this.fxRaf); if (this._onResize) window.removeEventListener('resize', this._onResize); },
   pause() { this.paused = true; },
   resume() { this.paused = false; },
 
@@ -2305,21 +2349,32 @@ const Battle = {
       div.className = `battle-card ${u.side === 'enemy' ? 'enemy' : ''} ${u.alive ? '' : 'dead'}`;
       div.id = `bc-${u.uid}`;
       div.innerHTML = `
-        ${renderCardVisualHtml(u.card)}
-        <div class="power-video-layer"></div>
-        <div class="power-anim-layer"></div>
-        <div class="status-strip" id="st-${u.uid}"></div>
-        <div class="hp-bar-track">
-          <div class="hp-bar-fill" id="hp-${u.uid}" style="width:100%;"></div>
-          <div class="shield-bar-fill" id="sh-${u.uid}" style="width:0%;"></div>
-        </div>
-        <div class="oc-bottom">
-          <div class="oc-name">${escapeHtml(cardDisplayName(u.card))}</div>
-          <div class="oc-stats">
-            <span class="stat-hp" id="hpt-${u.uid}">${u.hp}</span>
-            <span class="stat-atk" id="atkt-${u.uid}">${u.baseAttack}</span>
+        <div class="skay-card">
+          ${renderCardVisualHtml(u.card)}
+          <div class="power-video-layer"></div>
+          <div class="power-anim-layer"></div>
+          <div class="status-strip" id="st-${u.uid}"></div>
+          <div class="hp-bar-track" style="position:absolute;top:0;left:0;right:0;z-index:8;border-radius:0;">
+            <div class="hp-bar-fill ${u.side === 'enemy' ? 'enemy' : ''}" id="hp-${u.uid}" style="width:100%;"></div>
+            <div class="shield-bar-fill" id="sh-${u.uid}" style="width:0%;"></div>
+          </div>
+          <div class="oc-bottom">
+            <div class="oc-name">${escapeHtml(cardDisplayName(u.card))}</div>
+            <div class="oc-meta-row">
+              <span class="oc-lvl-inline">Lv.${u.level || 1}</span>
+              <div class="oc-powers-inline" id="pw-${u.uid}"></div>
+            </div>
+            <div class="oc-stats">
+              <span class="stat-hp" id="hps-${u.uid}">${svgIco('heart', 'ico-sm')} <span id="hpt-${u.uid}">${u.hp}</span></span>
+              <span class="stat-atk" id="atks-${u.uid}">${svgIco('sword', 'ico-sm')} <span id="atkt-${u.uid}">${u.baseAttack}</span></span>
+            </div>
           </div>
         </div>`;
+      div.onclick = () => {
+        if (!this.running) return;
+        this.pause();
+        showCardInspector(u.card, { level: u.level, hp: u.hp, maxHp: u.maxHp, curAtk: this.getEffectiveAtk(u), powersLeft: u.powersLeft }, () => this.resume());
+      };
       (u.side === 'player' ? pRow : eRow).appendChild(div);
       this.updateUnitUI(u);
     });
@@ -2329,17 +2384,30 @@ const Battle = {
     const el = document.getElementById(`bc-${u.uid}`); if (!el) return;
     el.classList.toggle('dead', !u.alive);
     el.classList.toggle('frozen', u.frozenTurns > 0);
-    el.classList.toggle('shield', u.shield > 0);
     el.classList.toggle('taunting', !!u.taunt);
     const hpEl = document.getElementById(`hp-${u.uid}`);
     const shEl = document.getElementById(`sh-${u.uid}`);
     const hpt = document.getElementById(`hpt-${u.uid}`);
     const atkt = document.getElementById(`atkt-${u.uid}`);
+    const atks = document.getElementById(`atks-${u.uid}`);
+    const hps = document.getElementById(`hps-${u.uid}`);
     const stEl = document.getElementById(`st-${u.uid}`);
+    const pwEl = document.getElementById(`pw-${u.uid}`);
     if (hpEl) hpEl.style.width = `${Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100))}%`;
     if (shEl) shEl.style.width = `${Math.max(0, Math.min(100, (u.shield / u.maxHp) * 100))}%`;
     if (hpt) hpt.textContent = String(Math.max(0, Math.round(u.hp)));
-    if (atkt) atkt.textContent = String(this.getEffectiveAtk(u));
+    const curAtk = this.getEffectiveAtk(u);
+    if (atkt) atkt.textContent = String(curAtk);
+    if (atks) {
+      atks.classList.toggle('stat-buffed', curAtk > u.baseAttack);
+      atks.classList.toggle('stat-debuffed', curAtk < u.baseAttack);
+    }
+    if (hps) hps.classList.toggle('stat-buffed', u.shield > 0);
+    if (pwEl) {
+      const items = Object.entries(u.powersLeft || {}).filter(([, q]) => q > 0)
+        .map(([pid, q]) => `<span class="oc-pw-item">${svgIco(pid, 'oc-pw-ico')}<span class="oc-pw-qty">${q}</span></span>`);
+      pwEl.innerHTML = items.join('');
+    }
     if (stEl) {
       let badges = '';
       if (u.shield > 0) badges += `<span class="st-badge">${svgIco('shield', 'ico-sm')}</span>`;
@@ -2364,24 +2432,95 @@ const Battle = {
     setTimeout(() => f.remove(), 850);
   },
 
-  playPowerVideoOnCard(u, pid) {
+  shakeArena() {
+    const a = document.getElementById('view-battle');
+    if (!a) return;
+    a.classList.remove('arena-shaking'); void a.offsetWidth; a.classList.add('arena-shaking');
+  },
+
+  initCanvas() {
+    const canvas = document.getElementById('fx-canvas');
+    if (!canvas) return;
+    this._onResize = () => { canvas.width = canvas.clientWidth || 600; canvas.height = canvas.clientHeight || 300; };
+    this._onResize(); window.addEventListener('resize', this._onResize);
+    const tickFx = () => {
+      if (!this.running) return;
+      const spd = Math.max(1, state.speed || 1);
+      const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = this.fxRings.length - 1; i >= 0; i--) {
+        const r = this.fxRings[i]; r.radius += 3 * spd; r.life -= 0.06 * spd;
+        if (r.life <= 0) { this.fxRings.splice(i, 1); continue; }
+        ctx.save(); ctx.globalAlpha = Math.max(0, r.life); ctx.strokeStyle = r.color; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      for (let i = this.fxSlashes.length - 1; i >= 0; i--) {
+        const s = this.fxSlashes[i]; s.t += 0.14 * spd;
+        if (s.t >= 1) { this.spawnRing(s.x2, s.y2, s.color); this.spawnBurstXY(s.x2, s.y2, s.color, s.crit ? 14 : 8); this.fxSlashes.splice(i, 1); continue; }
+        const cx = (s.x1 + s.x2) / 2 + s.curve, cy = (s.y1 + s.y2) / 2;
+        const px = (1-s.t)*(1-s.t)*s.x1 + 2*(1-s.t)*s.t*cx + s.t*s.t*s.x2;
+        const py = (1-s.t)*(1-s.t)*s.y1 + 2*(1-s.t)*s.t*cy + s.t*s.t*s.y2;
+        ctx.save(); ctx.strokeStyle = s.color; ctx.lineWidth = s.crit ? 4.5 : 3; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(s.prevX, s.prevY); ctx.lineTo(px, py); ctx.stroke(); ctx.restore();
+        s.prevX = px; s.prevY = py;
+      }
+      for (let i = this.fxParticles.length - 1; i >= 0; i--) {
+        const pt = this.fxParticles[i]; pt.x += pt.vx * spd; pt.y += pt.vy * spd; pt.life -= 0.05 * spd;
+        if (pt.life <= 0) { this.fxParticles.splice(i, 1); continue; }
+        ctx.save(); ctx.globalAlpha = Math.max(0, pt.life); ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      this.fxRaf = requestAnimationFrame(tickFx);
+    };
+    this.fxRaf = requestAnimationFrame(tickFx);
+  },
+
+  getUnitCenter(u) {
+    const el = document.getElementById(`bc-${u.uid}`);
+    if (!el || !el.offsetParent) return { x: 0, y: 0 };
+    const row = el.offsetParent;
+    return { x: row.offsetLeft + el.offsetLeft + el.offsetWidth / 2, y: row.offsetTop + el.offsetTop + el.offsetHeight / 2 };
+  },
+  spawnSlash(fromU, toU, color = '#fde047', crit = false) {
+    const a = this.getUnitCenter(fromU), b = this.getUnitCenter(toU);
+    if (!a.x && !b.x) return;
+    this.fxSlashes.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, prevX: a.x, prevY: a.y, t: 0, curve: (Math.random() - 0.5) * 70, color, crit });
+  },
+  spawnRing(x, y, color) { this.fxRings.push({ x, y, radius: 7, life: 1, color }); },
+  spawnBurst(u, color = '#ff4d6d', count = 10) { const c = this.getUnitCenter(u); if (!c.x && !c.y) return; this.spawnRing(c.x, c.y, color); this.spawnBurstXY(c.x, c.y, color, count); },
+  spawnBurstXY(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 4.5;
+      this.fxParticles.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, size: 2 + Math.random() * 3, color, life: 1 });
+    }
+  },
+
+  playPowerVideoOnCard(u, pid, type = 'card') {
     const el = document.getElementById(`bc-${u.uid}`); if (!el) return;
-    const pop = document.createElement('div');
-    pop.className = 'power-pop-badge';
-    pop.innerHTML = svgIco(pid, 'ico');
-    el.appendChild(pop);
-    setTimeout(() => pop.remove(), 750);
+    el.classList.add('power-aura-flash');
+    setTimeout(() => el.classList.remove('power-aura-flash'), 620);
+    if (type === 'card') {
+      const pop = document.createElement('div');
+      pop.className = 'power-pop-badge';
+      pop.innerHTML = `${svgIco(pid)}<span>${escapeHtml(powerDisplayName(pid))}</span>`;
+      el.appendChild(pop);
+      setTimeout(() => pop.remove(), 750);
+    }
+    this.spawnBurst(u, POWER_COLOR[pid] || '#fde047', 10);
     const pData = GAME_DATA.powers[pid] || GAME_DATA.legends[pid];
-    if (pData?.card_effect_video && AssetEngine.assetsReachable) {
-      const layer = el.querySelector('.power-video-layer');
+    const relVid = type === 'card' ? pData?.card_effect_video : pData?.animation_effect_video;
+    if (relVid && (AssetEngine.assetsReachable || AssetEngine.blobMap.size > 0)) {
+      const layer = el.querySelector(type === 'card' ? '.power-video-layer' : '.power-anim-layer');
       if (layer) {
         const v = document.createElement('video');
-        v.src = AssetEngine.resolve(pData.card_effect_video);
+        v.src = AssetEngine.resolve(relVid);
         v.muted = true; v.playsInline = true; v.autoplay = true;
-        v.onended = () => v.remove(); v.onerror = () => v.remove();
+        v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'cover';
+        v.onloadeddata = () => { layer.style.opacity = '1'; try { v.playbackRate = state.speed || 1; } catch(e){} };
+        v.onended = () => { layer.style.opacity = '0'; v.remove(); };
+        v.onerror = () => { layer.style.opacity = '0'; v.remove(); };
         layer.innerHTML = ''; layer.appendChild(v);
-        v.play().catch(() => v.remove());
-        setTimeout(() => { if (v.isConnected) v.remove(); }, 1800);
+        v.play().catch(() => { layer.style.opacity = '0'; v.remove(); });
+        setTimeout(() => { if (v.isConnected) { layer.style.opacity = '0'; v.remove(); } }, 1800);
       }
     }
   },
@@ -2390,7 +2529,7 @@ const Battle = {
     if (!u.alive || amount <= 0) return;
     const gained = Math.min(u.maxHp - u.hp, amount);
     u.hp += gained;
-    if (gained > 0) { this.spawnFloat(u, `+${gained}`, 'heal'); this.updateUnitUI(u); }
+    if (gained > 0) { this.spawnBurst(u, '#4ade80', 8); this.spawnFloat(u, `+${gained}`, 'heal'); this.updateUnitUI(u); }
   },
 
   applyDamage(attacker, target, rawDmg, opts = {}) {
@@ -2407,9 +2546,11 @@ const Battle = {
       target.shield -= absorbed; dmg -= absorbed;
     }
     target.hp = Math.max(0, target.hp - dmg);
+    if (attacker && !opts.noReflect) this.spawnSlash(attacker, target, opts.color || (opts.crit ? '#fde047' : '#ff4d6d'), !!opts.crit);
+    else this.spawnBurst(target, opts.color || '#ff4d6d', 10);
     this.spawnFloat(target, `-${dmg}`, opts.crit ? 'crit' : 'dmg');
     const el = document.getElementById(`bc-${target.uid}`);
-    if (el) { el.classList.add('hit-red'); setTimeout(() => el.classList.remove('hit-red'), 240); }
+    if (el) { const shk = opts.crit ? 'shake-heavy' : 'shake-light'; el.classList.add('hit-red', shk); setTimeout(() => el.classList.remove('hit-red', shk), 340); }
     if (target.reflect && attacker && attacker.alive && !opts.noReflect) {
       const refDmg = Math.max(1, Math.round(dmg * target.reflect.pct));
       this.applyDamage(target, attacker, refDmg, { noReflect: true, ignoresDodge: true });
@@ -2444,20 +2585,24 @@ const Battle = {
     if (!aliveP.length || !aliveE.length) { this.endBattle(aliveP.length > 0); return; }
 
     this.turn += 1;
-    const isSudden = this.turn >= 28;
+    if (this.turn >= 45) {
+      this.endBattle(false, 'עברו 45 תורות — הקרב נגמר בהפסד אוטומטי!');
+      return;
+    }
+    const isSudden = this.turn >= 25;
     document.getElementById('battle-turn').textContent = isSudden ? t().suddenDeath(this.turn) : t().turn(this.turn);
 
-    // Arena Surge every 3 turns
+    // Arena Surge every 3 turns (no healing after turn 25 so battles never stall)
     if (this.turn % 3 === 0) {
-      const wave = (this.turn / 3) % 4;
-      const msg = wave === 1 ? 'גל זירה: ריפוי +12% לכולם!' : wave === 2 ? 'גל זירה: מגן +15% לכולם!' : wave === 3 ? 'גל זירה: האצת תקיפה!' : 'גל זירה: זעם התקפה +15%!';
+      const wave = isSudden ? 0 : (this.turn / 3) % 4;
+      const msg = wave === 1 ? 'גל זירה: ריפוי +12% לכולם!' : wave === 2 ? 'גל זירה: מגן +15% לכולם!' : wave === 3 ? 'גל זירה: האצת תקיפה!' : 'גל זירה: זעם התקפה +18%!';
       document.getElementById('battle-ticker').textContent = msg;
       SFX.aura();
       this.units.filter(u => u.alive).forEach(u => {
         if (wave === 1) this.healUnit(u, Math.round(u.maxHp * 0.12));
-        else if (wave === 2) { u.shield += Math.round(u.maxHp * 0.15); this.updateUnitUI(u); }
-        else if (wave === 3) u.spdBuffs.push({ amount: 0.2, turns: 2 });
-        else u.atkBuffs.push({ amount: Math.round(u.baseAttack * 0.15), turns: 2 });
+        else if (wave === 2) { u.shield += Math.round(u.maxHp * 0.15); this.spawnBurst(u, '#38bdf8', 7); this.updateUnitUI(u); }
+        else if (wave === 3) { u.spdBuffs.push({ amount: 0.2, turns: 2 }); this.spawnBurst(u, '#facc15', 7); }
+        else { u.atkBuffs.push({ amount: Math.round(u.baseAttack * 0.18), turns: 2 }); this.spawnBurst(u, '#f97316', 7); }
       });
     }
 
@@ -2530,7 +2675,7 @@ const Battle = {
     } else {
       const taunter = enemies.find(e => e.taunt);
       const tgt = taunter || enemies[Math.floor(this.rng() * enemies.length)];
-      const curAtk = this.getEffectiveAtk(actor) * (isSudden ? 1.5 : 1);
+      const curAtk = this.getEffectiveAtk(actor) * (isSudden ? (1.5 + (this.turn - 25) * 0.15) : 1);
       SFX.hit();
       this.applyDamage(actor, tgt, curAtk);
     }
@@ -2577,7 +2722,7 @@ const Battle = {
     else if (lid === 'legend_emerald_overgrowth') { enemies.slice(0, 2).forEach(e => { e.spdSlows.push({ pct: 0.35, turns: 2 }); this.playPowerVideoOnCard(e, lid); this.applyDamage(u, e, curAtk * 0.55); }); allies.forEach(a => this.healUnit(a, Math.round(a.maxHp * 0.1))); }
   },
 
-  endBattle(playerWon) {
+  endBattle(playerWon, customLoseMsg) {
     const liveId = this.liveBattleId;
     this.stop(); const tr = t();
     if (this.mode === 'fvf') {
@@ -2603,7 +2748,7 @@ const Battle = {
       ]);
     } else {
       SFX.lose();
-      showDialog(tr.loseTitle, tr.loseBody(this.turn), [
+      showDialog(tr.loseTitle, customLoseMsg ? `<p>${escapeHtml(customLoseMsg)}</p>` : tr.loseBody(this.turn), [
         { text: tr.retry, primary: true, onClick: () => Battle.start({ mode: 'ai', stage: this.stageNum, isBoss: this.isBoss }) },
         { text: 'לשלבים', onClick: () => switchView('levels') }
       ]);
@@ -2683,6 +2828,7 @@ document.getElementById('btn-play-current-level').addEventListener('click', () =
 document.getElementById('btn-speed').addEventListener('click', () => {
   const speeds = [1, 1.5, 2, 3];
   state.speed = speeds[(speeds.indexOf(state.speed || 1) + 1) % speeds.length];
+  document.documentElement.style.setProperty('--speed-mult', String(state.speed));
   updateHUD(); saveState();
 });
 document.getElementById('btn-retreat').addEventListener('click', () => { Battle.stop(); switchView('levels'); });
