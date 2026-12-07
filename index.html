@@ -10,6 +10,7 @@
 <title>Skay Arena</title>
 <link rel="manifest" id="pwa-manifest">
 <script src="https://cdn.jsdelivr.net/npm/appwrite@29.5.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
   :root {
     --app-w: 100vw;
@@ -105,6 +106,14 @@
   body.in-battle .hud-menu-pills { display: none; }
   body.in-battle .hud-nav-main { display: none; }
   body.in-battle .hud-nav-battle { display: flex; }
+  body.is-admin .hud-menu-pills, body.is-admin #hud-stage, body.is-admin .hud-nav-main > button:not(#btn-settings), body.is-admin .hud-nav-battle { display: none !important; }
+  #view-admin { flex-direction: column; padding: 10px 14px; gap: 10px; overflow-y: auto; }
+  .admin-grid { display: grid; grid-template-columns: 320px 1fr; gap: 10px; flex: 1; min-height: 0; }
+  @media (max-width: 760px) { .admin-grid { grid-template-columns: 1fr; } }
+  .admin-panel { background: var(--bg-panel); border: 1.5px solid var(--border-gold); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
+  .admin-user-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border-warm); background: rgba(20,13,8,0.85); cursor: pointer; }
+  .admin-user-row.selected { border-color: var(--gold-bright); background: rgba(180,83,9,0.25); }
+  .admin-log-box { background: #0c0805; border: 1px solid var(--border-warm); border-radius: 8px; padding: 8px; font-family: monospace; font-size: 11px; color: #cbd5e1; max-height: 340px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; direction: ltr; text-align: left; }
 
   .battle-ticker {
     flex: 1; min-width: 0; font-size: 10.5px; color: var(--text-cream);
@@ -980,11 +989,44 @@
         <div style="font-size:10.5px;color:var(--text-muted);" id="events-header-sub">טוען נתוני איבנטים מהענן / GitHub Pages...</div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
-        <button class="btn" id="btn-events-config">הגדר URL</button>
         <button class="btn btn-gold" id="btn-events-refresh">רענן</button>
       </div>
     </div>
     <div id="events-content" style="display:flex;flex-direction:column;gap:10px;flex:1 0 auto;"></div>
+  </section>
+
+  <!-- ADMIN PANEL (NO GAMEPLAY) -->
+  <section class="view-screen" id="view-admin">
+    <div class="shop-header">
+      <div>
+        <div style="font-size:15px;font-weight:900;color:var(--gold-bright);">פאנל ניהול מערכת (ADMIN)</div>
+        <div style="font-size:10.5px;color:var(--text-muted);">ניהול משתמשים, קלפים, מטבעות, סיסמאות ולוגי שרת — מצב צפייה/ניהול בלבד</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn active" id="admin-tab-users">משתמשים</button>
+        <button class="btn" id="admin-tab-logs">לוגים ורשומות שרת</button>
+        <button class="btn btn-danger" id="admin-logout-btn">התנתק</button>
+      </div>
+    </div>
+    <div id="admin-users-wrap" class="admin-grid">
+      <div class="admin-panel">
+        <div style="display:flex;gap:5px;">
+          <input type="text" class="text-input" id="admin-search" placeholder="חפש שם או קוד חבר..." style="font-size:11px;padding:6px;text-align:start;">
+          <button class="btn btn-gold" id="admin-refresh-users">רענן</button>
+        </div>
+        <div id="admin-user-list" style="display:flex;flex-direction:column;gap:5px;overflow-y:auto;flex:1;"></div>
+      </div>
+      <div class="admin-panel" id="admin-user-detail">
+        <div style="margin:auto;color:var(--text-muted);font-size:12px;">בחר משתמש מהרשימה כדי לצפות בפרטים ולנהל אותו</div>
+      </div>
+    </div>
+    <div id="admin-logs-wrap" class="admin-panel" style="display:none;flex:1;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="pane-title">לוגים ורשומות שרת (Appwrite Executions & Rows)</span>
+        <button class="btn btn-gold" id="admin-refresh-logs">טען לוגים</button>
+      </div>
+      <div class="admin-log-box" id="admin-logs-box">לחץ על "טען לוגים" כדי למשוך רשומות ולוגים מהשרת...</div>
+    </div>
   </section>
 
   <!-- BATTLE ARENA -->
@@ -1343,21 +1385,38 @@ const Cloud = (function() {
     }
   }
 
-  async function register(username, password) {
+  async function sendRegisterEmailCode(email) {
     if (!client && !init()) throw new Error('ספריית הענן לא נטענה, בדוק חיבור אינטרנט');
     const { ID } = Appwrite;
-    const email = toEmail(username);
-    await withNetRetry(() => account.create({ userId: ID.unique(), email, password, name: username.trim() }));
-    await withNetRetry(() => account.createEmailPasswordSession({ email, password }));
-    const me = await account.get();
-    userId = me.$id;
-    setOnline(true);
-    return me;
+    return await withNetRetry(() => account.createEmailToken({ userId: ID.unique(), email: email.trim().toLowerCase() }));
   }
 
-  async function login(username, password) {
+  async function verifyRegisterEmailCode(tokenUserId, code, username, password) {
+    if (!client && !init()) throw new Error('ספריית הענן לא נטענה');
+    try { await account.deleteSession({ sessionId: 'current' }); } catch (e) {}
+    await withNetRetry(() => account.createSession({ userId: tokenUserId, secret: code.trim() }));
+    const me = await account.get();
+    if (me.passwordUpdate) {
+      await account.deleteSession({ sessionId: 'current' });
+      throw new Error('אימייל זה כבר רשום במערכת — התחבר עם סיסמה');
+    }
+    await withNetRetry(() => account.updateName({ name: username.trim() }));
+    await withNetRetry(() => account.updatePassword({ password }));
+    const updated = await account.get();
+    userId = updated.$id;
+    setOnline(true);
+    return updated;
+  }
+
+  async function changePassword(oldPassword, newPassword) {
+    if (!account) throw new Error('לא מחובר לענן');
+    return await withNetRetry(() => account.updatePassword({ password: newPassword, oldPassword }));
+  }
+
+  async function login(identifier, password) {
     if (!client && !init()) throw new Error('ספריית הענן לא נטענה, בדוק חיבור אינטרנט');
-    const email = toEmail(username);
+    const raw = (identifier || '').trim();
+    const email = raw.includes('@') ? raw.toLowerCase() : toEmail(raw);
     try {
       const cur = await account.get();
       if (cur && cur.email === email) { userId = cur.$id; setOnline(true); return cur; }
@@ -1695,7 +1754,7 @@ const Cloud = (function() {
   }
 
   return {
-    init, pingServer, register, login, getActiveSessionUser, logout, execAuthority, isAuthorityActive: () => authorityActive,
+    init, pingServer, sendRegisterEmailCode, verifyRegisterEmailCode, changePassword, login, getActiveSessionUser, logout, execAuthority, isAuthorityActive: () => authorityActive,
     loadPlayerDoc, savePlayerDoc, findProfileByCode, getProfileById,
     loadMessages, sendMessage, subscribeChat, subscribeGlobalChat, createBattleInvite, updateBattleStatus, subscribeBattles,
     diagnoseTables, fetchPendingBattleInvites, fetchArenaProfiles,
@@ -2824,86 +2883,140 @@ function showDialog(title, bodyHtml, actions) {
 
 function showAuthModal() {
   const modal = document.getElementById('dialog-modal');
-  document.getElementById('dialog-title').textContent = 'התחברות / הרשמה לענן';
-  document.getElementById('dialog-body').innerHTML = `
-    <div style="display:flex;flex-direction:column;gap:8px;">
-      <input type="text" class="text-input" id="auth-user" placeholder="שם משתמש">
-      <div class="pass-wrap">
-        <input type="password" class="text-input" id="auth-pass" placeholder="סיסמה סודית (8+ תווים)">
-        <button type="button" class="pass-eye" id="auth-eye">${svgIco('eye', 'ico-sm')}</button>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <div class="avatar-circle" id="auth-avatar-preview" style="width:36px;height:36px;">P</div>
-        <button type="button" class="btn" id="auth-pick-avatar">${svgIco('camera', 'ico-sm')} תמונת פרופיל (אופציונלי)</button>
-      </div>
-      <div id="auth-err" style="color:#f87171;font-size:11px;min-height:14px;"></div>
-    </div>`;
+  let mode = 'login';
   let pendingAvatar = '';
-  document.getElementById('auth-eye').onclick = () => {
-    const inp = document.getElementById('auth-pass');
-    inp.type = inp.type === 'password' ? 'text' : 'password';
-  };
-  document.getElementById('auth-pick-avatar').onclick = () => {
-    const fi = document.getElementById('avatar-file-input');
-    fi.onchange = async () => {
-      if (fi.files?.[0]) {
-        pendingAvatar = await compressAvatarFile(fi.files[0]);
-        document.getElementById('auth-avatar-preview').innerHTML = renderAvatarHtml(document.getElementById('auth-user').value, pendingAvatar);
-      }
+  let otpUserId = null;
+
+  function renderAuthForm() {
+    document.getElementById('dialog-title').textContent = mode === 'login' ? 'התחברות לענן' : 'הרשמה חדשה (אימות אימייל)';
+    document.getElementById('dialog-body').innerHTML = `
+      <div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;">
+        <button type="button" class="btn ${mode==='login'?'active':''}" id="tab-auth-login">התחברות</button>
+        <button type="button" class="btn ${mode==='register'?'active':''}" id="tab-auth-reg">הרשמה חדשה</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <input type="text" class="text-input" id="auth-user" placeholder="${mode==='login' ? 'אימייל (לחדשים) או שם משתמש' : 'בחר שם משתמש'}">
+        ${mode === 'register' ? `<input type="email" class="text-input" id="auth-email" placeholder="אימייל אמיתי לקבלת קוד אימות">` : ''}
+        <div class="pass-wrap">
+          <input type="password" class="text-input" id="auth-pass" placeholder="סיסמה סודית (8+ תווים)">
+          <button type="button" class="pass-eye" id="auth-eye">${svgIco('eye', 'ico-sm')}</button>
+        </div>
+        ${mode === 'register' ? `
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="avatar-circle" id="auth-avatar-preview" style="width:36px;height:36px;">P</div>
+            <button type="button" class="btn" id="auth-pick-avatar">${svgIco('camera', 'ico-sm')} תמונת פרופיל (אופציונלי)</button>
+          </div>
+          <div id="auth-otp-box" style="display:none;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--border-gold);border-radius:8px;background:rgba(0,0,0,0.35);">
+            <div style="font-size:11px;color:#fde68a;">נשלח קוד בן 6 ספרות למייל שלך. הזן אותו כאן לאימות:</div>
+            <input type="text" class="text-input" id="auth-otp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="קוד אימות (6 ספרות)">
+          </div>` : ''}
+        <div id="auth-err" style="color:#f87171;font-size:11px;min-height:14px;"></div>
+      </div>`;
+
+    document.getElementById('tab-auth-login').onclick = () => { mode = 'login'; otpUserId = null; renderAuthForm(); };
+    document.getElementById('tab-auth-reg').onclick = () => { mode = 'register'; otpUserId = null; renderAuthForm(); };
+    document.getElementById('auth-eye').onclick = () => {
+      const inp = document.getElementById('auth-pass');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
     };
-    fi.click();
-  };
-  const act = document.getElementById('dialog-actions');
-  act.innerHTML = '';
+    const pickAv = document.getElementById('auth-pick-avatar');
+    if (pickAv) pickAv.onclick = () => {
+      const fi = document.getElementById('avatar-file-input');
+      fi.value = '';
+      fi.onchange = async () => {
+        if (fi.files?.[0]) {
+          pendingAvatar = await compressAvatarFile(fi.files[0]);
+          document.getElementById('auth-avatar-preview').innerHTML = renderAvatarHtml(document.getElementById('auth-user').value, pendingAvatar);
+        }
+      };
+      fi.click();
+    };
 
-  const btnLogin = document.createElement('button');
-  btnLogin.className = 'btn btn-play'; btnLogin.textContent = 'התחבר';
-  btnLogin.onclick = async () => {
-    const u = document.getElementById('auth-user').value.trim();
-    const p = document.getElementById('auth-pass').value;
-    const err = document.getElementById('auth-err');
-    if (!u || p.length < 8) { err.textContent = 'הזן שם משתמש וסיסמה (8+ תווים)'; return; }
-    err.textContent = 'מתחבר...';
-    try {
-      await Cloud.login(u, p);
-      currentUser = u;
-      try { localStorage.setItem(SESSION_USER_KEY, u); } catch(e){}
-      const res = await Cloud.loadPlayerDoc();
-      if (res.doc) applyDocToState(res.doc);
-      else {
-        const leg = loadLocalLegacyState(u);
-        if (leg) applyDocToState(leg); else state = createDefaultState();
-        if (pendingAvatar) state.avatarData = pendingAvatar;
-        await Cloud.savePlayerDoc(state, currentUser);
-      }
-      modal.classList.remove('open');
-      onLoggedInReady();
-    } catch (e) { err.textContent = /fetch|network/i.test(String(e?.message||'')) ? 'שגיאת רשת (Failed to fetch) — בדוק חיבור אינטרנט ורענן' : (e?.message || 'שגיאת התחברות'); }
-  };
+    const act = document.getElementById('dialog-actions');
+    act.innerHTML = '';
 
-  const btnReg = document.createElement('button');
-  btnReg.className = 'btn btn-gold'; btnReg.textContent = 'הרשמה חדשה';
-  btnReg.onclick = async () => {
-    const u = document.getElementById('auth-user').value.trim();
-    const p = document.getElementById('auth-pass').value;
-    const err = document.getElementById('auth-err');
-    if (!u || p.length < 8) { err.textContent = 'הזן שם משתמש וסיסמה (8+ תווים)'; return; }
-    err.textContent = 'יוצר חשבון...';
-    try {
-      await Cloud.register(u, p);
-      currentUser = u;
-      try { localStorage.setItem(SESSION_USER_KEY, u); } catch(e){}
-      const leg = loadLocalLegacyState(u);
-      state = createDefaultState();
-      if (leg) applyDocToState(leg);
-      if (pendingAvatar) state.avatarData = pendingAvatar;
-      await Cloud.savePlayerDoc(state, currentUser);
-      modal.classList.remove('open');
-      onLoggedInReady();
-    } catch (e) { err.textContent = /fetch|network/i.test(String(e?.message||'')) ? 'שגיאת רשת (Failed to fetch) — בדוק חיבור אינטרנט ורענן' : (e?.message || 'שגיאת הרשמה'); }
-  };
+    if (mode === 'login') {
+      const btnLogin = document.createElement('button');
+      btnLogin.className = 'btn btn-play'; btnLogin.textContent = 'התחבר';
+      btnLogin.onclick = async () => {
+        const u = document.getElementById('auth-user').value.trim();
+        const p = document.getElementById('auth-pass').value;
+        const err = document.getElementById('auth-err');
+        if (!u || p.length < 8) { err.textContent = 'הזן אימייל/שם משתמש וסיסמה (8+ תווים)'; return; }
+        err.textContent = 'מתחבר...';
+        try {
+          const me = await Cloud.login(u, p);
+          currentUser = me.name || u;
+          try { localStorage.setItem(SESSION_USER_KEY, currentUser); } catch(e){}
+          if (Array.isArray(me.labels) && me.labels.includes('admin')) {
+            modal.classList.remove('open');
+            enterAdminMode(me);
+            return;
+          }
+          const res = await Cloud.loadPlayerDoc();
+          if (res.doc) applyDocToState(res.doc);
+          else {
+            const leg = loadLocalLegacyState(currentUser);
+            if (leg) applyDocToState(leg); else state = createDefaultState();
+            await Cloud.savePlayerDoc(state, currentUser);
+          }
+          modal.classList.remove('open');
+          onLoggedInReady();
+        } catch (e) { err.textContent = /fetch|network/i.test(String(e?.message||'')) ? 'שגיאת רשת — בדוק חיבור אינטרנט ורענן' : (e?.message || 'שגיאת התחברות'); }
+      };
+      act.appendChild(btnLogin);
+    } else {
+      const btnSendCode = document.createElement('button');
+      btnSendCode.className = 'btn btn-gold'; btnSendCode.textContent = 'שלח קוד אימות למייל';
+      const btnVerify = document.createElement('button');
+      btnVerify.className = 'btn btn-play'; btnVerify.textContent = 'אמת קוד והירשם';
+      btnVerify.style.display = 'none';
 
-  act.appendChild(btnLogin); act.appendChild(btnReg);
+      btnSendCode.onclick = async () => {
+        const u = document.getElementById('auth-user').value.trim();
+        const em = document.getElementById('auth-email').value.trim();
+        const p = document.getElementById('auth-pass').value;
+        const err = document.getElementById('auth-err');
+        if (!u || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) || p.length < 8) {
+          err.textContent = 'הזן שם משתמש, אימייל תקין וסיסמה (8+ תווים)'; return;
+        }
+        err.textContent = 'שולח קוד אימות למייל...';
+        try {
+          const tok = await Cloud.sendRegisterEmailCode(em);
+          otpUserId = tok.userId;
+          document.getElementById('auth-otp-box').style.display = 'flex';
+          btnVerify.style.display = 'inline-flex';
+          btnSendCode.textContent = 'שלח קוד שוב';
+          err.style.color = '#4ade80';
+          err.textContent = 'קוד אימות נשלח למייל! בדוק גם בתיקיית ספאם.';
+        } catch (e) { err.style.color = '#f87171'; err.textContent = e?.message || 'שגיאה בשליחת קוד למייל'; }
+      };
+
+      btnVerify.onclick = async () => {
+        const u = document.getElementById('auth-user').value.trim();
+        const p = document.getElementById('auth-pass').value;
+        const code = document.getElementById('auth-otp-code').value.trim();
+        const err = document.getElementById('auth-err');
+        err.style.color = '#f87171';
+        if (!otpUserId || code.length < 6) { err.textContent = 'הזן קוד אימות בן 6 ספרות'; return; }
+        err.textContent = 'מאמת ויוצר חשבון...';
+        try {
+          const me = await Cloud.verifyRegisterEmailCode(otpUserId, code, u, p);
+          currentUser = me.name || u;
+          try { localStorage.setItem(SESSION_USER_KEY, currentUser); } catch(e){}
+          state = createDefaultState();
+          if (pendingAvatar) state.avatarData = pendingAvatar;
+          await Cloud.savePlayerDoc(state, currentUser);
+          modal.classList.remove('open');
+          onLoggedInReady();
+        } catch (e) { err.textContent = e?.message || 'קוד שגוי או שפג תוקפו'; }
+      };
+
+      act.appendChild(btnSendCode);
+      act.appendChild(btnVerify);
+    }
+  }
+  renderAuthForm();
   modal.classList.add('open');
 }
 
@@ -2918,12 +3031,33 @@ function openSettingsModal() {
         <div style="font-size:11px;color:var(--text-muted);">${statusTxt}</div>
       </div>
       <button class="btn" id="set-av-btn" style="margin-inline-start:auto;">${svgIco('camera', 'ico-sm')} שנה תמונה</button>
+    </div>
+    <div style="border-top:1px solid var(--border-warm);padding-top:8px;margin-top:6px;display:flex;flex-direction:column;gap:6px;">
+      <div style="font-size:12px;font-weight:900;color:var(--gold-bright);">שינוי סיסמה</div>
+      <input type="password" class="text-input" id="set-old-pass" placeholder="סיסמה ישנה" style="font-size:12px;padding:6px;">
+      <input type="password" class="text-input" id="set-new-pass" placeholder="סיסמה חדשה (8+ תווים)" style="font-size:12px;padding:6px;">
+      <button class="btn btn-gold" id="set-change-pass-btn">עדכן סיסמה</button>
+      <div id="set-pass-msg" style="font-size:11px;min-height:14px;"></div>
     </div>`, [
     { text: tr.langBtn, onClick: () => { state.lang = state.lang === 'he' ? 'en' : 'he'; applyLanguageUI(); saveState(); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderLevels(); } },
     { text: 'בדוק שרת וטבלאות', keepOpen: true, onClick: async () => { const ok = await Cloud.pingServer(); const rep = await Cloud.diagnoseTables(); showToast((ok ? 'שרת פעיל | ' : 'שרת לא זמין | ') + rep.join(' , ')); } },
     { text: tr.logoutBtn, danger: true, onClick: async () => { await Cloud.logout(); currentUser = null; try { localStorage.removeItem(SESSION_USER_KEY); } catch(e){} showAuthModal(); } },
     { text: tr.closeBtn, primary: true }
   ]);
+  const chgBtn = document.getElementById('set-change-pass-btn');
+  if (chgBtn) chgBtn.onclick = async () => {
+    const oldP = document.getElementById('set-old-pass').value;
+    const newP = document.getElementById('set-new-pass').value;
+    const msg = document.getElementById('set-pass-msg');
+    if (!oldP || newP.length < 8) { msg.style.color='#f87171'; msg.textContent='הזן סיסמה ישנה וסיסמה חדשה (8+ תווים)'; return; }
+    msg.style.color='#fde68a'; msg.textContent='מעדכן סיסמה...';
+    try {
+      await Cloud.changePassword(oldP, newP);
+      msg.style.color='#4ade80'; msg.textContent='הסיסמה עודכנה בהצלחה!';
+      document.getElementById('set-old-pass').value = '';
+      document.getElementById('set-new-pass').value = '';
+    } catch (e) { msg.style.color='#f87171'; msg.textContent = e?.message || 'הסיסמה הישנה שגויה'; }
+  };
   const avBtn = document.getElementById('set-av-btn');
   if (avBtn) avBtn.onclick = () => {
     const fi = document.getElementById('avatar-file-input');
@@ -3674,52 +3808,97 @@ function handleArenaBattleEnd(won, turns, units, meta) {
   }]);
 }
 
-// ==================== FLEXIBLE EVENTS SYSTEM (GITHUB PAGES + JSON + OPTIONAL SCRIPT) ====================
-const DEFAULT_EVENTS_URL = './events/events.json';
+// ==================== AUTOMATIC .event (ZIP) EVENTS SYSTEM ON GITHUB PAGES ====================
+const EVENTS_INDEX_URL = './events/index.json';
 const EventSystem = {
   events: [],
   loadedScripts: new Set(),
   customHooks: {},
+  zipAssetUrls: new Map(),
 
-  getManifestUrl() {
-    const u = (state.eventsUrl || '').trim();
-    if (u && !/^https:\/\/[^/]+\.github\.io\//i.test(u) && !u.startsWith('./')) return DEFAULT_EVENTS_URL;
-    return u || DEFAULT_EVENTS_URL;
+  isEventActiveNow(ev) {
+    if (!ev || ev.enabled === false) return false;
+    const now = new Date();
+    const nowMs = now.getTime();
+    if (ev.startAt && Date.parse(ev.startAt) > nowMs) return false;
+    if (ev.endAt && Date.parse(ev.endAt) < nowMs) return false;
+    if (!ev.endAt && ev.startAt && (ev.durationDays || ev.durationHours)) {
+      const durMs = (Number(ev.durationDays || 0) * 86400000) + (Number(ev.durationHours || 0) * 3600000);
+      if (nowMs > Date.parse(ev.startAt) + durMs) return false;
+    }
+    if (ev.recurrence && ev.recurrence.type) {
+      const rec = ev.recurrence;
+      const durH = Number(rec.durationHours || 24);
+      let occStart = null;
+      if (rec.type === 'weekly') {
+        const targetDow = Number(rec.dayOfWeek ?? 0);
+        const diff = (now.getDay() - targetDow + 7) % 7;
+        occStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diff, 0, 0, 0);
+      } else if (rec.type === 'monthly') {
+        const targetDom = Number(rec.dayOfMonth ?? 1);
+        occStart = new Date(now.getFullYear(), now.getMonth(), targetDom, 0, 0, 0);
+        if (occStart.getTime() > nowMs) occStart = new Date(now.getFullYear(), now.getMonth() - 1, targetDom, 0, 0, 0);
+      } else if (rec.type === 'yearly') {
+        const m = Number(rec.month ?? 1) - 1, d = Number(rec.dayOfMonth ?? 1);
+        occStart = new Date(now.getFullYear(), m, d, 0, 0, 0);
+        if (occStart.getTime() > nowMs) occStart = new Date(now.getFullYear() - 1, m, d, 0, 0, 0);
+      }
+      if (occStart) {
+        const occEnd = occStart.getTime() + durH * 3600000;
+        if (nowMs < occStart.getTime() || nowMs > occEnd) return false;
+      }
+    }
+    return true;
   },
 
   resolveAsset(ev, rel) {
     if (!rel) return '';
-    if (/^https?:\/\//i.test(rel)) return rel;
-    const base = (ev?.baseUrl || '').replace(/\/+$/, '');
-    return base ? `${base}/${rel.replace(/^\/+/, '')}` : AssetEngine.resolve(rel);
+    const k = `${ev?.id}:${rel.replace(/^\.\//, '')}`;
+    if (this.zipAssetUrls.has(k)) return this.zipAssetUrls.get(k);
+    return AssetEngine.resolve(rel);
   },
 
   async load(silent = true) {
-    const url = this.getManifestUrl();
     const subEl = document.getElementById('events-header-sub');
     try {
-      const res = await fetch(url, { cache: 'no-store' });
+      const res = await fetch(EVENTS_INDEX_URL, { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      const now = Date.now();
-      const list = Array.isArray(data?.events) ? data.events : (Array.isArray(data) ? data : []);
-      this.events = list.filter(ev => {
-        if (!ev || ev.enabled === false) return false;
-        if (ev.startAt && Date.parse(ev.startAt) > now) return false;
-        if (ev.endAt && Date.parse(ev.endAt) < now) return false;
-        return true;
-      });
-      for (const ev of this.events) {
-        if (ev.script_url && !this.loadedScripts.has(ev.id)) {
-          this.loadedScripts.add(ev.id);
-          this.injectScript(this.resolveAsset(ev, ev.script_url), ev);
-        }
+      const idxData = await res.json();
+      const rawFiles = Array.isArray(idxData) ? idxData : (Array.isArray(idxData?.files) ? idxData.files : (Array.isArray(idxData?.events) ? idxData.events : []));
+      const eventFiles = rawFiles.map(x => typeof x === 'string' ? x : (x?.file || '')).filter(f => f.toLowerCase().endsWith('.event'));
+
+      const loaded = [];
+      for (const fileName of eventFiles) {
+        try {
+          if (typeof JSZip === 'undefined') break;
+          const url = fileName.startsWith('./') || fileName.startsWith('events/') ? fileName : `./events/${fileName}`;
+          const zRes = await fetch(url, { cache: 'no-store' });
+          if (!zRes.ok) continue;
+          const buf = await zRes.arrayBuffer();
+          const zip = await JSZip.loadAsync(buf);
+          const jsonFile = zip.file('event.json') || zip.file(/event\.json$/i)[0];
+          if (!jsonFile) continue;
+          const ev = JSON.parse(await jsonFile.async('string'));
+          if (!this.isEventActiveNow(ev)) continue;
+
+          for (const [entryName, entry] of Object.entries(zip.files)) {
+            if (entry.dir || /event\.json$/i.test(entryName)) continue;
+            const blob = await entry.async('blob');
+            this.zipAssetUrls.set(`${ev.id}:${entryName.replace(/^\.\//, '')}`, URL.createObjectURL(blob));
+          }
+          if (ev.script && !this.loadedScripts.has(ev.id)) {
+            const sUrl = this.zipAssetUrls.get(`${ev.id}:${ev.script.replace(/^\.\//, '')}`);
+            if (sUrl) { this.loadedScripts.add(ev.id); this.injectScript(sUrl, ev); }
+          }
+          loaded.push(ev);
+        } catch (err) {}
       }
+      this.events = loaded;
       if (subEl) subEl.textContent = this.events.length ? `פעילים כרגע: ${this.events.length} איבנטים` : 'אין איבנטים פעילים כרגע';
     } catch (e) {
       this.events = [];
       if (subEl) subEl.textContent = 'אין איבנטים פעילים כרגע';
-      if (!silent) showToast('לא נמצאו איבנטים פעילים בכתובת שהוגדרה');
+      if (!silent) showToast('לא נמצאו קבצי .event פעילים בתיקיית events');
     }
     renderEvents();
     renderHome();
@@ -3927,12 +4106,7 @@ document.getElementById('tile-friends').addEventListener('click', () => switchVi
 document.getElementById('tile-shop').addEventListener('click', () => { renderShop(); switchView('shop'); });
 document.getElementById('btn-arena-fight').addEventListener('click', startArenaMatch);
 document.getElementById('btn-events-refresh').addEventListener('click', () => EventSystem.load(false));
-document.getElementById('btn-events-config').addEventListener('click', () => {
-  showDialog('הגדרת כתובת איבנטים (GitHub Pages)', `<input type="text" class="text-input" id="inp-events-url" placeholder="https://user.github.io/repo/events.json" value="${escapeHtml(state.eventsUrl || '')}">`, [
-    { text: 'שמור וטען', primary: true, onClick: () => { state.eventsUrl = document.getElementById('inp-events-url').value.trim(); saveState(true); EventSystem.load(false); } },
-    { text: t().closeBtn }
-  ]);
-});
+
 document.getElementById('nav-pack').addEventListener('click', openNextPendingPack);
 document.getElementById('btn-autofill').addEventListener('click', autofillDeck);
 document.getElementById('btn-start-battle').addEventListener('click', () => Battle.start({ mode: 'ai', stage: state.stage, isBoss: state.stage % 3 === 0 }));
@@ -4037,12 +4211,165 @@ document.addEventListener('visibilitychange', () => {
   else checkMidnightResets();
 });
 
+// ==================== ADMIN MODE (SERVER-VERIFIED VIA APPWRITE) ====================
+let _adminUsersCache = [];
+let _adminSelectedUser = null;
+
+function enterAdminMode(me) {
+  document.body.classList.add('is-admin');
+  document.getElementById('hud-username').textContent = me.name || 'ADMIN';
+  document.getElementById('hud-avatar').innerHTML = 'A';
+  switchView('admin');
+  loadAdminUsers();
+}
+
+async function loadAdminUsers() {
+  const listEl = document.getElementById('admin-user-list');
+  listEl.innerHTML = '<div style="font-size:11px;color:var(--text-muted);">טוען משתמשים מהשרת...</div>';
+  const res = await Cloud.execAuthority('admin_list_users', { query: document.getElementById('admin-search').value.trim() });
+  if (!res || !res.users) {
+    listEl.innerHTML = '<div style="font-size:11px;color:#f87171;">שגיאה בטעינת משתמשים (ודא שלמשתמש יש label: admin ופונקציית skay_authority מעודכנת)</div>';
+    return;
+  }
+  _adminUsersCache = res.users;
+  renderAdminUserList();
+}
+
+function renderAdminUserList() {
+  const listEl = document.getElementById('admin-user-list');
+  const q = (document.getElementById('admin-search').value || '').trim().toLowerCase();
+  listEl.innerHTML = '';
+  const filtered = _adminUsersCache.filter(u => !q || (u.name||'').toLowerCase().includes(q) || (u.friendCode||'').toLowerCase().includes(q) || (u.email||'').toLowerCase().includes(q));
+  filtered.forEach(u => {
+    const row = document.createElement('div');
+    row.className = `admin-user-row ${_adminSelectedUser && _adminSelectedUser.$id === u.$id ? 'selected' : ''}`;
+    row.innerHTML = `
+      <div class="avatar-circle" style="width:30px;height:30px;">${renderAvatarHtml(u.name, u.avatarData)}</div>
+      <div style="min-width:0;flex:1;">
+        <div style="font-size:12px;font-weight:900;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(u.name)}</div>
+        <div style="font-size:10px;color:var(--text-muted);">${escapeHtml(u.friendCode || '')} • שלב ${u.stage || 1}</div>
+      </div>`;
+    row.onclick = () => selectAdminUser(u.$id);
+    listEl.appendChild(row);
+  });
+}
+
+async function selectAdminUser(uid) {
+  const det = document.getElementById('admin-user-detail');
+  det.innerHTML = '<div style="margin:auto;font-size:12px;color:var(--text-muted);">טוען פרטי משתמש...</div>';
+  const res = await Cloud.execAuthority('admin_get_user', { targetUserId: uid });
+  if (!res || !res.user) { det.innerHTML = '<div style="color:#f87171;">שגיאה בטעינת המשתמש</div>'; return; }
+  const u = res.user, p = res.player || {};
+  _adminSelectedUser = u;
+  renderAdminUserList();
+  const realEmail = (u.email && !u.email.endsWith('@skay.arena')) ? u.email : 'משתמש ותיק (ללא אימייל חיצוני)';
+  const joined = u.$createdAt ? new Date(u.$createdAt).toLocaleString('he-IL') : '-';
+  const ownedEntries = Object.entries(p.owned || {});
+
+  det.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border-warm);padding-bottom:8px;">
+      <div class="avatar-circle" style="width:44px;height:44px;">${renderAvatarHtml(u.name, p.avatarData)}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:15px;font-weight:900;color:var(--gold-bright);">${escapeHtml(u.name)}</div>
+        <div style="font-size:11px;color:var(--text-muted);">אימייל: ${escapeHtml(realEmail)} | הצטרף: ${escapeHtml(joined)}</div>
+        <div style="font-size:11px;color:#fde68a;">קוד: ${escapeHtml(p.friendCode||'-')} | שלב: ${p.stage||1} | מטבעות: ${p.coins||0} | גביעים: ${p.arenaTrophies||0}</div>
+      </div>
+      <button class="btn btn-danger" id="adm-del-user">מחק משתמש</button>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+      <input type="number" class="text-input" id="adm-coins-amt" placeholder="כמות מטבעות (+/-)" style="width:150px;font-size:11px;padding:5px;">
+      <button class="btn btn-gold" id="adm-give-coins">תן/קח מטבעות</button>
+      <input type="text" class="text-input" id="adm-new-pass" placeholder="סיסמה חדשה (8+)" style="width:150px;font-size:11px;padding:5px;">
+      <button class="btn" id="adm-reset-pass">אפס סיסמה</button>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+      <select id="adm-card-select" class="text-input" style="width:200px;font-size:11px;padding:5px;text-align:start;">
+        ${GAME_DATA.cards.map(c => `<option value="${c.id}">${escapeHtml(c.name_he || c.name)} (${c.rarity})</option>`).join('')}
+      </select>
+      <input type="number" class="text-input" id="adm-card-lvl" value="1" min="1" max="30" style="width:70px;font-size:11px;padding:5px;">
+      <button class="btn btn-play" id="adm-give-card">תן / עדכן קלף</button>
+      <button class="btn btn-danger" id="adm-take-card">הסר קלף</button>
+    </div>
+    <div style="font-size:12px;font-weight:900;color:var(--gold-bright);">קלפים בבעלות (${ownedEntries.length}):</div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;overflow-y:auto;max-height:220px;">
+      ${ownedEntries.map(([cid, info]) => {
+        const c = CARDS_BY_ID[cid];
+        return `<span class="hud-pill">${escapeHtml(c?.name_he || cid)} (Lv.${info.level||1}, x${info.copies||0})</span>`;
+      }).join('') || '<span style="font-size:11px;color:var(--text-muted);">אין קלפים</span>'}
+    </div>`;
+
+  document.getElementById('adm-give-coins').onclick = async () => {
+    const amt = Number(document.getElementById('adm-coins-amt').value || 0);
+    if (!amt) return;
+    const r = await Cloud.execAuthority('admin_update_coins', { targetUserId: uid, delta: amt });
+    if (r?.ok) { showToast('מטבעות עודכנו!'); selectAdminUser(uid); } else showToast('שגיאה בעדכון מטבעות');
+  };
+  document.getElementById('adm-reset-pass').onclick = async () => {
+    const np = document.getElementById('adm-new-pass').value;
+    if (!np || np.length < 8) { showToast('סיסמה חייבת להיות לפחות 8 תווים'); return; }
+    const r = await Cloud.execAuthority('admin_reset_password', { targetUserId: uid, newPassword: np });
+    if (r?.ok) { showToast('הסיסמה אופסה בהצלחה!'); document.getElementById('adm-new-pass').value = ''; } else showToast('שגיאה באיפוס סיסמה');
+  };
+  document.getElementById('adm-give-card').onclick = async () => {
+    const cid = document.getElementById('adm-card-select').value;
+    const lvl = Number(document.getElementById('adm-card-lvl').value || 1);
+    const r = await Cloud.execAuthority('admin_modify_card', { targetUserId: uid, cardId: cid, op: 'set', level: lvl });
+    if (r?.ok) { showToast('קלף עודכן!'); selectAdminUser(uid); } else showToast('שגיאה בעדכון קלף');
+  };
+  document.getElementById('adm-take-card').onclick = async () => {
+    const cid = document.getElementById('adm-card-select').value;
+    const r = await Cloud.execAuthority('admin_modify_card', { targetUserId: uid, cardId: cid, op: 'remove' });
+    if (r?.ok) { showToast('הקלף הוסר!'); selectAdminUser(uid); } else showToast('שגיאה בהסרת קלף');
+  };
+  document.getElementById('adm-del-user').onclick = () => {
+    showDialog('מחיקת משתמש', `<p>למחוק לצמיתות את <strong>${escapeHtml(u.name)}</strong>?</p>`, [
+      { text: 'מחק', danger: true, onClick: async () => {
+        const r = await Cloud.execAuthority('admin_delete_user', { targetUserId: uid });
+        if (r?.ok) { showToast('המשתמש נמחק!'); _adminSelectedUser = null; det.innerHTML = ''; loadAdminUsers(); }
+      }},
+      { text: 'ביטול' }
+    ]);
+  };
+}
+
+document.getElementById('admin-tab-users').addEventListener('click', () => {
+  document.getElementById('admin-users-wrap').style.display = 'grid';
+  document.getElementById('admin-logs-wrap').style.display = 'none';
+  document.getElementById('admin-tab-users').classList.add('active');
+  document.getElementById('admin-tab-logs').classList.remove('active');
+});
+document.getElementById('admin-tab-logs').addEventListener('click', () => {
+  document.getElementById('admin-users-wrap').style.display = 'none';
+  document.getElementById('admin-logs-wrap').style.display = 'flex';
+  document.getElementById('admin-tab-logs').classList.add('active');
+  document.getElementById('admin-tab-users').classList.remove('active');
+});
+document.getElementById('admin-refresh-users').addEventListener('click', loadAdminUsers);
+document.getElementById('admin-search').addEventListener('input', renderAdminUserList);
+document.getElementById('admin-logout-btn').addEventListener('click', async () => {
+  document.body.classList.remove('is-admin');
+  await Cloud.logout(); currentUser = null;
+  try { localStorage.removeItem(SESSION_USER_KEY); } catch(e){}
+  showAuthModal();
+});
+document.getElementById('admin-refresh-logs').addEventListener('click', async () => {
+  const box = document.getElementById('admin-logs-box');
+  box.textContent = 'טוען לוגים ורשומות...';
+  const r = await Cloud.execAuthority('admin_get_logs');
+  if (!r) { box.textContent = 'שגיאה בטעינת לוגים מהשרת'; return; }
+  box.textContent = JSON.stringify(r.logs || r, null, 2);
+});
+
 (async function initApp() {
   Cloud.init();
   await Cloud.pingServer();
   const activeAccount = await Cloud.getActiveSessionUser();
   if (activeAccount) {
     currentUser = activeAccount.name || localStorage.getItem(SESSION_USER_KEY) || 'שחקן';
+    if (Array.isArray(activeAccount.labels) && activeAccount.labels.includes('admin')) {
+      enterAdminMode(activeAccount);
+      return;
+    }
     const res = await Cloud.loadPlayerDoc();
     if (res.doc) applyDocToState(res.doc);
     else { state = createDefaultState(); await Cloud.savePlayerDoc(state, currentUser); }
