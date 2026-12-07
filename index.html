@@ -518,10 +518,10 @@
   .pack-title-txt { font-weight: 900; font-size: 13px; text-align: center; color: #fef3c7; }
   .pack-sub-txt { font-size: 9.5px; background: rgba(0,0,0,0.45); padding: 2px 7px; border-radius: 999px; color: #fde68a; }
 
-  .pack-reveal-row { display: none; gap: 10px; justify-content: center; align-items: center; }
+  .pack-reveal-row { display: none; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; max-width: 100%; }
   .pack-reveal-row.show { display: flex; }
 
-  .flip-card-wrap { width: 100px; height: 150px; cursor: pointer; }
+  .flip-card-wrap { width: clamp(72px, 16vw, 100px); height: clamp(108px, 24vw, 150px); cursor: pointer; flex-shrink: 0; }
   .flip-card-inner { width: 100%; height: 100%; position: relative; transition: transform 0.18s ease-in-out; }
   .flip-card-wrap.flipping .flip-card-inner { transform: scaleX(0.02); }
   .flip-back, .flip-front { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 8px; overflow: hidden; }
@@ -579,6 +579,24 @@
   .shop-card.legend { border-color: #fde047; box-shadow: 0 0 22px rgba(245, 158, 11, 0.42); background: linear-gradient(165deg, rgba(84, 42, 10, 0.96), rgba(28, 13, 5, 0.98)); }
   .shop-pack-svg { width: 98px; height: 128px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.65)); }
   .shop-pack-svg svg { width: 100%; height: 100%; }
+  .wheel-panel {
+    background: linear-gradient(165deg, rgba(52, 33, 18, 0.96), rgba(20, 12, 7, 0.98));
+    border: 1.5px solid var(--border-gold); border-radius: 13px; padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .wheel-wrap { position: relative; width: 168px; height: 168px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .wheel-pointer {
+    position: absolute; top: -6px; left: 50%; transform: translateX(-50%); z-index: 5;
+    width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent;
+    border-top: 16px solid #fde047; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+  }
+  .wheel-svg { width: 100%; height: 100%; transition: transform 4.2s cubic-bezier(0.12, 0.85, 0.18, 1); filter: drop-shadow(0 6px 16px rgba(0,0,0,0.7)); }
+  .wheel-info { flex: 1; min-width: 210px; display: flex; flex-direction: column; gap: 6px; }
+  .wheel-legend-box {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(15, 10, 6, 0.85); border: 1px solid rgba(245, 158, 11, 0.55);
+    border-radius: 9px; padding: 5px 8px;
+  }
 </style>
 </head>
 <body>
@@ -839,6 +857,21 @@
         <div style="font-size:10.5px;color:var(--text-muted);" id="shop-sub">השתמש במטבעות משלבים כדי לקנות חבילות חזקות יותר!</div>
       </div>
       <div class="hud-pill" id="shop-balance" style="font-size:12px;padding:4px 10px;">0</div>
+    </div>
+    <div class="wheel-panel" id="wheel-panel">
+      <div class="wheel-wrap">
+        <div class="wheel-pointer"></div>
+        <svg class="wheel-svg" id="lucky-wheel-svg" viewBox="0 0 240 240"></svg>
+      </div>
+      <div class="wheel-info">
+        <div style="font-size:14px;font-weight:900;color:var(--gold-bright);" id="wheel-title">גלגל המזל היומי</div>
+        <div style="font-size:11px;color:var(--text-muted);" id="wheel-sub">סיבוב ראשון בכל יום בחינם (מתאפס ב-00:00)! סיכויים למטבעות, אנרגיה, חבילות וקלף אגדי יומי מתחלף.</div>
+        <div class="wheel-legend-box" id="wheel-legend-box"></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
+          <button class="btn btn-play" id="btn-spin-wheel" style="height:32px;padding:0 14px;font-size:12px;"></button>
+          <span style="font-size:10px;color:var(--text-muted);" id="wheel-odds-note">סיכוי ללגנד היומי: 0.3%</span>
+        </div>
+      </div>
     </div>
     <div class="shop-grid" id="shop-grid"></div>
   </section>
@@ -1291,7 +1324,7 @@ const Cloud = (function() {
     const playerObj = {
       username, lang: st.lang || 'he', stage: st.stage, starterClaimed: !!st.starterClaimed,
       pendingPacks: st.pendingPacks || 0, pendingBossPacks: st.pendingBossPacks || 0,
-      coins: st.coins || 0, dailyCoinsDate: st.dailyCoinsDate || '', energy: (st.energy ?? 30), energyDate: st.energyDate || '',
+      coins: st.coins || 0, dailyCoinsDate: st.dailyCoinsDate || '', wheelFreeDate: st.wheelFreeDate || '', energy: (st.energy ?? 30), energyDate: st.energyDate || '',
       speed: st.speed || 1, friendCode: st.friendCode, avatarData: st.avatarData || '',
       owned: st.owned || {}, deck: st.deck || [], friends: st.friends || []
     };
@@ -1449,6 +1482,8 @@ const I18N = {
     tileLvlT: 'שלבים רגילים', tileLvlD: 'קרבות AI מתקדמים, בוסים וגל זירה כל 3 תורות!',
     tileFrT: 'קרב חברותי FvF', tileFrD: 'שתף קוד חברות, התכתב בזמן אמת והילחם מול חברים',
     tileShopT: 'חנות חבילות', tileShopD: 'קנה חבילות חלשות, נדירות, אולטרה ואגדיות במטבעות',
+    shopTitle: 'חנות החבילות', shopSub: 'השתמש במטבעות משלבים ומגלגל המזל כדי לקנות חבילות חזקות יותר!',
+    wheelTitle: 'גלגל המזל היומי', wheelSub: 'סיבוב ראשון בכל יום בחינם (מתאפס ב-00:00)! סיכויים למטבעות, אנרגיה, חבילות וקלף אגדי יומי מתחלף.',
     dailyCoinsMsg: 'מתנה יומית: קיבלת 1,000 מטבעות!',
     turnLimitLose: 'עברו 120 תורות — הקרב נגמר בהפסד טכני!',
     levelsTitle: 'מפת שלבים רגילים', levelsSub: 'כל 3 תורות בקרב מופעל גל זירה מיוחד! כל 3 שלבים: שלב בוס עם פרס משודרג',
@@ -1480,6 +1515,8 @@ const I18N = {
     tileLvlT: 'Campaign Levels', tileLvlD: 'Progressive AI battles, Boss stages, and Arena Surges!',
     tileFrT: 'Friends FvF', tileFrD: 'Share your friend code, chat in real time, and battle friends',
     tileShopT: 'Pack Shop', tileShopD: 'Buy weak, rare, ultra rare & legendary packs with coins',
+    shopTitle: 'Pack Shop', shopSub: 'Spend coins from stages and the Lucky Wheel to buy stronger packs!',
+    wheelTitle: 'Daily Lucky Wheel', wheelSub: 'First spin every day is FREE (resets at 00:00)! Win coins, energy, packs, or today\'s rotating Legend.',
     dailyCoinsMsg: 'Daily bonus: +1,000 coins claimed!',
     turnLimitLose: '120 turns passed — battle ended in technical defeat!',
     levelsTitle: 'Campaign Map', levelsSub: 'Every 3 turns triggers an Arena Surge! Every 3rd stage is a Boss Stage with boosted rewards',
@@ -1591,7 +1628,7 @@ function ensureDailyCoins(notify = false) {
 function createDefaultState() {
   return {
     lang: 'he', stage: 1, starterClaimed: false, pendingPacks: 0, pendingBossPacks: 0,
-    coins: 0, dailyCoinsDate: '', energy: 30, energyDate: todayKey(),
+    coins: 0, dailyCoinsDate: '', wheelFreeDate: '', energy: 30, energyDate: todayKey(),
     speed: 1, friendCode: genFriendCode(), avatarData: '', owned: {}, deck: [], friends: []
   };
 }
@@ -1621,6 +1658,7 @@ function applyDocToState(doc) {
     pendingBossPacks: Number(doc?.pendingBossPacks || 0),
     coins: Number(doc?.coins || 0),
     dailyCoinsDate: doc?.dailyCoinsDate || '',
+    wheelFreeDate: doc?.wheelFreeDate || '',
     energy: doc?.energy !== undefined ? Number(doc.energy) : 30,
     energyDate: doc?.energyDate || todayKey(),
     speed: Number(doc?.speed || 1),
@@ -1732,7 +1770,7 @@ function cardInnerHTML(card, stats, opts = {}) {
     </div>
     ${opts.inDeck ? `<span class="oc-deck-tag">${tr.inDeck}</span>` : ''}
     ${opts.canUpgrade ? `<button class="oc-merge-btn" data-merge="${card.id}">${tr.upgradeBtn(opts.cost)}</button>` : ''}
-    ${opts.showInfo ? `<button class="oc-info-btn" data-info="${card.id}">i</button>` : ''}
+    ${opts.showInfo ? `<button class="oc-info-btn" data-info="${card.id}" style="${opts.canUpgrade ? 'top:20px;' : ''}">i</button>` : ''}
     ${opts.uid ? `<div class="status-strip" data-status="${opts.uid}"></div>` : ''}
     <div class="oc-bottom">
       <div class="oc-meta-row">
@@ -1774,6 +1812,10 @@ function applyLanguageUI() {
   document.getElementById('tile-friends-desc').textContent = tr.tileFrD;
   document.getElementById('tile-shop-title').textContent = tr.tileShopT;
   document.getElementById('tile-shop-desc').textContent = tr.tileShopD;
+  document.getElementById('shop-title').textContent = tr.shopTitle;
+  document.getElementById('shop-sub').textContent = tr.shopSub;
+  document.getElementById('wheel-title').textContent = tr.wheelTitle;
+  document.getElementById('wheel-sub').textContent = tr.wheelSub;
   document.getElementById('levels-title').textContent = tr.levelsTitle;
   document.getElementById('levels-sub').textContent = tr.levelsSub;
   document.getElementById('btn-play-current-level').textContent = tr.playCurrentLvl;
@@ -1878,7 +1920,7 @@ function renderCollection() {
     const canUpgrade = own.copies >= cost && own.level < (c.max_level || 30);
     const card = document.createElement('div');
     card.className = `skay-card ${inDeck ? 'selected' : ''}`;
-    card.innerHTML = cardInnerHTML(c, st, { inDeck, canUpgrade, cost, showInfo: !canUpgrade });
+    card.innerHTML = cardInnerHTML(c, st, { inDeck, canUpgrade, cost, showInfo: true });
     const infoBtn = card.querySelector('.oc-info-btn');
     if (infoBtn) infoBtn.onclick = (ev) => { ev.stopPropagation(); showCardInspector(c, own); };
     const mergeBtn = card.querySelector('.oc-merge-btn');
@@ -1930,6 +1972,7 @@ function autofillDeck() {
   saveState(); updateHUD(); renderDeck(); renderCollection(); renderHome();
 }
 
+const MAX_STAGE = 50;
 function getStageCoinReward(s, isBoss) {
   return Math.round((40 + s * 22 + Math.floor(s * s * 1.4)) * (isBoss ? 2.0 : 1));
 }
@@ -1937,7 +1980,7 @@ function renderLevels() {
   const tr = t();
   const grid = document.getElementById('levels-grid');
   grid.innerHTML = '';
-  const maxShow = Math.max(12, state.stage + 4);
+  const maxShow = MAX_STAGE;
   for (let s = 1; s <= maxShow; s++) {
     const isBoss = s % 3 === 0;
     const isCurrent = s === state.stage;
@@ -1965,7 +2008,7 @@ function renderFriends() {
   list.innerHTML = '';
   (state.friends || []).forEach(f => {
     const row = document.createElement('div');
-    row.className = `friend-row ${selectedFriend && selectedFriend.userId === f.userId ? 'active' : ''}`;
+    row.className = `friend-row ${selectedFriend && selectedFriend.userId === f.userId ? 'selected' : ''}`;
     row.innerHTML = `
       <div class="avatar-circle">${renderAvatarHtml(f.username, f.avatarData)}</div>
       <div style="min-width:0;flex:1;">
@@ -2117,6 +2160,7 @@ function renderShopPackSvg(p) {
 }
 
 function renderShop() {
+  renderLuckyWheel();
   const grid = document.getElementById('shop-grid');
   if (!grid) return;
   document.getElementById('shop-balance').innerHTML = `${svgIco('coin', 'ico-sm')} ${(state.coins || 0).toLocaleString()}`;
@@ -2138,6 +2182,152 @@ function renderShop() {
     div.querySelector('button').onclick = () => buyShopPack(p.id);
     grid.appendChild(div);
   });
+}
+
+const WHEEL_SPIN_COST = 350;
+const WHEEL_SLICES = [
+  { id: 'c75', label: '+75', sub: 'מטבעות', color: '#78350f', weight: 30, kind: 'coins', val: 75 },
+  { id: 'c150', label: '+150', sub: 'מטבעות', color: '#92400e', weight: 24, kind: 'coins', val: 150 },
+  { id: 'e5', label: '+5', sub: 'אנרגיה', color: '#0369a1', weight: 18, kind: 'energy', val: 5 },
+  { id: 'c300', label: '+300', sub: 'מטבעות', color: '#b45309', weight: 13, kind: 'coins', val: 300 },
+  { id: 'pack', label: 'חבילה', sub: 'ניצחון', color: '#15803d', weight: 8, kind: 'pack', val: 1 },
+  { id: 'rare', label: 'Rare', sub: 'קלף', color: '#1d4ed8', weight: 4.5, kind: 'rare', val: 1 },
+  { id: 'boss', label: 'בוס', sub: 'חבילה', color: '#6b21a8', weight: 2.2, kind: 'boss', val: 1 },
+  { id: 'legend', label: 'LEGEND', sub: 'יומי!', color: '#d97706', weight: 0.3, kind: 'legend', val: 1 }
+];
+let wheelSpinning = false;
+let wheelAngle = 0;
+
+function getDailyLegendCard() {
+  const legends = GAME_DATA.cards.filter(c => c.rarity === 'legend');
+  const d = todayKey();
+  let h = 0;
+  for (let i = 0; i < d.length; i++) h = (h * 31 + d.charCodeAt(i)) >>> 0;
+  return legends[h % legends.length] || legends[0];
+}
+
+function renderLuckyWheel() {
+  const svg = document.getElementById('lucky-wheel-svg');
+  const box = document.getElementById('wheel-legend-box');
+  const btn = document.getElementById('btn-spin-wheel');
+  if (!svg || !btn) return;
+
+  const leg = getDailyLegendCard();
+  if (box && leg) {
+    box.innerHTML = `
+      <div style="width:34px;height:50px;position:relative;border-radius:5px;overflow:hidden;border:1.5px solid #fde047;flex-shrink:0;">
+        ${renderCardVisualHtml(leg)}
+      </div>
+      <div style="min-width:0;">
+        <div style="font-size:10px;color:#fde68a;font-weight:800;">${svgIco('crown', 'ico-sm')} האגדי היומי (מתחלף ב-00:00):</div>
+        <div style="font-size:12.5px;font-weight:900;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(cardDisplayName(leg))}</div>
+      </div>`;
+  }
+
+  if (!svg.dataset.built) {
+    svg.dataset.built = '1';
+    const n = WHEEL_SLICES.length;
+    const step = 360 / n;
+    const cx = 120, cy = 120, r = 112;
+    let out = `<circle cx="120" cy="120" r="117" fill="#1a110b" stroke="#fde047" stroke-width="3"/>`;
+    WHEEL_SLICES.forEach((sl, i) => {
+      const a1 = (i * step - 90 - step / 2) * Math.PI / 180;
+      const a2 = ((i + 1) * step - 90 - step / 2) * Math.PI / 180;
+      const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+      const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+      const midDeg = i * step;
+      out += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 0,1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${sl.color}" stroke="#fde047" stroke-width="1.4"/>`;
+      out += `<g transform="translate(${cx},${cy}) rotate(${midDeg})">
+        <text x="0" y="-76" text-anchor="middle" fill="#fef3c7" font-size="11.5" font-weight="900">${sl.label}</text>
+        <text x="0" y="-62" text-anchor="middle" fill="#fde68a" font-size="8.5" font-weight="700">${sl.sub}</text>
+      </g>`;
+    });
+    out += `<circle cx="120" cy="120" r="18" fill="#2a1c11" stroke="#fde047" stroke-width="3"/>`;
+    out += `<circle cx="120" cy="120" r="6" fill="#fde047"/>`;
+    svg.innerHTML = out;
+  }
+
+  const freeAvail = state.wheelFreeDate !== todayKey();
+  if (freeAvail) {
+    btn.className = 'btn btn-play';
+    btn.disabled = wheelSpinning;
+    btn.innerHTML = `${svgIco('gift', 'ico-sm')} סובב בחינם! (1/1 יומי)`;
+  } else {
+    const canAfford = (state.coins || 0) >= WHEEL_SPIN_COST;
+    btn.className = `btn ${canAfford ? 'btn-gold' : ''}`;
+    btn.disabled = wheelSpinning || !canAfford;
+    btn.innerHTML = `${svgIco('coin', 'ico-sm')} סובב ב-${WHEEL_SPIN_COST}`;
+  }
+  btn.onclick = spinLuckyWheel;
+}
+
+function spinLuckyWheel() {
+  if (wheelSpinning) return;
+  const today = todayKey();
+  const isFree = state.wheelFreeDate !== today;
+  if (!isFree && (state.coins || 0) < WHEEL_SPIN_COST) {
+    showToast('אין מספיק מטבעות!');
+    return;
+  }
+  if (isFree) state.wheelFreeDate = today;
+  else state.coins -= WHEEL_SPIN_COST;
+  saveState(true); updateHUD(); renderShop();
+
+  const totalW = WHEEL_SLICES.reduce((s, x) => s + x.weight, 0);
+  let r = Math.random() * totalW, chosenIdx = 0;
+  for (let i = 0; i < WHEEL_SLICES.length; i++) {
+    r -= WHEEL_SLICES[i].weight;
+    if (r <= 0) { chosenIdx = i; break; }
+  }
+  const slice = WHEEL_SLICES[chosenIdx];
+  const step = 360 / WHEEL_SLICES.length;
+  const targetMod = (360 - chosenIdx * step) % 360;
+  const curMod = ((wheelAngle % 360) + 360) % 360;
+  const delta = ((targetMod - curMod + 360) % 360) + 360 * 5 + (Math.random() * 14 - 7);
+  wheelAngle += delta;
+
+  wheelSpinning = true;
+  renderLuckyWheel();
+  SFX.pack();
+  const svg = document.getElementById('lucky-wheel-svg');
+  if (svg) svg.style.transform = `rotate(${wheelAngle}deg)`;
+
+  setTimeout(() => {
+    wheelSpinning = false;
+    let rewardMsg = '';
+    if (slice.kind === 'coins') {
+      state.coins = (state.coins || 0) + slice.val;
+      rewardMsg = `זכית ב-<strong>${slice.val} מטבעות</strong>!`;
+      SFX.win();
+    } else if (slice.kind === 'energy') {
+      state.energy = (state.energy ?? 30) + slice.val;
+      rewardMsg = `זכית ב-<strong>+${slice.val} אנרגיה</strong>!`;
+      SFX.heal();
+    } else if (slice.kind === 'pack') {
+      state.pendingPacks = (state.pendingPacks || 0) + 1;
+      rewardMsg = `זכית ב<strong>חבילת ניצחון</strong>! (לחץ על המתנה למעלה לפתיחה)`;
+      SFX.pack();
+    } else if (slice.kind === 'boss') {
+      state.pendingBossPacks = (state.pendingBossPacks || 0) + 1;
+      rewardMsg = `זכית ב<strong>חבילת בוס משודרגת</strong>! (לחץ על המתנה למעלה לפתיחה)`;
+      SFX.win();
+    } else if (slice.kind === 'rare') {
+      const rares = GAME_DATA.cards.filter(c => c.rarity === 'rare');
+      const card = rares[Math.floor(Math.random() * rares.length)] || GAME_DATA.cards[0];
+      if (!state.owned[card.id]) state.owned[card.id] = { level: 1, copies: 0 };
+      else state.owned[card.id].copies += 1;
+      rewardMsg = `זכית בקלף Rare: <strong>${escapeHtml(cardDisplayName(card))}</strong>!`;
+      SFX.win();
+    } else if (slice.kind === 'legend') {
+      const card = getDailyLegendCard();
+      if (!state.owned[card.id]) state.owned[card.id] = { level: 1, copies: 0 };
+      else state.owned[card.id].copies += 1;
+      rewardMsg = `מזל מטורף! זכית באגדי היומי: <strong>${escapeHtml(cardDisplayName(card))}</strong>!`;
+      SFX.win();
+    }
+    saveState(true); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderShop();
+    showDialog('גלגל המזל!', `<p>${rewardMsg}</p>`, [{ text: t().ok, primary: true }]);
+  }, 4300);
 }
 
 function buyShopPack(packId) {
@@ -2594,7 +2784,7 @@ const Battle = {
   initCanvas() {
     const canvas = document.getElementById('fx-canvas');
     if (!canvas) return;
-    this._onResize = () => { canvas.width = canvas.clientWidth || 600; canvas.height = canvas.clientHeight || 300; };
+    this._onResize = () => { this.layoutArena(); canvas.width = canvas.clientWidth || 600; canvas.height = canvas.clientHeight || 300; };
     this._onResize(); window.addEventListener('resize', this._onResize);
     const tickFx = () => {
       if (!this.running) return;
@@ -2809,7 +2999,7 @@ const Battle = {
     const el = document.getElementById(`bc-${actor.uid}`);
     if (el) {
       el.classList.add('acting', actor.side === 'player' ? 'lunge-up' : 'lunge-down');
-      setTimeout(() => el.classList.remove('acting', 'lunge-up', 'lunge-down'), 360);
+      setTimeout(() => el.classList.remove('acting', 'lunge-up', 'lunge-down'), Math.round(320 / Math.max(1, state.speed || 1)));
     }
 
     // Legend ability every 4 turns
@@ -2852,22 +3042,23 @@ const Battle = {
     const tgt = enemies[Math.floor(this.rng() * enemies.length)];
     SFX.playPower(pid);
     document.getElementById('battle-ticker').textContent = `${cardDisplayName(u.card)}: ${powerDisplayName(pid)}`;
-    if (pid === 'shield') { u.shield += Math.round(u.maxHp * 0.28); this.playPowerVideoOnCard(u, pid); this.spawnFloat(u, 'SHIELD', 'shield'); }
-    else if (pid === 'bread') { this.playPowerVideoOnCard(u, pid); this.healUnit(u, Math.round(u.maxHp * 0.25)); }
-    else if (pid === 'energy_drink') { u.spdBuffs.push({ amount: 0.35, turns: 3 }); this.playPowerVideoOnCard(u, pid); this.spawnFloat(u, '+SPD', 'buff'); }
-    else if (pid === 'cake') { allies.forEach(a => { this.playPowerVideoOnCard(a, pid); this.healUnit(a, Math.round(a.maxHp * 0.16)); }); }
-    else if (pid === 'beer') { allies.forEach(a => { a.atkBuffs.push({ amount: Math.round(a.baseAttack * 0.22), turns: 3 }); this.playPowerVideoOnCard(a, pid); this.spawnFloat(a, '+ATK', 'buff'); this.updateUnitUI(a); }); }
-    else if (pid === 'ice') { tgt.frozenTurns = 1; this.playPowerVideoOnCard(tgt, pid); this.applyDamage(u, tgt, curAtk * 0.7); }
-    else if (pid === 'dynamite') { enemies.forEach(e => { this.playPowerVideoOnCard(e, pid); this.applyDamage(u, e, curAtk * 0.75, { ignoresDodge: true }); }); }
-    else if (pid === 'venom_vial') { tgt.poisons.push({ dmg: Math.round(curAtk * 0.25), turns: 3 }); this.playPowerVideoOnCard(tgt, pid); this.applyDamage(u, tgt, curAtk * 0.6); }
-    else if (pid === 'lightning_bolt') { this.playPowerVideoOnCard(tgt, pid); this.applyDamage(u, tgt, curAtk * 1.45, { crit: true }); }
-    else if (pid === 'magnet') { u.taunt = { drPct: 0.35, turns: 2 }; this.playPowerVideoOnCard(u, pid); this.spawnFloat(u, 'TAUNT', 'buff'); }
-    else if (pid === 'mirror_shard') { u.reflect = { pct: 0.45, turns: 2 }; this.playPowerVideoOnCard(u, pid); this.spawnFloat(u, 'REFLECT', 'buff'); }
-    else if (pid === 'hourglass') { enemies.forEach(e => { e.spdSlows.push({ pct: 0.25, turns: 2 }); this.playPowerVideoOnCard(e, pid); }); }
-    else if (pid === 'vampire_fang') { this.playPowerVideoOnCard(tgt, pid); const dealt = this.applyDamage(u, tgt, curAtk * 1.15); if (u.alive) this.healUnit(u, Math.round(dealt * 0.6)); }
-    else if (pid === 'smoke_bomb') { u.dodgePct = 0.55; u.dodgeTurns = 2; this.playPowerVideoOnCard(u, pid); this.spawnFloat(u, 'SMOKE', 'buff'); }
-    else if (pid === 'anchor') { tgt.spdSlows.push({ pct: 0.45, turns: 2 }); this.playPowerVideoOnCard(tgt, pid); this.applyDamage(u, tgt, curAtk * 0.9); }
-    else if (pid === 'lucky_clover') { u.atkBuffs.push({ amount: Math.round(u.baseAttack * 0.35), turns: 2 }); this.playPowerVideoOnCard(u, pid); this.applyDamage(u, tgt, curAtk * 1.35, { crit: true }); }
+    this.playPowerVideoOnCard(u, pid, 'card');
+    if (pid === 'shield') { u.shield += Math.round(u.maxHp * 0.28); u.hpBuffFlash = 2; this.playPowerVideoOnCard(u, pid, 'anim'); this.spawnFloat(u, 'SHIELD', 'shield'); }
+    else if (pid === 'bread') { u.hpBuffFlash = 2; this.playPowerVideoOnCard(u, pid, 'anim'); this.healUnit(u, Math.round(u.maxHp * 0.25)); }
+    else if (pid === 'energy_drink') { u.spdBuffs.push({ amount: 0.35, turns: 3 }); this.playPowerVideoOnCard(u, pid, 'anim'); this.spawnFloat(u, '+SPD', 'buff'); }
+    else if (pid === 'cake') { allies.forEach(a => { a.hpBuffFlash = 2; this.playPowerVideoOnCard(a, pid, 'anim'); this.healUnit(a, Math.round(a.maxHp * 0.16)); }); }
+    else if (pid === 'beer') { allies.forEach(a => { a.atkBuffs.push({ amount: Math.round(a.baseAttack * 0.22), turns: 3 }); this.playPowerVideoOnCard(a, pid, 'anim'); this.spawnFloat(a, '+ATK', 'buff'); this.updateUnitUI(a); }); }
+    else if (pid === 'ice') { tgt.frozenTurns = 1; this.playPowerVideoOnCard(tgt, pid, 'anim'); this.applyDamage(u, tgt, curAtk * 0.7); }
+    else if (pid === 'dynamite') { this.shakeArena(); enemies.forEach(e => { this.playPowerVideoOnCard(e, pid, 'anim'); this.applyDamage(u, e, curAtk * 0.75, { ignoresDodge: true, color: '#f97316' }); }); }
+    else if (pid === 'venom_vial') { tgt.poisons.push({ dmg: Math.round(curAtk * 0.25), turns: 3 }); this.playPowerVideoOnCard(tgt, pid, 'anim'); this.applyDamage(u, tgt, curAtk * 0.6, { color: '#84cc16' }); }
+    else if (pid === 'lightning_bolt') { this.playPowerVideoOnCard(tgt, pid, 'anim'); this.applyDamage(u, tgt, curAtk * 1.45, { crit: true, color: '#fde047' }); }
+    else if (pid === 'magnet') { u.taunt = { drPct: 0.35, turns: 2 }; u.hpBuffFlash = 2; this.playPowerVideoOnCard(u, pid, 'anim'); this.spawnFloat(u, 'TAUNT', 'buff'); }
+    else if (pid === 'mirror_shard') { u.reflect = { pct: 0.45, turns: 2 }; u.hpBuffFlash = 2; this.playPowerVideoOnCard(u, pid, 'anim'); this.spawnFloat(u, 'REFLECT', 'buff'); }
+    else if (pid === 'hourglass') { enemies.forEach(e => { e.spdSlows.push({ pct: 0.25, turns: 2 }); this.playPowerVideoOnCard(e, pid, 'anim'); this.updateUnitUI(e); }); }
+    else if (pid === 'vampire_fang') { this.playPowerVideoOnCard(tgt, pid, 'anim'); const dealt = this.applyDamage(u, tgt, curAtk * 1.15, { color: '#ef4444' }); if (u.alive) this.healUnit(u, Math.round(dealt * 0.6)); }
+    else if (pid === 'smoke_bomb') { u.dodgePct = 0.55; u.dodgeTurns = 2; this.playPowerVideoOnCard(u, pid, 'anim'); this.spawnFloat(u, 'SMOKE', 'buff'); }
+    else if (pid === 'anchor') { tgt.spdSlows.push({ pct: 0.45, turns: 2 }); this.playPowerVideoOnCard(tgt, pid, 'anim'); this.applyDamage(u, tgt, curAtk * 0.9, { color: '#60a5fa' }); }
+    else if (pid === 'lucky_clover') { u.atkBuffs.push({ amount: Math.round(u.baseAttack * 0.35), turns: 2 }); this.playPowerVideoOnCard(u, pid, 'anim'); this.applyDamage(u, tgt, curAtk * 1.35, { crit: true, color: '#22c55e' }); }
     this.updateUnitUI(u);
   },
 
@@ -2876,14 +3067,16 @@ const Battle = {
     const curAtk = this.getEffectiveAtk(u);
     SFX.playPower(lid);
     document.getElementById('battle-ticker').textContent = t().legendMsg(cardDisplayName(u.card), powerDisplayName(lid));
-    if (lid === 'legend_skyline_tempest') { enemies.forEach(e => { this.playPowerVideoOnCard(e, lid); this.applyDamage(u, e, curAtk * 0.85, { ignoresDodge: true }); }); allies.forEach(a => a.spdBuffs.push({ amount: 0.25, turns: 2 })); }
-    else if (lid === 'legend_prism_refraction') { u.shield += Math.round(u.maxHp * 0.3); u.reflect = { pct: 0.4, turns: 2 }; this.playPowerVideoOnCard(u, lid); this.spawnFloat(u, 'PRISM', 'shield'); }
-    else if (lid === 'legend_cosmic_belly_zen') { u.poisons = []; u.burns = []; this.playPowerVideoOnCard(u, lid); this.healUnit(u, Math.round(u.maxHp * 0.22)); const tgt = enemies[Math.floor(this.rng() * enemies.length)]; tgt.pacifiedTurns = 1; this.spawnFloat(tgt, 'ZEN', 'debuff'); }
-    else if (lid === 'legend_royal_decree') { allies.forEach(a => { this.playPowerVideoOnCard(a, lid); a.atkBuffs.push({ amount: Math.round(a.baseAttack * 0.22), turns: 2 }); a.shield += Math.round(a.maxHp * 0.12); this.updateUnitUI(a); }); }
-    else if (lid === 'legend_neon_phantom_rush') { const tgt = [...enemies].sort((a, b) => a.hp - b.hp)[0]; this.playPowerVideoOnCard(tgt, lid); this.applyDamage(u, tgt, curAtk * 1.05, { crit: true }); if (tgt.alive) this.applyDamage(u, tgt, curAtk * 1.05, { crit: true }); }
-    else if (lid === 'legend_dragonfire_oath') { u.taunt = { drPct: 0.3, turns: 2 }; enemies.forEach(e => { this.playPowerVideoOnCard(e, lid); e.burns.push({ dmg: Math.round(curAtk * 0.25), turns: 2 }); this.applyDamage(u, e, curAtk * 0.7, { ignoresDodge: true }); }); }
-    else if (lid === 'legend_plushie_fortress') { allies.forEach(a => { a.teamDr = { pct: 0.2, turns: 2 }; this.playPowerVideoOnCard(a, lid); }); const low = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0]; if (low) this.healUnit(low, Math.round(low.maxHp * 0.2)); }
-    else if (lid === 'legend_emerald_overgrowth') { enemies.slice(0, 2).forEach(e => { e.spdSlows.push({ pct: 0.35, turns: 2 }); this.playPowerVideoOnCard(e, lid); this.applyDamage(u, e, curAtk * 0.55); }); allies.forEach(a => this.healUnit(a, Math.round(a.maxHp * 0.1))); }
+    this.playPowerVideoOnCard(u, lid, 'card', powerDisplayName(lid));
+    this.shakeArena();
+    if (lid === 'legend_skyline_tempest') { enemies.forEach(e => { this.playPowerVideoOnCard(e, lid, 'anim'); this.applyDamage(u, e, curAtk * 0.85, { ignoresDodge: true, color: '#38bdf8' }); }); allies.forEach(a => a.spdBuffs.push({ amount: 0.25, turns: 2 })); }
+    else if (lid === 'legend_prism_refraction') { u.shield += Math.round(u.maxHp * 0.3); u.reflect = { pct: 0.4, turns: 2 }; u.hpBuffFlash = 2; this.playPowerVideoOnCard(u, lid, 'anim'); this.spawnFloat(u, 'PRISM', 'shield'); }
+    else if (lid === 'legend_cosmic_belly_zen') { u.poisons = []; u.burns = []; this.playPowerVideoOnCard(u, lid, 'anim'); this.healUnit(u, Math.round(u.maxHp * 0.22)); const tgt = enemies[Math.floor(this.rng() * enemies.length)]; tgt.pacifiedTurns = 1; this.spawnFloat(tgt, 'ZEN', 'debuff'); this.updateUnitUI(tgt); }
+    else if (lid === 'legend_royal_decree') { allies.forEach(a => { this.playPowerVideoOnCard(a, lid, 'anim'); a.atkBuffs.push({ amount: Math.round(a.baseAttack * 0.22), turns: 2 }); a.shield += Math.round(a.maxHp * 0.12); a.hpBuffFlash = 2; this.updateUnitUI(a); }); }
+    else if (lid === 'legend_neon_phantom_rush') { const tgt = [...enemies].sort((a, b) => a.hp - b.hp)[0]; this.playPowerVideoOnCard(tgt, lid, 'anim'); this.applyDamage(u, tgt, curAtk * 1.05, { crit: true, color: '#e879f9' }); if (tgt.alive) this.applyDamage(u, tgt, curAtk * 1.05, { crit: true, color: '#e879f9' }); }
+    else if (lid === 'legend_dragonfire_oath') { u.taunt = { drPct: 0.3, turns: 2 }; u.hpBuffFlash = 2; enemies.forEach(e => { this.playPowerVideoOnCard(e, lid, 'anim'); e.burns.push({ dmg: Math.round(curAtk * 0.25), turns: 2 }); this.applyDamage(u, e, curAtk * 0.7, { ignoresDodge: true, color: '#f97316' }); }); }
+    else if (lid === 'legend_plushie_fortress') { allies.forEach(a => { a.teamDr = { pct: 0.2, turns: 2 }; a.hpBuffFlash = 2; this.playPowerVideoOnCard(a, lid, 'anim'); }); const low = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0]; if (low) this.healUnit(low, Math.round(low.maxHp * 0.2)); }
+    else if (lid === 'legend_emerald_overgrowth') { enemies.slice(0, 2).forEach(e => { e.spdSlows.push({ pct: 0.35, turns: 2 }); this.playPowerVideoOnCard(e, lid, 'anim'); this.applyDamage(u, e, curAtk * 0.55, { color: '#10b981' }); }); allies.forEach(a => this.healUnit(a, Math.round(a.maxHp * 0.1))); }
   },
 
   endBattle(playerWon, customLoseMsg) {
@@ -2902,7 +3095,7 @@ const Battle = {
       const cleared = this.stageNum;
       const coinReward = getStageCoinReward(cleared, this.isBoss);
       state.coins = (state.coins || 0) + coinReward;
-      if (cleared === state.stage) state.stage += 1;
+      if (cleared === state.stage && state.stage < MAX_STAGE) state.stage += 1;
       if (this.isBoss) { state.pendingBossPacks += 1; if (cleared >= 9) state.pendingPacks += 1; }
       else state.pendingPacks += 1;
       saveState(); updateHUD(); renderHome(); renderLevels(); renderShop();
@@ -3063,7 +3256,7 @@ function checkMidnightResets() {
   const before = state.dailyCoinsDate;
   ensureDailyEnergy();
   ensureDailyCoins(true);
-  if (state.dailyCoinsDate !== before) { updateHUD(); renderHome(); renderShop(); }
+  if (state.dailyCoinsDate !== before || state.wheelFreeDate !== todayKey()) { updateHUD(); renderHome(); renderShop(); }
 }
 window.addEventListener('focus', checkMidnightResets);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkMidnightResets(); });
