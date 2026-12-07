@@ -2892,17 +2892,29 @@ function showAuthModal() {
   function renderAuthForm() {
     document.getElementById('dialog-title').textContent = mode === 'login' ? 'התחברות לענן' : 'הרשמה חדשה (אימות אימייל)';
     document.getElementById('dialog-body').innerHTML = `
-      <div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;">
+      <div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;flex-wrap:wrap;">
         <button type="button" class="btn ${mode==='login'?'active':''}" id="tab-auth-login">התחברות</button>
         <button type="button" class="btn ${mode==='register'?'active':''}" id="tab-auth-reg">הרשמה חדשה</button>
+        <button type="button" class="btn ${mode==='admin'?'active':''}" id="tab-auth-admin">כניסת מנהל</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
-        <input type="text" class="text-input" id="auth-user" placeholder="${mode==='login' ? 'אימייל (לחדשים) או שם משתמש' : 'בחר שם משתמש'}">
-        ${mode === 'register' ? `<input type="email" class="text-input" id="auth-email" placeholder="אימייל אמיתי לקבלת קוד אימות">` : ''}
-        <div class="pass-wrap">
-          <input type="password" class="text-input" id="auth-pass" placeholder="סיסמה סודית (8+ תווים)">
-          <button type="button" class="pass-eye" id="auth-eye">${svgIco('eye', 'ico-sm')}</button>
-        </div>
+        ${mode === 'admin' ? `
+          <input type="text" class="text-input" id="auth-user" value="ADMIN" placeholder="שם משתמש / אימייל של המנהל">
+          <div class="pass-wrap">
+            <input type="password" class="text-input" id="auth-pass" placeholder="סיסמת החשבון ב-Appwrite (8+ תווים)">
+            <button type="button" class="pass-eye" id="auth-eye">${svgIco('eye', 'ico-sm')}</button>
+          </div>
+          <div class="pass-wrap">
+            <input type="password" class="text-input" id="auth-admin-secret" placeholder="סיסמת מנהל מיוחדת (מאומתת בשרת)">
+          </div>
+        ` : `
+          <input type="text" class="text-input" id="auth-user" placeholder="${mode==='login' ? 'אימייל (לחדשים) או שם משתמש' : 'בחר שם משתמש'}">
+          ${mode === 'register' ? `<input type="email" class="text-input" id="auth-email" placeholder="אימייל אמיתי לקבלת קוד אימות">` : ''}
+          <div class="pass-wrap">
+            <input type="password" class="text-input" id="auth-pass" placeholder="סיסמה סודית (8+ תווים)">
+            <button type="button" class="pass-eye" id="auth-eye">${svgIco('eye', 'ico-sm')}</button>
+          </div>
+        `}
         ${mode === 'register' ? `
           <div style="display:flex;align-items:center;gap:8px;">
             <div class="avatar-circle" id="auth-avatar-preview" style="width:36px;height:36px;">P</div>
@@ -2917,6 +2929,7 @@ function showAuthModal() {
 
     document.getElementById('tab-auth-login').onclick = () => { mode = 'login'; otpUserId = null; renderAuthForm(); };
     document.getElementById('tab-auth-reg').onclick = () => { mode = 'register'; otpUserId = null; renderAuthForm(); };
+    document.getElementById('tab-auth-admin').onclick = () => { mode = 'admin'; otpUserId = null; renderAuthForm(); };
     document.getElementById('auth-eye').onclick = () => {
       const inp = document.getElementById('auth-pass');
       inp.type = inp.type === 'password' ? 'text' : 'password';
@@ -2950,12 +2963,12 @@ function showAuthModal() {
           const me = await Cloud.login(u, p);
           currentUser = me.name || u;
           try { localStorage.setItem(SESSION_USER_KEY, currentUser); } catch(e){}
-          if (await checkIsAdmin(me)) {
+          if (await checkIsAdmin(me, u)) {
             modal.classList.remove('open');
             enterAdminMode(me);
             return;
           }
-          if (String(me.name || '').trim().toUpperCase() === 'ADMIN') {
+          if (isAdminUsername(me, u)) {
             showAdminDiagDialog(me);
             return;
           }
@@ -2971,6 +2984,30 @@ function showAuthModal() {
         } catch (e) { err.textContent = /fetch|network/i.test(String(e?.message||'')) ? 'שגיאת רשת — בדוק חיבור אינטרנט ורענן' : (e?.message || 'שגיאת התחברות'); }
       };
       act.appendChild(btnLogin);
+    } else if (mode === 'admin') {
+      const btnAdminLogin = document.createElement('button');
+      btnAdminLogin.className = 'btn btn-gold'; btnAdminLogin.textContent = 'היכנס כמנהל';
+      btnAdminLogin.onclick = async () => {
+        const u = document.getElementById('auth-user').value.trim();
+        const p = document.getElementById('auth-pass').value;
+        const sec = document.getElementById('auth-admin-secret').value;
+        const err = document.getElementById('auth-err');
+        if (!u || p.length < 8 || !sec) { err.textContent = 'הזן משתמש, סיסמת חשבון וסיסמת מנהל מיוחדת'; return; }
+        err.textContent = 'מאמת מול השרת...';
+        try {
+          const me = await Cloud.login(u, p);
+          const srv = await Cloud.execAuthority('admin_auth', { adminSecret: sec });
+          if (!srv || !srv.isAdmin) {
+            await Cloud.logout();
+            err.textContent = Cloud.getLastAuthErr() || 'אימות מנהל נכשל בשרת';
+            return;
+          }
+          currentUser = me.name || u;
+          modal.classList.remove('open');
+          enterAdminMode(me);
+        } catch (e) { err.textContent = e?.message || 'שגיאה בהתחברות מנהל'; }
+      };
+      act.appendChild(btnAdminLogin);
     } else {
       const btnSendCode = document.createElement('button');
       btnSendCode.className = 'btn btn-gold'; btnSendCode.textContent = 'שלח קוד אימות למייל';
@@ -4221,12 +4258,18 @@ document.addEventListener('visibilitychange', () => {
 let _adminUsersCache = [];
 let _adminSelectedUser = null;
 
+function isAdminUsername(u, typedName) {
+  const n1 = String(u?.name || '').trim().toUpperCase();
+  const n2 = String(typedName || '').trim().toUpperCase();
+  const em = String(u?.email || '').trim().toLowerCase();
+  return n1 === 'ADMIN' || n2 === 'ADMIN' || em === 'u_61646d696e@skay.arena';
+}
 function hasAdminLabel(u) {
   return Array.isArray(u?.labels) && u.labels.some(l => String(l).toLowerCase() === 'admin');
 }
-async function checkIsAdmin(u) {
+async function checkIsAdmin(u, typedName) {
   if (hasAdminLabel(u)) return true;
-  if (String(u?.name || '').trim().toUpperCase() === 'ADMIN') {
+  if (isAdminUsername(u, typedName)) {
     const srv = await Cloud.execAuthority('admin_check');
     if (srv && srv.isAdmin) return true;
   }
@@ -4410,11 +4453,11 @@ document.getElementById('admin-refresh-logs').addEventListener('click', async ()
   const activeAccount = await Cloud.getActiveSessionUser();
   if (activeAccount) {
     currentUser = activeAccount.name || localStorage.getItem(SESSION_USER_KEY) || 'שחקן';
-    if (await checkIsAdmin(activeAccount)) {
+    if (await checkIsAdmin(activeAccount, currentUser)) {
       enterAdminMode(activeAccount);
       return;
     }
-    if (String(activeAccount.name || '').trim().toUpperCase() === 'ADMIN') {
+    if (isAdminUsername(activeAccount, currentUser)) {
       showAdminDiagDialog(activeAccount);
       return;
     }
