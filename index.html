@@ -328,8 +328,8 @@
 
   .oc-bottom {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
-    background: linear-gradient(180deg, rgba(12,8,5,0) 0%, rgba(12,8,5,0.88) 28%, rgba(12,8,5,0.98) 100%);
-    padding: 6px 3px 2px; display: flex; flex-direction: column; gap: 1.5px;
+    background: linear-gradient(180deg, rgba(12,8,5,0) 0%, rgba(12,8,5,0.62) 42%, rgba(12,8,5,0.90) 100%);
+    padding: 3px 3px 2px; display: flex; flex-direction: column; gap: 1.5px;
   }
   .oc-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
   .oc-powers-inline { display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; overflow: hidden; }
@@ -1762,17 +1762,18 @@ function renderCollection() {
       ${canUpgrade ? `<button class="oc-merge-btn">${tr.upgradeBtn(cost)}</button>` : ''}
       <button class="oc-info-btn" title="פרטים" style="${canUpgrade ? 'top:20px;' : ''}">${svgIco('eye', 'ico-sm')}</button>
       <div class="oc-bottom">
-        <div class="oc-name">${escapeHtml(cardDisplayName(c))}</div>
         <div class="oc-meta-row">
-          <span class="rarity-badge rarity-bg-${c.rarity}">${c.rarity}</span>
-          <span class="oc-lvl-inline">Lv.${own.level} (${own.copies}/${cost})</span>
+          <div class="oc-powers-inline">
+            ${(c.powers || []).slice(0, 4).map(p => `<span class="oc-pw-item">${svgIco(p.power_id, 'oc-pw-ico')}<span class="oc-pw-qty">${p.quantity}</span></span>`).join('')}
+            ${c.legend_ability_id ? `<span class="oc-pw-item">${svgIco('star', 'oc-pw-ico')}</span>` : ''}
+          </div>
+          <span class="rarity-badge rarity-bg-${c.rarity}">${c.rarity[0].toUpperCase()}</span>
+          <span class="oc-lvl-inline">Lv.${own.level}</span>
         </div>
+        <div class="oc-name">${escapeHtml(cardDisplayName(c))}</div>
         <div class="oc-stats">
           <span class="stat-hp">${svgIco('heart', 'ico-sm')} ${st.hp}</span>
           <span class="stat-atk">${svgIco('sword', 'ico-sm')} ${st.atk}</span>
-        </div>
-        <div class="oc-powers-inline">
-          ${(c.powers || []).slice(0, 4).map(p => `<span class="oc-pw-item">${svgIco(p.power_id, 'oc-pw-ico')}<span class="oc-pw-qty">${p.quantity}</span></span>`).join('')}
         </div>
       </div>`;
     card.querySelector('.oc-info-btn').onclick = (ev) => { ev.stopPropagation(); showCardInspector(c, own); };
@@ -2346,28 +2347,27 @@ const Battle = {
     pRow.innerHTML = ''; eRow.innerHTML = '';
     this.units.forEach(u => {
       const div = document.createElement('div');
-      div.className = `battle-card ${u.side === 'enemy' ? 'enemy' : ''} ${u.alive ? '' : 'dead'}`;
+      div.className = `skay-card battle-card ${u.side === 'enemy' ? 'enemy' : ''} ${u.alive ? '' : 'dead'}`;
       div.id = `bc-${u.uid}`;
       div.innerHTML = `
-        <div class="skay-card">
-          ${renderCardVisualHtml(u.card)}
-          <div class="power-video-layer"></div>
-          <div class="power-anim-layer"></div>
-          <div class="status-strip" id="st-${u.uid}"></div>
-          <div class="hp-bar-track" style="position:absolute;top:0;left:0;right:0;z-index:8;border-radius:0;">
+        ${renderCardVisualHtml(u.card)}
+        <div class="power-video-layer"></div>
+        <div class="power-anim-layer"></div>
+        <div class="status-strip" id="st-${u.uid}"></div>
+        <div class="oc-bottom">
+          <div class="oc-meta-row">
+            <div class="oc-powers-inline" id="pw-${u.uid}"></div>
+            <span class="rarity-badge rarity-bg-${u.card.rarity}">${u.card.rarity[0].toUpperCase()}</span>
+            <span class="oc-lvl-inline">Lv.${u.level || 1}</span>
+          </div>
+          <div class="oc-name">${escapeHtml(cardDisplayName(u.card))}</div>
+          <div class="hp-bar-track">
             <div class="hp-bar-fill ${u.side === 'enemy' ? 'enemy' : ''}" id="hp-${u.uid}" style="width:100%;"></div>
             <div class="shield-bar-fill" id="sh-${u.uid}" style="width:0%;"></div>
           </div>
-          <div class="oc-bottom">
-            <div class="oc-name">${escapeHtml(cardDisplayName(u.card))}</div>
-            <div class="oc-meta-row">
-              <span class="oc-lvl-inline">Lv.${u.level || 1}</span>
-              <div class="oc-powers-inline" id="pw-${u.uid}"></div>
-            </div>
-            <div class="oc-stats">
-              <span class="stat-hp" id="hps-${u.uid}">${svgIco('heart', 'ico-sm')} <span id="hpt-${u.uid}">${u.hp}</span></span>
-              <span class="stat-atk" id="atks-${u.uid}">${svgIco('sword', 'ico-sm')} <span id="atkt-${u.uid}">${u.baseAttack}</span></span>
-            </div>
+          <div class="oc-stats">
+            <span class="stat-hp" id="hps-${u.uid}">${svgIco('heart', 'ico-sm')} <span id="hpt-${u.uid}">${u.hp}</span></span>
+            <span class="stat-atk" id="atks-${u.uid}">${svgIco('sword', 'ico-sm')} <span id="atkt-${u.uid}">${u.baseAttack}</span></span>
           </div>
         </div>`;
       div.onclick = () => {
@@ -2585,11 +2585,11 @@ const Battle = {
     if (!aliveP.length || !aliveE.length) { this.endBattle(aliveP.length > 0); return; }
 
     this.turn += 1;
-    if (this.turn >= 45) {
-      this.endBattle(false, 'עברו 45 תורות — הקרב נגמר בהפסד אוטומטי!');
+    if (this.turn >= 120) {
+      this.endBattle(false, 'עברו 120 תורות — הקרב נגמר בהפסד אוטומטי!');
       return;
     }
-    const isSudden = this.turn >= 25;
+    const isSudden = this.turn >= 60;
     document.getElementById('battle-turn').textContent = isSudden ? t().suddenDeath(this.turn) : t().turn(this.turn);
 
     // Arena Surge every 3 turns (no healing after turn 25 so battles never stall)
@@ -2675,7 +2675,7 @@ const Battle = {
     } else {
       const taunter = enemies.find(e => e.taunt);
       const tgt = taunter || enemies[Math.floor(this.rng() * enemies.length)];
-      const curAtk = this.getEffectiveAtk(actor) * (isSudden ? (1.5 + (this.turn - 25) * 0.15) : 1);
+      const curAtk = this.getEffectiveAtk(actor) * (isSudden ? (1.5 + (this.turn - 60) * 0.12) : 1);
       SFX.hit();
       this.applyDamage(actor, tgt, curAtk);
     }
