@@ -35,15 +35,16 @@
   }
 
   html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-    background: radial-gradient(circle at 50% 35%, #2e2016 0%, #120b07 85%);
+    margin: 0; padding: 0; position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #120b07;
     color: var(--text-cream);
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     touch-action: manipulation;
   }
 
   #app-shell {
-    display: flex; flex-direction: column; width: 100vw; height: 100dvh;
+    display: flex; flex-direction: column; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 35%, #2e2016 0%, #120b07 85%);
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     overflow: hidden; position: relative;
   }
@@ -68,12 +69,13 @@
     display: flex; align-items: center; justify-content: space-between;
     padding: 0 8px; gap: 6px; z-index: 30;
   }
-  .hud-left { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; overflow: hidden; }
+  .hud-left { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: none; }
+  .hud-left::-webkit-scrollbar { display: none; }
   .user-profile-pill {
-    display: inline-flex; align-items: center; gap: 6px;
+    display: inline-flex; align-items: center; gap: 5px;
     background: rgba(15, 10, 6, 0.88); border: 1.5px solid var(--border-gold);
-    padding: 2px 9px 2px 4px; border-radius: 999px; cursor: pointer;
-    max-width: 155px; min-width: 0; flex-shrink: 1;
+    padding: 2px 8px 2px 4px; border-radius: 999px; cursor: pointer;
+    max-width: 140px; min-width: 0; flex-shrink: 0;
   }
   .avatar-circle {
     width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
@@ -129,9 +131,23 @@
     color: #fff; padding: 0 9px; border-radius: 7px; font-size: 11px; font-weight: 900; cursor: pointer; height: 27px;
   }
 
-  @media (max-width: 720px) {
+  @media (max-width: 980px), (max-height: 500px) {
+    .top-hud { height: 36px; min-height: 36px; padding: 0 6px; gap: 4px; }
+    .avatar-circle { width: 22px; height: 22px; font-size: 11px; }
+    .hud-username-txt { font-size: 10.5px; max-width: 72px; }
     .hud-nav-main .nav-lbl { display: none; }
+    .hud-nav-main .btn, #btn-fs-always, .hud-nav-battle .btn, .speed-btn { height: 24px; padding: 2px 6px; font-size: 10px; }
     .hud-pill { padding: 2px 5px; font-size: 9.5px; }
+    #hud-power, #hud-collection { display: none; }
+    #view-home { padding: 5px 8px; gap: 5px; overflow-y: auto; }
+    .home-hero { padding: 4px 8px; gap: 6px; }
+    .home-mini-card { width: 28px; height: 42px; }
+    .home-cards-grid { gap: 6px; }
+    .menu-tile { padding: 7px 6px; border-radius: 10px; }
+    .menu-svg-wrap { width: 42px; height: 42px; }
+    .menu-tile h2 { font-size: 13px; }
+    .menu-tile p { font-size: 9.5px; line-height: 1.2; }
+    #home-sub { display: none; }
   }
 
   .view-screen { flex: 1; min-height: 0; display: none; position: relative; overflow: hidden; }
@@ -1949,28 +1965,28 @@ function openNextPendingPack() {
 
 const SHOP_PACKS = [
   {
-    id: 'shop_weak', cls: '', title: 'חבילה חלשה', sub: '1–2 קלפים (סיכוי טוב ל-Normal ו-Rare)',
-    price: 60, count: 1, bonusChance: 0.40,
-    weights: { normal: 65, rare: 28, special: 6, mythical: 1, legend: 0 },
-    pills: ['Normal 65%', 'Rare 28%', 'Special 6%']
+    id: 'shop_weak', cls: '', title: 'חבילה חלשה', sub: '1–2 קלפים (בעיקר Normal)',
+    price: 80, count: 1, bonusChance: 0.25,
+    weights: { normal: 85, rare: 13, special: 1.8, mythical: 0.2, legend: 0 },
+    pills: ['Normal 85%', 'Rare 13%', 'Special 1.8%']
   },
   {
-    id: 'shop_medium', cls: 'medium', title: 'חבילה בינונית', sub: '2 קלפים עם סיכוי מוגבר לנדירים',
-    price: 180, count: 2, bonusChance: 0,
-    weights: { normal: 35, rare: 40, special: 17, mythical: 6, legend: 2 },
-    pills: ['Rare 40%', 'Special 17%', 'Mythical 6%', 'Legend 2%']
+    id: 'shop_medium', cls: 'medium', title: 'חבילה בינונית', sub: '2 קלפים עם סיכוי מתון לנדירים',
+    price: 260, count: 2, bonusChance: 0,
+    weights: { normal: 62, rare: 29, special: 7, mythical: 1.7, legend: 0.3 },
+    pills: ['Rare 29%', 'Special 7%', 'Mythical 1.7%', 'Legend 0.3%']
   },
   {
-    id: 'shop_strong', cls: 'strong', title: 'חבילה חזקה', sub: '2–3 קלפים נדירים ומעלה בלבד!',
-    price: 480, count: 2, bonusChance: 0.50,
-    weights: { normal: 0, rare: 38, special: 34, mythical: 20, legend: 8 },
-    pills: ['Rare 38%', 'Special 34%', 'Mythical 20%', 'Legend 8%']
+    id: 'shop_strong', cls: 'strong', title: 'חבילה חזקה', sub: '2–3 קלפים חזקים עם סיכוי ל-Mythical ו-Legend',
+    price: 750, count: 2, bonusChance: 0.30,
+    weights: { normal: 22, rare: 46, special: 22, mythical: 8, legend: 2 },
+    pills: ['Rare 46%', 'Special 22%', 'Mythical 8%', 'Legend 2%']
   },
   {
-    id: 'shop_ultra', cls: 'ultra', title: 'חבילה אולטרה חזקה', sub: '3 קלפים אדירים! Special ומעלה בלבד (28% Legend!)',
-    price: 1600, count: 3, bonusChance: 0,
-    weights: { normal: 0, rare: 0, special: 30, mythical: 42, legend: 28 },
-    pills: ['Special 30%', 'Mythical 42%', 'Legend 28%']
+    id: 'shop_ultra', cls: 'ultra', title: 'חבילה אולטרה חזקה', sub: '3 קלפים נדירים ומעלה בלבד! (ללא Normal)',
+    price: 2800, count: 3, bonusChance: 0,
+    weights: { normal: 0, rare: 28, special: 42, mythical: 22, legend: 8 },
+    pills: ['Rare 28%', 'Special 42%', 'Mythical 22%', 'Legend 8%']
   }
 ];
 
@@ -2036,21 +2052,33 @@ function openPackModal(kind) {
     for (let i = 0; i < sp.count; i++) cards.push({ card: rollCardByPool(sp.weights), bonus: false });
     if (sp.bonusChance && Math.random() < sp.bonusChance) cards.push({ card: rollCardByPool(sp.weights), bonus: true });
   } else if (kind === 'boss') {
-    const boost = Math.min(20, Math.floor((state.stage || 1) * 1.2));
-    const w = { normal: Math.max(10, 35 - boost), rare: 36, special: 16 + Math.floor(boost * 0.4), mythical: 9 + Math.floor(boost * 0.35), legend: 4 + Math.floor(boost * 0.25) };
+    const boost = Math.min(12, (state.stage || 1) * 0.5);
+    const w = {
+      normal: Number((58 - boost).toFixed(1)),
+      rare: Number((30 + boost * 0.55).toFixed(1)),
+      special: Number((8.5 + boost * 0.25).toFixed(1)),
+      mythical: Number((2.8 + boost * 0.13).toFixed(1)),
+      legend: Number((0.7 + boost * 0.07).toFixed(2))
+    };
     titleEl.textContent = tr.bossTitle; subEl.textContent = tr.bossSub;
     faceTitle.textContent = 'BOSS PACK'; faceSub.textContent = tr.bossFace;
     oddsEl.innerHTML = `<span class="odds-pill">Legend ${w.legend}%</span><span class="odds-pill">Mythical ${w.mythical}%</span><span class="odds-pill">Special ${w.special}%</span>`;
     cards.push({ card: rollCardByPool(w), bonus: false });
-    if (Math.random() < 0.55) cards.push({ card: rollCardByPool(w), bonus: true });
+    if (Math.random() < 0.35) cards.push({ card: rollCardByPool(w), bonus: true });
   } else {
-    const boost = Math.min(18, Math.floor((state.stage || 1) * 1.0));
-    const w = { normal: Math.max(25, 62 - boost), rare: 25 + Math.floor(boost * 0.4), special: 8 + Math.floor(boost * 0.3), mythical: 4 + Math.floor(boost * 0.2), legend: 1 + Math.floor(boost * 0.1) };
+    const boost = Math.min(10, (state.stage || 1) * 0.4);
+    const w = {
+      normal: Number((84 - boost).toFixed(1)),
+      rare: Number((13 + boost * 0.65).toFixed(1)),
+      special: Number((2.4 + boost * 0.22).toFixed(1)),
+      mythical: Number((0.5 + boost * 0.10).toFixed(2)),
+      legend: Number((0.1 + boost * 0.03).toFixed(2))
+    };
     titleEl.textContent = tr.regTitle; subEl.textContent = tr.regSub;
     faceTitle.textContent = 'VICTORY'; faceSub.textContent = tr.regFace;
     oddsEl.innerHTML = `<span class="odds-pill">Legend ${w.legend}%</span><span class="odds-pill">Mythical ${w.mythical}%</span><span class="odds-pill">Special ${w.special}%</span>`;
     cards.push({ card: rollCardByPool(w), bonus: false });
-    if (Math.random() < 0.35) cards.push({ card: rollCardByPool(w), bonus: true });
+    if (Math.random() < 0.22) cards.push({ card: rollCardByPool(w), bonus: true });
   }
 
   // Grant cards immediately
