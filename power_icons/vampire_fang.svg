@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    
+  <linearGradient id="fangG" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#ffffff"/>
+    <stop offset="100%" stop-color="#e2e8f0"/>
+  </linearGradient>
+
+  </defs>
+  <g filter="url(#dropShadow)">
+    
+  <path d="M52 72 Q128 48 204 72 L192 94 Q128 74 64 94 Z" fill="#881337" stroke="#4c0519" stroke-width="4"/>
+  <path d="M72 86 L96 86 L82 198 Z" fill="url(#fangG)" stroke="#94a3b8" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M160 86 L184 86 L174 198 Z" fill="url(#fangG)" stroke="#94a3b8" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M82 198 C88 214 76 226 82 234 C88 226 94 214 82 198 Z" fill="#dc2626"/>
+  <path d="M174 198 C180 214 168 226 174 234 C180 226 186 214 174 198 Z" fill="#dc2626"/>
+
+  </g>
+</svg>

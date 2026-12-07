@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    
+  <linearGradient id="sandG" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#fde047"/>
+    <stop offset="100%" stop-color="#d97706"/>
+  </linearGradient>
+
+  </defs>
+  <g filter="url(#dropShadow)">
+    
+  <rect x="58" y="30" width="140" height="18" rx="8" fill="#b45309" stroke="#451a03" stroke-width="4"/>
+  <rect x="58" y="208" width="140" height="18" rx="8" fill="#b45309" stroke="#451a03" stroke-width="4"/>
+  <path d="M74 48 H182 C182 96 142 114 134 128 C142 142 182 160 182 208 H74 C74 160 114 142 122 128 C114 114 74 96 74 48 Z" fill="#e0f2fe" fill-opacity="0.35" stroke="#bae6fd" stroke-width="5"/>
+  <path d="M90 74 H166 C158 98 136 112 128 120 C120 112 98 98 90 74 Z" fill="url(#sandG)"/>
+  <path d="M84 204 C92 178 118 166 128 166 C138 166 164 178 172 204 Z" fill="url(#sandG)"/>
+  <line x1="128" y1="124" x2="128" y2="168" stroke="#fde047" stroke-width="5"/>
+
+  </g>
+</svg>

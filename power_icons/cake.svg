@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    
+  <linearGradient id="cakeBase" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#fbcfe8"/>
+    <stop offset="100%" stop-color="#f472b6"/>
+  </linearGradient>
+
+  </defs>
+  <g filter="url(#dropShadow)">
+    
+  <ellipse cx="128" cy="206" rx="92" ry="18" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
+  <rect x="52" y="132" width="152" height="70" rx="14" fill="url(#cakeBase)" stroke="#9d174d" stroke-width="5"/>
+  <rect x="68" y="92" width="120" height="48" rx="12" fill="#fde68a" stroke="#9d174d" stroke-width="5"/>
+  <path d="M52 146 Q72 166 92 146 Q112 166 128 146 Q144 166 164 146 Q184 166 204 146 V132 H52 Z" fill="#fff1f2"/>
+  <rect x="122" y="52" width="12" height="40" rx="4" fill="#38bdf8" stroke="#0369a1" stroke-width="3"/>
+  <path d="M128 24 C140 38 138 50 128 52 C118 50 116 38 128 24 Z" fill="#fb923c" stroke="#ea580c" stroke-width="2"/>
+  <circle cx="96" cy="92" r="9" fill="#ef4444"/>
+  <circle cx="160" cy="92" r="9" fill="#ef4444"/>
+
+  </g>
+</svg>

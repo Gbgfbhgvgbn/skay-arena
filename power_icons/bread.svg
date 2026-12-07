@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    
+  <linearGradient id="crust" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#f59e0b"/>
+    <stop offset="60%" stop-color="#b45309"/>
+    <stop offset="100%" stop-color="#78350f"/>
+  </linearGradient>
+  <linearGradient id="crumb" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#fef3c7"/>
+    <stop offset="100%" stop-color="#fde68a"/>
+  </linearGradient>
+
+  </defs>
+  <g filter="url(#dropShadow)">
+    
+  <ellipse cx="128" cy="196" rx="88" ry="18" fill="#451a03" opacity="0.35"/>
+  <path d="M40 148 C34 94 74 56 128 56 C182 56 222 94 216 148 C214 176 196 190 168 190 H88 C60 190 42 176 40 148 Z" fill="url(#crust)" stroke="#451a03" stroke-width="6"/>
+  <path d="M58 144 C56 106 84 74 128 74 C172 74 200 106 198 144 C196 164 182 174 162 174 H94 C74 174 60 164 58 144 Z" fill="url(#crumb)" opacity="0.25"/>
+  <path d="M84 82 Q102 104 94 124" fill="none" stroke="#fef3c7" stroke-width="10" stroke-linecap="round"/>
+  <path d="M128 74 Q146 98 138 122" fill="none" stroke="#fef3c7" stroke-width="10" stroke-linecap="round"/>
+  <path d="M172 84 Q186 104 178 124" fill="none" stroke="#fef3c7" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="196" cy="54" r="22" fill="#22c55e" stroke="#ffffff" stroke-width="4"/>
+  <path d="M196 42 V66 M184 54 H208" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+
+  </g>
+</svg>

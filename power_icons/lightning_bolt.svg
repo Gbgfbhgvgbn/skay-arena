@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    
+  <linearGradient id="boltG" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#fef08a"/>
+    <stop offset="50%" stop-color="#facc15"/>
+    <stop offset="100%" stop-color="#ea580c"/>
+  </linearGradient>
+
+  </defs>
+  <g filter="url(#dropShadow)">
+    
+  <polygon points="154,22 64,136 118,136 98,234 196,112 138,112" fill="url(#boltG)" stroke="#ffffff" stroke-width="6" stroke-linejoin="round" filter="url(#softGlow)"/>
+
+  </g>
+</svg>

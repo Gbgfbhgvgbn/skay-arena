@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    
+  <linearGradient id="venG" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#a3e635"/>
+    <stop offset="100%" stop-color="#15803d"/>
+  </linearGradient>
+
+  </defs>
+  <g filter="url(#dropShadow)">
+    
+  <rect x="106" y="32" width="44" height="22" rx="6" fill="#78350f" stroke="#451a03" stroke-width="4"/>
+  <path d="M104 54 H152 V86 L198 174 C208 194 194 220 170 220 H86 C62 220 48 194 58 174 L104 86 Z" fill="#0f172a" fill-opacity="0.35" stroke="#bbf7d0" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M74 156 L182 156 L192 176 C200 192 188 210 168 210 H88 C68 210 56 192 64 176 Z" fill="url(#venG)"/>
+  <circle cx="110" cy="182" r="8" fill="#ecfccb"/>
+  <circle cx="148" cy="174" r="6" fill="#ecfccb"/>
+  <circle cx="130" cy="196" r="5" fill="#ecfccb"/>
+
+  </g>
+</svg>
