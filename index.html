@@ -534,6 +534,20 @@
     color: var(--text-cream); padding: 6px 14px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
     box-shadow: 0 6px 20px rgba(0,0,0,0.7); display: none;
   }
+  #view-shop { flex-direction: column; padding: 10px 14px; gap: 10px; overflow-y: auto; }
+  .shop-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--bg-panel); border: 1.5px solid var(--border-gold); border-radius: 12px; padding: 8px 14px; flex-wrap: wrap;
+  }
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; flex: 1; align-content: start; }
+  .shop-card {
+    background: linear-gradient(160deg, rgba(46, 31, 18, 0.96), rgba(20, 13, 8, 0.98));
+    border: 1.5px solid var(--border-gold); border-radius: 12px; padding: 12px;
+    display: flex; flex-direction: column; gap: 8px; justify-content: space-between; text-align: center;
+  }
+  .shop-card.medium { border-color: #3b82f6; }
+  .shop-card.strong { border-color: #a855f7; box-shadow: 0 0 14px rgba(168, 85, 247, 0.22); }
+  .shop-card.ultra { border-color: #f59e0b; box-shadow: 0 0 18px rgba(245, 158, 11, 0.3); background: linear-gradient(160deg, rgba(68, 36, 12, 0.96), rgba(24, 12, 6, 0.98)); }
 </style>
 </head>
 <body>
@@ -547,6 +561,8 @@
         <span class="hud-username-txt" id="hud-username">אורח</span>
       </div>
       <div class="hud-pill" id="hud-stage">שלב 1</div>
+      <div class="hud-pill hud-menu-pills" id="hud-coins" title="מטבעות">0</div>
+      <div class="hud-pill hud-menu-pills" id="hud-energy" title="אנרגיה יומית">30/30</div>
       <div class="hud-pill hud-menu-pills" id="hud-collection">0/136</div>
       <div class="hud-pill hud-menu-pills" id="hud-power">0</div>
     </div>
@@ -573,6 +589,10 @@
         <button class="btn" id="nav-friends" title="חברים FvF">
           <svg class="ico" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><path d="M3 19c0-3 2.5-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9" r="2.5" fill="currentColor" opacity=".75"/><path d="M16 14.5c2.5.4 4.5 2 4.5 4.5" stroke="currentColor" stroke-width="2" opacity=".75"/></svg>
           <span class="nav-lbl" id="lbl-nav-friends">חברים FvF</span>
+        </button>
+        <button class="btn" id="nav-shop" title="חנות">
+          <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M4 9l1.5-5h13L20 9v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9z" stroke="currentColor" stroke-width="2" fill="currentColor" opacity=".2"/><path d="M9 13a3 3 0 0 0 6 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="nav-lbl" id="lbl-nav-shop">חנות</span>
         </button>
         <button class="btn btn-gold" id="nav-pack" style="display:none;"></button>
         <button class="btn" id="btn-link-folder" title="קשר תיקיית תמונות/סרטונים">
@@ -756,6 +776,19 @@
     </div>
   </section>
 
+  
+  <!-- SHOP VIEW -->
+  <section class="view-screen" id="view-shop">
+    <div class="shop-header">
+      <div>
+        <div style="font-size:14px;font-weight:900;color:var(--gold-bright);" id="shop-title">חנות החבילות</div>
+        <div style="font-size:10.5px;color:var(--text-muted);" id="shop-sub">השתמש במטבעות משלבים כדי לקנות חבילות חזקות יותר!</div>
+      </div>
+      <div class="hud-pill" id="shop-balance" style="font-size:12px;padding:4px 10px;">0</div>
+    </div>
+    <div class="shop-grid" id="shop-grid"></div>
+  </section>
+
   <!-- BATTLE ARENA -->
   <section class="view-screen" id="view-battle">
     <canvas id="fx-canvas"></canvas>
@@ -837,7 +870,10 @@ const SVG_ICONS = {
   user: '<circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6" fill="currentColor"/>',
   camera: '<rect x="3" y="6" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="2" fill="none"/>',
   folder: '<path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z" stroke="currentColor" stroke-width="2" fill="none"/>',
-  card_emblem: '<rect x="5" y="3" width="14" height="18" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 8l2 4-2 4-2-4 2-4z" fill="currentColor"/>'
+  card_emblem: '<rect x="5" y="3" width="14" height="18" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 8l2 4-2 4-2-4 2-4z" fill="currentColor"/>',
+  coin: '<circle cx="12" cy="12" r="9" fill="#f59e0b" stroke="#fde047" stroke-width="2"/><path d="M12 7v10M9.5 9.5h5M9.5 14.5h5" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>',
+  bolt: '<path d="M13 2L5 14h6l-1 8 9-12h-6l0-8z" fill="#38bdf8"/>',
+  shop: '<path d="M4 9l1.5-5h13L20 9v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9z" stroke="currentColor" stroke-width="2" fill="currentColor" opacity=".25"/><path d="M9 13a3 3 0 0 0 6 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
 };
 
 function svgIco(name, cls='ico') {
@@ -1099,8 +1135,9 @@ const Cloud = (function() {
   function playerRowId(uid) { return `p_${uid}`.slice(0, 36); }
   function profileRowId(uid) { return `u_${uid}`.slice(0, 36); }
   function codeRowId(code) { return `c_${String(code || '').trim().toUpperCase().replace(/[^A-Z0-9._-]/g, '')}`.slice(0, 36); }
-  function chatRowId(u1, u2) { return `m_${shortHash([u1, u2].sort().join(':'))}`; }
-  function battleRowId(u1, u2) { return `b_${shortHash([u1, u2].sort().join(':'))}`; }
+  function chatOutboxId(senderId, receiverId) { return `m_${shortHash(senderId + ':' + receiverId)}`; }
+  function battleRowId(hostId, guestId) { return `b_${shortHash(hostId + ':' + guestId)}`; }
+  function battleReplyIdFromBid(bid) { return `r_${String(bid || '').slice(2)}`; }
 
   function parseRowData(row) {
     try { return JSON.parse(row?.[COL_ID] || 'null'); } catch (e) { return null; }
@@ -1112,11 +1149,29 @@ const Cloud = (function() {
   }
 
   async function writeJsonRow(rowId, obj, perms) {
-    return await tablesDB.upsertRow({
-      databaseId: DB_ID, tableId: TBL_ID, rowId,
-      data: { [COL_ID]: JSON.stringify(obj) },
-      permissions: perms
-    });
+    const payload = { [COL_ID]: JSON.stringify(obj) };
+    try {
+      return await tablesDB.updateRow({
+        databaseId: DB_ID, tableId: TBL_ID, rowId,
+        data: payload,
+        permissions: perms
+      });
+    } catch (e) {
+      if (e && e.code === 404) {
+        return await tablesDB.createRow({
+          databaseId: DB_ID, tableId: TBL_ID, rowId,
+          data: payload,
+          permissions: perms
+        });
+      }
+      if (e && e.code === 400 && perms) {
+        return await tablesDB.updateRow({
+          databaseId: DB_ID, tableId: TBL_ID, rowId,
+          data: payload
+        });
+      }
+      throw e;
+    }
   }
 
   async function ensureRealtime() {
@@ -1127,11 +1182,13 @@ const Cloud = (function() {
         const rid = res?.payload?.$id || '';
         const obj = parseRowData(res?.payload);
         if (!obj) return;
-        if (rid.startsWith('m_') && chatCb && chatFriendId && rid === chatRowId(userId, chatFriendId)) {
-          const msgs = obj.msgs || [];
-          if (msgs.length) chatCb(msgs[msgs.length - 1]);
+        if (rid.startsWith('m_') && chatCb && chatFriendId) {
+          if (rid === chatOutboxId(chatFriendId, userId) || rid === chatOutboxId(userId, chatFriendId)) {
+            const msgs = obj.msgs || [];
+            if (msgs.length) chatCb(msgs[msgs.length - 1]);
+          }
         }
-        if (rid.startsWith('b_') && battleCb) {
+        if ((rid.startsWith('b_') || rid.startsWith('r_')) && battleCb) {
           if (obj.hostId === userId || obj.guestId === userId) battleCb(obj);
         }
       });
@@ -1163,6 +1220,7 @@ const Cloud = (function() {
     const playerObj = {
       username, lang: st.lang || 'he', stage: st.stage, starterClaimed: !!st.starterClaimed,
       pendingPacks: st.pendingPacks || 0, pendingBossPacks: st.pendingBossPacks || 0,
+      coins: st.coins || 0, energy: (st.energy ?? 30), energyDate: st.energyDate || '',
       speed: st.speed || 1, friendCode: st.friendCode, avatarData: st.avatarData || '',
       owned: st.owned || {}, deck: st.deck || [], friends: st.friends || []
     };
@@ -1183,7 +1241,7 @@ const Cloud = (function() {
       return true;
     } catch (e) {
       try { localStorage.setItem(emergencyBackupKey(userId), JSON.stringify(st)); } catch (ex) {}
-      if (!savePlayerDoc._warned) { savePlayerDoc._warned = true; showToast('שגיאת שמירה לענן: ודא שהרצת את סקריפט האבטחה על טבלת database'); }
+      if (!savePlayerDoc._warned) { savePlayerDoc._warned = true; showToast(`שגיאת שמירה לענן (${e?.code || '?'}): ${e?.message || 'בדוק הגדרות database'}`); }
       return false;
     }
   }
@@ -1200,24 +1258,25 @@ const Cloud = (function() {
 
   async function loadMessages(friendId) {
     if (!tablesDB || !userId) return [];
-    try {
-      const data = await readJsonRow(chatRowId(userId, friendId));
-      return data?.msgs || [];
-    } catch (e) { return []; }
+    const safeRead = async (rid) => { try { return (await readJsonRow(rid))?.msgs || []; } catch (e) { return []; } };
+    const [mine, theirs] = await Promise.all([
+      safeRead(chatOutboxId(userId, friendId)),
+      safeRead(chatOutboxId(friendId, userId))
+    ]);
+    return [...mine, ...theirs]
+      .sort((a, b) => Date.parse(a.createdAt || 0) - Date.parse(b.createdAt || 0))
+      .slice(-30);
   }
 
   async function sendMessage(friendId, senderName, text) {
     if (!tablesDB || !userId) return null;
     const { Permission, Role } = Appwrite;
-    const rid = chatRowId(userId, friendId);
-    const perms = [
-      Permission.read(Role.user(userId)), Permission.read(Role.user(friendId)),
-      Permission.write(Role.user(userId)), Permission.write(Role.user(friendId))
-    ];
+    const rid = chatOutboxId(userId, friendId);
+    const perms = [Permission.read(Role.users()), Permission.write(Role.user(userId))];
     let prev = [];
     try { const d = await readJsonRow(rid); prev = d?.msgs || []; } catch (e) {}
     const msg = { $id: `${Date.now()}_${Math.random().toString(36).slice(2,7)}`, senderId: userId, senderName, text, createdAt: new Date().toISOString() };
-    await writeJsonRow(rid, { msgs: [...prev, msg].slice(-30) }, perms);
+    await writeJsonRow(rid, { msgs: [...prev, msg].slice(-20) }, perms);
     return msg;
   }
 
@@ -1231,10 +1290,7 @@ const Cloud = (function() {
     if (!tablesDB || !userId) return null;
     const { Permission, Role } = Appwrite;
     const bid = battleRowId(userId, friend.userId);
-    const perms = [
-      Permission.read(Role.user(userId)), Permission.read(Role.user(friend.userId)),
-      Permission.write(Role.user(userId)), Permission.write(Role.user(friend.userId))
-    ];
+    const perms = [Permission.read(Role.users()), Permission.write(Role.user(userId))];
     const seed = Math.floor(Math.random() * 2000000000) + 1;
     const payload = { $id: bid, hostId: userId, hostName, guestId: friend.userId, guestName: friend.username, status: 'waiting', seed, hostDeck: hostDeckEntries, guestDeck: [], winnerId: '', createdAt: new Date().toISOString() };
     await writeJsonRow(bid, payload, perms);
@@ -1242,15 +1298,14 @@ const Cloud = (function() {
   }
 
   async function updateBattleStatus(battleId, patch) {
-    if (!tablesDB || !battleId) return null;
+    if (!tablesDB || !battleId || !userId) return null;
     try {
       const cur = await readJsonRow(battleId) || {};
-      const updated = { ...cur, ...patch };
+      const updated = { ...cur, ...patch, $id: battleId };
       const { Permission, Role } = Appwrite;
-      const perms = (updated.hostId && updated.guestId)
-        ? [Permission.read(Role.user(updated.hostId)), Permission.read(Role.user(updated.guestId)), Permission.write(Role.user(updated.hostId)), Permission.write(Role.user(updated.guestId))]
-        : undefined;
-      await writeJsonRow(battleId, updated, perms);
+      const perms = [Permission.read(Role.users()), Permission.write(Role.user(userId))];
+      const targetRow = (cur.hostId === userId) ? battleId : battleReplyIdFromBid(battleId);
+      await writeJsonRow(targetRow, updated, perms);
       return updated;
     } catch (e) { return null; }
   }
@@ -1317,7 +1372,7 @@ const RARITY_COLOR = { normal: '#64748b', rare: '#3b82f6', special: '#ec4899', m
 const I18N = {
   he: {
     dir: 'rtl', stage: (s) => `שלב ${s}`,
-    navHome: 'ראשי', navDeck: 'קלפים', navLevels: 'שלבים', navFriends: 'חברים FvF',
+    navHome: 'ראשי', navDeck: 'קלפים', navLevels: 'שלבים', navFriends: 'חברים FvF', navShop: 'חנות',
     homeSub: 'הרכב דק של 5 קלפים, כבוש שלבים עם גלי זירה כל 3 תורות, והתחרה מול חברים!',
     tileDeckT: 'קלפים והדק', tileDeckD: 'נהל את 5 הלוחמים שלך, מזג כפילויות ופתח חבילות',
     tileLvlT: 'שלבים רגילים', tileLvlD: 'קרבות AI מתקדמים, בוסים וגל זירה כל 3 תורות!',
@@ -1345,229 +1400,237 @@ const I18N = {
   },
   en: {
     dir: 'ltr', stage: (s) => `Stage ${s}`,
-    navHome: 'Home', navDeck: 'Cards', navLevels: 'Levels', navFriends: 'Friends FvF',
-    homeSub: 'Build a 5-card team, conquer stages with 3-turn Arena Surges, and battle friends!',
+    navHome: 'Home', navDeck: 'Cards', navLevels: 'Levels', navFriends: 'Friends FvF', navShop: 'Shop',
+    homeSub: 'Build a 5-card team, conquer stages with Arena Surges every 3 turns, and battle friends!',
     tileDeckT: 'Cards & Deck', tileDeckD: 'Manage your 5 fighters, merge duplicates, and open packs',
-    tileLvlT: 'Normal Levels', tileLvlD: 'AI battles, Boss stages every 3 levels, and 3-turn Surges!',
-    tileFrT: 'Friendly FvF', tileFrD: 'Share friend codes, live chat, and battle friends',
-    levelsTitle: 'Campaign Levels', levelsSub: 'Every 3 turns triggers an Arena Surge! Every 3rd stage is a Boss with boosted rewards',
-    playCurrentLvl: 'Play Current Stage', bossNode: 'Boss Stage! (Boosted Loot)', normalNode: 'AI Battle + 3-Turn Surge',
-    friendsHeader: 'Friends & Code', yourCode: 'Your Code:', addBtn: 'Add',
+    tileLvlT: 'Campaign Levels', tileLvlD: 'Progressive AI battles, Boss stages, and Arena Surges!',
+    tileFrT: 'Friends FvF', tileFrD: 'Share your friend code, chat in real time, and battle friends',
+    levelsTitle: 'Campaign Map', levelsSub: 'Every 3 turns triggers an Arena Surge! Every 3rd stage is a Boss Stage with boosted rewards',
+    playCurrentLvl: 'Play Current Stage', bossNode: 'Boss Stage! (Boosted Pack)', normalNode: 'AI Battle + Surge every 3 turns',
+    friendsHeader: 'Friends & Code', yourCode: 'Your code:', addBtn: 'Add',
     myTeam: (n) => `My Team (${n}/5)`, autofill: 'Auto', play: 'Battle!',
-    hintReady: 'Team ready!', hintNeed: (n) => `Pick ${n} more cards`,
+    hintReady: 'Team ready!', hintNeed: (n) => `Pick ${n} more`,
     all: 'All', search: 'Search...', slot: (i) => `Slot ${i}`, inDeck: 'In Deck',
-    turn: (t) => `Turn ${t}`, suddenDeath: (t) => `Turn ${t} (Sudden Death)`, battleStart: 'Battle started!',
-    starterTitle: 'Starter Pack!', starterSub: 'Tap pack to get 5 Normal cards', starterFace: '100% Normal x 5',
-    regTitle: 'Victory Booster Pack!', regSub: '1 Random Card + 30% Bonus Card chance!', regFace: '1-2 Cards',
-    bossTitle: 'Boss Victory Pack!', bossSub: 'Boosted rarity odds + 45% Bonus Card chance!', bossFace: 'Boss Loot',
+    turn: (t) => `Turn ${t}`, suddenDeath: (t) => `Turn ${t} (Sudden Death)`, battleStart: 'Battle Started!',
+    starterTitle: 'Starter Pack!', starterSub: 'Tap pack to open 5 Normal cards', starterFace: '100% Normal x 5',
+    regTitle: 'Victory Pack!', regSub: '1 random card + 30% bonus card chance!', regFace: '1-2 Cards',
+    bossTitle: 'Boosted Boss Pack!', bossSub: 'Higher rare odds + 45% bonus card chance!', bossFace: 'Boss Loot',
     tapReveal: 'Tap to reveal', revealAll: 'Reveal All', packDone: 'Continue',
-    newTag: 'NEW!', bonusTag: 'BONUS!', copyTag: '+1 Copy!', upgradeBtn: (c) => `Merge (${c})`,
-    winTitle: (s) => `Stage ${s} Victory!`, openReward: 'Open Pack',
-    loseTitle: 'Defeat', loseBody: (t) => `<p>Opponent won on turn ${t}. Merge duplicates to level up and retry!</p>`, retry: 'Retry',
-    deckFull: 'Deck Full', deckFullBody: '<p>Team is limited to 5 cards.</p>', ok: 'OK',
-    settingsTitle: 'Profile & Settings', logoutBtn: 'Log Out / Switch User', resetBtn: 'Reset Progress',
-    langBtn: 'החלף לעברית', closeBtn: 'Close',
-    retreatBtn: 'Retreat', frozen: 'Frozen!', pacified: 'Pacified', dodge: 'Dodge!', revive: (h) => `Revive +${h}!`,
-    cakeMsg: (n) => `${n}: Team Cake Heal!`, beerMsg: (n) => `${n}: Team Attack Buff!`,
-    boomMsg: (n) => `${n}: Dynamite AoE!`, legendMsg: (n, a) => `${n}: ${a}!`
+    newTag: 'NEW!', bonusTag: 'BONUS!', copyTag: '+1 Copy!', upgradeBtn: (c) => `Upgrade (${c})`,
+    winTitle: (s) => `Stage ${s} Cleared!`, openReward: 'Open Pack',
+    loseTitle: 'Defeat', loseBody: (t) => `<p>Enemy won on turn ${t}. Merge duplicates to upgrade and retry!</p>`, retry: 'Retry',
+    deckFull: 'Deck Full', deckFullBody: '<p>Deck is capped at 5 cards. Remove one first.</p>', ok: 'OK',
+    settingsTitle: 'Profile & Settings', logoutBtn: 'Logout / Switch User', resetBtn: 'Reset Progress',
+    langBtn: 'עבור לעברית', closeBtn: 'Close',
+    retreatBtn: 'Retreat', frozen: 'FROZEN!', pacified: 'CALMED', dodge: 'DODGE!', revive: (h) => `REVIVE +${h}!`,
+    cakeMsg: (n) => `${n}: Celebration Cake!`, beerMsg: (n) => `${n}: Strengthening Brew!`,
+    boomMsg: (n) => `${n}: Dynamite Blast!`, legendMsg: (n, a) => `${n}: ${a}!`
   }
 };
-function t() { return I18N[state.lang || 'he']; }
-function cardName(c) { return (state.lang === 'he' ? c.name_he : c.name) || c.name; }
-function powerName(pid) {
-  const p = GAME_DATA.powers[pid] || GAME_DATA.legends[pid];
-  return p ? (state.lang === 'he' ? p.name_he : p.name) : pid;
-}
 
-// ==================== WEB AUDIO ====================
+// ==================== SOUND EFFECTS (WAV FILES + SYNTH FALLBACK) ====================
 const SFX = {
-  ctx: null, muted: false, _lastPlay: {},
-  init() {
-    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(()=>{});
-  },
-  tone(freq, dur, type='triangle', vol=0.07, slide=0) {
-    if (this.muted) return;
-    this.init(); if (!this.ctx) return;
+  ctx: null, muted: false, wavCache: {},
+  ensure() {
+    if (this.muted) return null;
     try {
-      const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-      osc.type = type; osc.frequency.setValueAtTime(freq, now);
-      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
-      gain.gain.setValueAtTime(vol, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(gain); gain.connect(this.ctx.destination); osc.start(now); osc.stop(now + dur);
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(()=>{});
+      return this.ctx;
+    } catch (e) { return null; }
+  },
+  playWav(file, vol = 0.65) {
+    if (this.muted) return false;
+    try {
+      const src = AssetEngine.resolve(`sounds/${file}`);
+      let a = this.wavCache[file];
+      if (!a || a.src !== src) { a = new Audio(src); this.wavCache[file] = a; }
+      const clone = a.cloneNode();
+      clone.volume = vol;
+      clone.play().catch(()=>{});
+      return true;
+    } catch (e) { return false; }
+  },
+  tone(freq, dur=0.12, type='sine', vol=0.12, slide=null) {
+    const c = this.ensure(); if (!c) return;
+    try {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, c.currentTime);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, slide), c.currentTime + dur);
+      g.gain.setValueAtTime(vol, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(); o.stop(c.currentTime + dur + 0.02);
     } catch (e) {}
   },
-  playFile(name, fallbackFn, vol=0.45) {
-    if (this.muted) return;
-    if (typeof Battle !== 'undefined' && Battle.running && !Battle.allImagesSettled() && (Date.now() - (Battle._battleStartMs || 0)) < 1400) {
-      if (fallbackFn) fallbackFn();
-      return;
-    }
-    const now = Date.now();
-    if (this._lastPlay[name] && (now - this._lastPlay[name]) < 90) return;
-    this._lastPlay[name] = now;
-    try {
-      const src = AssetEngine.resolve(`sounds/${name}.wav`);
-      const a = new Audio(src);
-      a.volume = vol;
-      a.play().catch(() => { if (fallbackFn) fallbackFn(); });
-    } catch (e) { if (fallbackFn) fallbackFn(); }
-  },
-  attack() { this.playFile('short_attack', () => this.tone(190, 0.08, 'sawtooth', 0.05, -90), 0.35); },
-  heal() { this.playFile('heal', () => { this.tone(523, 0.14, 'sine', 0.07, 140); }, 0.45); },
-  aura() { this.playFile('aura', () => { this.tone(420, 0.18, 'triangle', 0.07, 180); }, 0.45); },
-  death() { this.playFile('death', () => { this.tone(220, 0.28, 'sawtooth', 0.07, -150); }, 0.5); },
+  hit() { if (!this.playWav('short_attack.wav', 0.55)) this.tone(180, 0.08, 'triangle', 0.12, 80); },
+  death() { this.playWav('death.wav', 0.65); },
+  heal() { if (!this.playWav('heal.wav', 0.6)) this.tone(520, 0.16, 'sine', 0.1, 760); },
+  aura() { if (!this.playWav('aura.wav', 0.55)) this.tone(330, 0.2, 'triangle', 0.09, 490); },
   playPower(pid) {
-    if (this.muted) return;
-    if (['bread','cake','vampire_fang','phoenix_feather','legend_cosmic_belly_zen','legend_plushie_fortress','legend_emerald_overgrowth'].includes(pid)) { this.heal(); return; }
-    if (['shield','energy_drink','beer','magnet','mirror_shard','hourglass','smoke_bomb','lucky_clover','legend_prism_refraction','legend_royal_decree'].includes(pid)) { this.aura(); return; }
-    if (pid === 'ice') { this.tone(1180, 0.16, 'sine', 0.07, -420); setTimeout(() => this.tone(880, 0.16, 'triangle', 0.06, -300), 60); return; }
-    if (pid === 'dynamite' || pid === 'legend_dragonfire_oath') { this.tone(130, 0.28, 'sawtooth', 0.09, -85); setTimeout(() => this.tone(95, 0.22, 'triangle', 0.08, -50), 50); return; }
-    if (pid === 'venom_vial') { this.tone(310, 0.15, 'square', 0.05, -120); setTimeout(() => this.tone(260, 0.15, 'sine', 0.06, 90), 70); return; }
-    if (pid === 'lightning_bolt' || pid === 'legend_skyline_tempest' || pid === 'legend_neon_phantom_rush') { this.tone(920, 0.10, 'sawtooth', 0.07, -640); setTimeout(() => this.tone(680, 0.12, 'square', 0.06, -420), 45); return; }
-    if (pid === 'anchor') { this.tone(150, 0.20, 'triangle', 0.08, -80); return; }
+    if (['bread', 'cake', 'phoenix_feather', 'vampire_fang'].includes(pid)) { this.heal(); return; }
+    if (['shield', 'energy_drink', 'beer', 'magnet', 'mirror_shard', 'hourglass', 'smoke_bomb', 'lucky_clover'].includes(pid)) { this.aura(); return; }
+    if (pid === 'ice') { this.tone(920, 0.18, 'sine', 0.12, 420); setTimeout(()=>this.tone(1240, 0.12, 'triangle', 0.08, 700), 50); return; }
+    if (pid === 'dynamite') { this.tone(140, 0.26, 'sawtooth', 0.16, 45); return; }
+    if (pid === 'venom_vial') { this.tone(360, 0.18, 'square', 0.08, 190); return; }
+    if (pid === 'lightning_bolt') { this.tone(880, 0.09, 'sawtooth', 0.12, 220); setTimeout(()=>this.tone(1100, 0.11, 'sawtooth', 0.1, 300), 60); return; }
+    if (pid === 'anchor') { this.tone(160, 0.22, 'triangle', 0.15, 65); return; }
     this.aura();
   },
-  packRip() { this.tone(240, 0.28, 'triangle', 0.1, 380); },
-  flip() { this.tone(540, 0.1, 'sine', 0.08, 180); },
-  merge() { [440, 554, 659].forEach((f, i) => setTimeout(() => this.tone(f, 0.14, 'triangle', 0.09), i * 60)); },
-  surge() { this.aura(); },
-  win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.2, 'triangle', 0.09), i * 85)); },
-  lose() { [392, 349, 311, 261].forEach((f, i) => setTimeout(() => this.tone(f, 0.2, 'sine', 0.07), i * 100)); }
+  pack() { this.tone(440, 0.14, 'triangle', 0.1, 660); setTimeout(()=>this.tone(660, 0.2, 'triangle', 0.12, 880), 90); },
+  win() { [523, 659, 784, 1046].forEach((f,i)=>setTimeout(()=>this.tone(f, 0.2, 'triangle', 0.12), i*90)); },
+  lose() { [360, 290, 220].forEach((f,i)=>setTimeout(()=>this.tone(f, 0.22, 'sawtooth', 0.08), i*120)); }
 };
 
-// ==================== STATE & AVATAR ====================
+// ==================== STATE & HELPERS ====================
 const SESSION_USER_KEY = 'skay_session_user_v2';
-const LEGACY_USERS_KEY = 'skay_users_v1';
 let currentUser = null;
+let state = createDefaultState();
 let selectedFriend = null;
+let currentFilter = 'all';
+let searchQuery = '';
+let _saveTimer = null;
 
-function makeFriendCode() {
+function todayKey() {
+  try { return new Date().toLocaleDateString('en-CA'); } catch (e) { return new Date().toISOString().slice(0, 10); }
+}
+function ensureDailyEnergy() {
+  const today = todayKey();
+  if (state.energyDate !== today) {
+    state.energy = 30;
+    state.energyDate = today;
+    if (currentUser) saveState(true);
+  }
+}
+function createDefaultState() {
+  return {
+    lang: 'he', stage: 1, starterClaimed: false, pendingPacks: 0, pendingBossPacks: 0,
+    coins: 0, energy: 30, energyDate: todayKey(),
+    speed: 1, friendCode: genFriendCode(), avatarData: '', owned: {}, deck: [], friends: []
+  };
+}
+function genFriendCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let out = 'SKAY-';
   for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
   return out;
 }
-function defaultUserState(lang='he') {
-  return { lang, stage: 1, starterClaimed: false, owned: {}, deck: [], pendingPacks: 0, pendingBossPacks: 0, rarityFilter: 'all', searchQuery: '', speed: 1, friendCode: makeFriendCode(), friends: [], avatarData: '' };
+function t() { return I18N[state.lang || 'he']; }
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
-let state = defaultUserState('he');
-
-function sanitizeState() {
-  state.stage = Math.max(1, Number(state.stage) || 1);
-  state.pendingPacks = Math.max(0, Number(state.pendingPacks) || 0);
-  state.pendingBossPacks = Math.max(0, Number(state.pendingBossPacks) || 0);
-  state.owned = state.owned && typeof state.owned === 'object' ? state.owned : {};
-  state.deck = [...new Set(Array.isArray(state.deck) ? state.deck : [])].filter(id => CARDS_BY_ID[id] && state.owned[id]).slice(0, 5);
-  state.friends = Array.isArray(state.friends) ? state.friends : [];
-  if (!state.friendCode) state.friendCode = makeFriendCode();
-}
-
-let _saveTimer = null;
-function saveState(immediate=false) {
+function saveState(immediate = false) {
   if (!currentUser) return;
-  try { localStorage.setItem(SESSION_USER_KEY, JSON.stringify({ username: currentUser, lang: state.lang })); } catch (e) {}
   clearTimeout(_saveTimer);
-  if (immediate) { Cloud.savePlayerDoc(state, currentUser).catch(() => {}); return; }
-  _saveTimer = setTimeout(() => { Cloud.savePlayerDoc(state, currentUser).catch(() => {}); }, 250);
+  if (immediate) { Cloud.savePlayerDoc(state, currentUser).catch(()=>{}); return; }
+  _saveTimer = setTimeout(() => { Cloud.savePlayerDoc(state, currentUser).catch(()=>{}); }, 250);
 }
-
-function renderAvatarHtml(name, avatarData, size=26) {
-  const letter = escapeHtml((name || '?').trim().charAt(0).toUpperCase() || '?');
-  if (avatarData) {
-    return `<span class="avatar-circle" style="width:${size}px;height:${size}px;"><img src="${avatarData}" alt="${letter}"></span>`;
-  }
-  return `<span class="avatar-circle" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.5)}px;">${letter}</span>`;
+function applyDocToState(doc) {
+  const def = createDefaultState();
+  state = {
+    lang: doc?.lang || def.lang,
+    stage: Math.max(1, Number(doc?.stage || 1)),
+    starterClaimed: !!doc?.starterClaimed,
+    pendingPacks: Number(doc?.pendingPacks || 0),
+    pendingBossPacks: Number(doc?.pendingBossPacks || 0),
+    coins: Number(doc?.coins || 0),
+    energy: doc?.energy !== undefined ? Number(doc.energy) : 30,
+    energyDate: doc?.energyDate || todayKey(),
+    speed: Number(doc?.speed || 1),
+    friendCode: doc?.friendCode || def.friendCode,
+    avatarData: doc?.avatarData || '',
+    owned: doc?.owned || {},
+    deck: Array.isArray(doc?.deck) ? doc.deck.slice(0, 5) : [],
+    friends: Array.isArray(doc?.friends) ? doc.friends : []
+  };
 }
-
+function loadLocalLegacyState(username) {
+  try {
+    const raw = localStorage.getItem(`skay_arena_save_${username}`) || localStorage.getItem('skay_arena_save_v1');
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
 function compressAvatarFile(file) {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
         const c = document.createElement('canvas'); c.width = 64; c.height = 64;
         const ctx = c.getContext('2d');
-        const minSide = Math.min(img.width, img.height);
-        const sx = (img.width - minSide) / 2, sy = (img.height - minSide) / 2;
-        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 64, 64);
-        resolve(c.toDataURL('image/jpeg', 0.65));
+        const m = Math.min(img.width, img.height);
+        const sx = (img.width - m) / 2, sy = (img.height - m) / 2;
+        ctx.drawImage(img, sx, sy, m, m, 0, 0, 64, 64);
+        resolve(c.toDataURL('image/jpeg', 0.72));
       };
-      img.onerror = reject;
+      img.onerror = () => resolve('');
       img.src = reader.result;
     };
-    reader.onerror = reject;
+    reader.onerror = () => resolve('');
     reader.readAsDataURL(file);
   });
 }
-
-function getCardStats(cardId, levelOverride) {
-  const c = CARDS_BY_ID[cardId], lvl = levelOverride || (state.owned[cardId]?.level || 1);
-  return {
-    hp: Math.round(c.hp + (lvl - 1) * c.scaling.hp_per_level),
-    attack: Math.round(c.attack + (lvl - 1) * c.scaling.attack_per_level),
-    speed: c.attack_speed, level: lvl
-  };
+function renderAvatarHtml(name, avatarData) {
+  if (avatarData && avatarData.startsWith('data:image/')) return `<img src="${avatarData}" alt="">`;
+  const ch = escapeHtml((name || 'P').trim().charAt(0).toUpperCase() || 'P');
+  return ch;
 }
-function getCardPowerScore(cardId, levelOverride) {
-  const s = getCardStats(cardId, levelOverride), c = CARDS_BY_ID[cardId];
-  return Math.round(s.hp * 0.45 + s.attack * 7.5 * s.speed + RARITY_ORDER[c.rarity] * 120);
+
+function getCardStats(card, level = 1) {
+  const lvl = Math.max(1, Math.min(card.max_level || 30, level));
+  const hp = Math.round(card.hp + (lvl - 1) * (card.scaling?.hp_per_level || 0));
+  const atk = Math.round(card.attack + (lvl - 1) * (card.scaling?.attack_per_level || 0));
+  return { hp, atk, spd: card.attack_speed || 1, level: lvl };
 }
-function getDeckPower(entries) { return entries.reduce((acc, e) => acc + getCardPowerScore(e.id, e.level), 0); }
+function getDeckPower(entries) {
+  return (entries || []).reduce((sum, e) => {
+    const c = CARDS_BY_ID[e.id]; if (!c) return sum;
+    const st = getCardStats(c, e.level || 1);
+    return sum + Math.round(st.hp * 0.1 + st.atk * 2.5);
+  }, 0);
+}
+function getMaxCardsForStage(s) {
+  if (s >= 11) return 5;
+  if (s >= 7) return 4;
+  if (s >= 4) return 3;
+  if (s >= 2) return 2;
+  return 1;
+}
+function upgradeCostForLevel(lvl) { return 2 + Math.floor((lvl - 1) / 2); }
+function cardDisplayName(c) { return (state.lang === 'en' ? c.name : (c.name_he || c.name)); }
+function powerDisplayName(pid) {
+  const p = GAME_DATA.powers[pid] || GAME_DATA.legends[pid];
+  return p ? (state.lang === 'en' ? p.name : (p.name_he || p.name)) : pid;
+}
+function powerDisplayDesc(pid) {
+  const p = GAME_DATA.powers[pid] || GAME_DATA.legends[pid];
+  return p ? (state.lang === 'en' ? p.desc : (p.desc_he || p.desc)) : '';
+}
 
-// ==================== CARD RENDERING (100% INLINE SVG POWER ICONS + FALLBACKS) ====================
-function cardInnerHTML(card, stats, opts={}) {
-  const tr = t(), rCol = RARITY_COLOR[card.rarity] || '#64748b';
-  const pwHTML = [
-    ...card.powers.map(p => `<div class="oc-pw-item">${svgIco(p.power_id, 'oc-pw-ico')}<span class="oc-pw-qty">${p.quantity}</span></div>`),
-    ...(card.legend_ability_id ? [`<div class="oc-pw-item">${svgIco('star', 'oc-pw-ico')}<span class="oc-pw-qty" style="color:var(--gold-bright);">L</span></div>`] : [])
-  ].join('');
-
-  const imgSrc = AssetEngine.resolve(card.framed_file);
+function renderCardVisualHtml(c, cls = '') {
+  const src = AssetEngine.resolve(c.framed_file);
+  const bg = `rarity-bg-${c.rarity || 'normal'}`;
+  const name = escapeHtml(cardDisplayName(c));
   return `
-    <img class="card-img" src="${imgSrc}" alt="${cardName(card)}" loading="eager" decoding="async"
-      onload="handleCardImgLoad(this, '${card.framed_file}')" onerror="handleCardImgError(this, '${card.framed_file}')">
-    <div class="card-fallback" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #17100b 88%);">
-      <svg viewBox="0 0 64 64" style="width:36px;height:36px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));">
-        <circle cx="32" cy="32" r="28" fill="${rCol}22" stroke="${rCol}" stroke-width="2.5"/>
-        <path d="M32 16l5 10 11 1.6-8 7.8 1.9 11-9.9-5.2-9.9 5.2 1.9-11-8-7.8 11-1.6 5-10z" fill="currentColor"/>
-      </svg>
-      <div style="font-size:8.5px;font-weight:900;margin-top:4px;color:#fef3c7;">${cardName(card)}</div>
+    <div class="card-fallback ${bg}">
+      <div style="opacity:.8;">${svgIco('card_emblem', 'ico-lg')}</div>
+      <div style="font-size:10px;font-weight:900;line-height:1.15;max-width:95%;overflow:hidden;text-overflow:ellipsis;">${name}</div>
     </div>
-    ${opts.inDeck ? `<span class="oc-deck-tag">${tr.inDeck}</span>` : ''}
-    ${opts.canUpgrade ? `<button class="oc-merge-btn" data-merge="${card.id}">${tr.upgradeBtn(opts.copies)}</button>` : ''}
-    ${opts.showInfo ? `<button class="oc-info-btn" data-info="${card.id}">i</button>` : ''}
-    ${opts.uid ? `<div class="status-strip" data-status="${opts.uid}"></div>` : ''}
-    <div class="oc-bottom">
-      <div class="oc-meta-row">
-        <div class="oc-powers-inline">${pwHTML}</div>
-        <span class="rarity-badge rarity-bg-${card.rarity}">${card.rarity[0].toUpperCase()}</span>
-        <span class="oc-lvl-inline">Lv.${stats.level}</span>
-      </div>
-      <div class="oc-name">${cardName(card)}</div>
-      ${opts.uid ? `
-        <div class="hp-bar-track">
-          <div class="hp-bar-fill ${opts.team === 'enemy' ? 'enemy' : ''}" data-hp-fill="${opts.uid}" style="width:100%"></div>
-          <div class="shield-bar-fill" data-shield-fill="${opts.uid}" style="width:0%"></div>
-        </div>
-      ` : ''}
-      <div class="oc-stats">
-        <span class="stat-hp" ${opts.uid ? `data-hp-val="${opts.uid}"` : ''}>${svgIco('heart', 'ico-sm')}${stats.hp}</span>
-        <span class="stat-atk" ${opts.uid ? `data-atk-val="${opts.uid}"` : ''}>${svgIco('sword', 'ico-sm')}${stats.attack}</span>
-      </div>
-    </div>
-  `;
+    <img class="card-img ${cls}" src="${src}" alt="${name}" loading="eager" decoding="async"
+      onload="handleCardImgLoad(this,'${c.framed_file}')"
+      onerror="handleCardImgError(this,'${c.framed_file}')">`;
 }
 
-// ==================== UI RENDERING ====================
-function applyLanguageToStaticUI() {
+// ==================== UI RENDERERS ====================
+function applyLanguageUI() {
   const tr = t();
-  document.documentElement.lang = state.lang;
   document.documentElement.dir = tr.dir;
+  document.documentElement.lang = state.lang || 'he';
   document.getElementById('lbl-nav-home').textContent = tr.navHome;
   document.getElementById('lbl-nav-deck').textContent = tr.navDeck;
   document.getElementById('lbl-nav-levels').textContent = tr.navLevels;
   document.getElementById('lbl-nav-friends').textContent = tr.navFriends;
+  document.getElementById('lbl-nav-shop').textContent = tr.navShop;
   document.getElementById('home-sub').textContent = tr.homeSub;
   document.getElementById('tile-deck-title').textContent = tr.tileDeckT;
   document.getElementById('tile-deck-desc').textContent = tr.tileDeckD;
@@ -1583,184 +1646,224 @@ function applyLanguageToStaticUI() {
   document.getElementById('btn-add-friend').textContent = tr.addBtn;
   document.getElementById('btn-autofill').textContent = tr.autofill;
   document.getElementById('btn-start-battle').textContent = tr.play;
-  document.getElementById('btn-retreat').textContent = tr.retreatBtn;
   document.getElementById('flt-all').textContent = tr.all;
   document.getElementById('search-cards').placeholder = tr.search;
-  updateHUD(); renderHome(); renderDeck(); renderCollection(); renderLevels(); renderFriends();
+  document.getElementById('btn-retreat').textContent = tr.retreatBtn;
 }
 
 function updateHUD() {
   const tr = t();
-  const avEl = document.getElementById('hud-avatar');
-  if (state.avatarData) avEl.innerHTML = `<img src="${state.avatarData}" alt="avatar">`;
-  else avEl.textContent = (currentUser || '?').trim().charAt(0).toUpperCase() || '?';
-  document.getElementById('hud-username').textContent = currentUser || 'אורח';
+  document.getElementById('hud-username').textContent = currentUser || 'שחקן';
+  document.getElementById('hud-avatar').innerHTML = renderAvatarHtml(currentUser, state.avatarData);
+  ensureDailyEnergy();
   document.getElementById('hud-stage').textContent = tr.stage(state.stage);
-  document.getElementById('hud-collection').textContent = `${Object.keys(state.owned).length}/${GAME_DATA.cards.length}`;
+  document.getElementById('hud-coins').innerHTML = `${svgIco('coin', 'ico-sm')} ${state.coins || 0}`;
+  document.getElementById('hud-energy').innerHTML = `${svgIco('bolt', 'ico-sm')} ${state.energy ?? 30}/30`;
+  const shopBal = document.getElementById('shop-balance');
+  if (shopBal) shopBal.innerHTML = `${svgIco('coin', 'ico-sm')} ${state.coins || 0}`;
+  const ownedCount = Object.keys(state.owned).length;
+  document.getElementById('hud-collection').textContent = `${ownedCount}/${GAME_DATA.cards.length}`;
   const deckEntries = state.deck.map(id => ({ id, level: state.owned[id]?.level || 1 }));
-  document.getElementById('hud-power').innerHTML = `${svgIco('energy_drink', 'ico-sm')}${getDeckPower(deckEntries).toLocaleString()}`;
+  document.getElementById('hud-power').textContent = String(getDeckPower(deckEntries));
   const totalPacks = (state.pendingPacks || 0) + (state.pendingBossPacks || 0);
-  const packBtn = document.getElementById('nav-pack');
-  if (totalPacks > 0) { packBtn.style.display = 'inline-flex'; packBtn.innerHTML = `${svgIco('gift')} (${totalPacks})`; }
-  else packBtn.style.display = 'none';
+  const navPack = document.getElementById('nav-pack');
+  if (totalPacks > 0) {
+    navPack.style.display = 'inline-flex';
+    navPack.innerHTML = `${svgIco('gift')} <span>${totalPacks}</span>`;
+  } else navPack.style.display = 'none';
+  document.getElementById('btn-speed').textContent = `${state.speed || 1}x`;
 }
 
 function renderHome() {
-  document.getElementById('home-welcome').textContent = state.lang === 'he' ? `שלום ${currentUser || 'שחקן'}, זירת הקרב מחכה!` : `Welcome ${currentUser || 'Player'}!`;
+  const tr = t();
+  document.getElementById('home-welcome').textContent = `${state.lang === 'en' ? 'Welcome' : 'שלום'}, ${currentUser || 'שחקן'}!`;
   document.getElementById('tile-deck-badge').textContent = `${Object.keys(state.owned).length}/${GAME_DATA.cards.length}`;
-  document.getElementById('tile-levels-badge').textContent = state.lang === 'he' ? `שלב ${state.stage}${state.stage % 3 === 0 ? ' (בוס)' : ''}` : `Stage ${state.stage}${state.stage % 3 === 0 ? ' (Boss)' : ''}`;
-  document.getElementById('tile-friends-badge').textContent = state.lang === 'he' ? `חברים: ${(state.friends || []).length}` : `Friends: ${(state.friends || []).length}`;
-
+  document.getElementById('tile-levels-badge').textContent = tr.stage(state.stage);
+  document.getElementById('tile-friends-badge').textContent = `${state.lang === 'en' ? 'Friends' : 'חברים'}: ${(state.friends || []).length}`;
   const strip = document.getElementById('home-team-strip');
   strip.innerHTML = '';
   for (let i = 0; i < 5; i++) {
-    const cid = state.deck[i], c = cid && CARDS_BY_ID[cid];
+    const id = state.deck[i];
+    const c = id ? CARDS_BY_ID[id] : null;
     const div = document.createElement('div');
     div.className = 'home-mini-card';
-    if (c) {
-      div.innerHTML = `<img src="${AssetEngine.resolve(c.framed_file)}" alt="${cardName(c)}" onload="handleCardImgLoad(this,'${c.framed_file}')" onerror="handleCardImgError(this,'${c.framed_file}')"><div class="card-fallback" style="display:none;padding:2px;">${svgIco('card_emblem', 'ico')}</div>`;
-    } else {
-      div.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;opacity:0.35;font-size:16px;">+</div>`;
-    }
+    if (c) div.innerHTML = renderCardVisualHtml(c);
+    else div.innerHTML = `<div style="display:grid;place-items:center;height:100%;font-size:10px;color:var(--text-muted);">+</div>`;
+    div.onclick = () => switchView('deck');
     strip.appendChild(div);
   }
 }
 
-function mergeDuplicateCard(cardId) {
-  const card = CARDS_BY_ID[cardId], entry = state.owned[cardId];
-  if (!entry || entry.copies <= 0 || entry.level >= card.max_level) return;
-  entry.copies -= 1; entry.level += 1;
-  SFX.merge(); saveState(); updateHUD(); renderDeck(); renderCollection(); renderHome();
-}
-
 function renderDeck() {
-  const tr = t(), container = document.getElementById('deck-slots');
-  container.innerHTML = '';
-  for (let i = 0; i < 5; i++) {
-    const cid = state.deck[i], slot = document.createElement('div');
-    if (cid && CARDS_BY_ID[cid]) {
-      const card = CARDS_BY_ID[cid], st = getCardStats(cid);
-      slot.className = 'deck-slot filled';
-      slot.innerHTML = `<div class="skay-card">${cardInnerHTML(card, st)}</div>`;
-      slot.addEventListener('click', () => {
-        state.deck = state.deck.filter(id => id !== cid);
-        saveState(); renderDeck(); renderCollection(); renderHome(); updateHUD();
-      });
-    } else {
-      slot.className = 'deck-slot';
-      slot.innerHTML = `<span style="font-size:16px;opacity:0.4;">+</span><span style="font-size:8.5px;color:var(--text-muted);">${tr.slot(i+1)}</span>`;
-    }
-    container.appendChild(slot);
-  }
+  const tr = t();
   document.getElementById('lbl-my-team').textContent = tr.myTeam(state.deck.length);
-  document.getElementById('btn-start-battle').disabled = state.deck.length !== 5;
-  document.getElementById('deck-hint').textContent = state.deck.length === 5 ? tr.hintReady : tr.hintNeed(5 - state.deck.length);
+  const hint = document.getElementById('deck-hint');
+  const btn = document.getElementById('btn-start-battle');
+  if (state.deck.length === 5) { hint.textContent = tr.hintReady; btn.disabled = false; }
+  else { hint.textContent = tr.hintNeed(5 - state.deck.length); btn.disabled = true; }
+
+  const slots = document.getElementById('deck-slots');
+  slots.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const id = state.deck[i];
+    const c = id ? CARDS_BY_ID[id] : null;
+    const div = document.createElement('div');
+    div.className = `deck-slot ${c ? 'filled' : ''}`;
+    if (c) {
+      const lvl = state.owned[id]?.level || 1;
+      div.innerHTML = `${renderCardVisualHtml(c)}<div class="rarity-badge" style="background:${RARITY_COLOR[c.rarity]}">Lv.${lvl}</div>`;
+      div.onclick = () => { state.deck.splice(i, 1); saveState(); updateHUD(); renderDeck(); renderCollection(); renderHome(); };
+    } else {
+      div.innerHTML = `<span style="font-size:10px;color:var(--text-muted);">${tr.slot(i + 1)}</span>`;
+    }
+    slots.appendChild(div);
+  }
 }
 
 function renderCollection() {
-  const tr = t(), grid = document.getElementById('collection-grid');
+  const tr = t();
+  const grid = document.getElementById('collection-grid');
   grid.innerHTML = '';
-  const filtered = Object.keys(state.owned)
-    .map(id => CARDS_BY_ID[id]).filter(Boolean)
-    .filter(c => state.rarityFilter === 'all' || c.rarity === state.rarityFilter)
-    .filter(c => !state.searchQuery || cardName(c).toLowerCase().includes(state.searchQuery.toLowerCase()) || c.name.toLowerCase().includes(state.searchQuery.toLowerCase()))
-    .sort((a, b) => (RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]) || (getCardPowerScore(b.id) - getCardPowerScore(a.id)));
+  const q = searchQuery.trim().toLowerCase();
+  const list = GAME_DATA.cards
+    .filter(c => state.owned[c.id])
+    .filter(c => currentFilter === 'all' || c.rarity === currentFilter)
+    .filter(c => !q || c.name.toLowerCase().includes(q) || (c.name_he || '').toLowerCase().includes(q))
+    .sort((a, b) => (RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]) || ((state.owned[b.id]?.level || 1) - (state.owned[a.id]?.level || 1)));
 
-  for (const card of filtered) {
-    const entry = state.owned[card.id], st = getCardStats(card.id);
-    const inDeck = state.deck.includes(card.id);
-    const canUpgrade = entry.copies > 0 && entry.level < card.max_level;
-    const el = document.createElement('div');
-    el.className = `skay-card ${inDeck ? 'selected' : ''}`;
-    el.innerHTML = cardInnerHTML(card, st, { inDeck, canUpgrade, copies: entry.copies, showInfo: !canUpgrade });
-
-    const mergeBtn = el.querySelector('[data-merge]');
-    if (mergeBtn) mergeBtn.addEventListener('click', (e) => { e.stopPropagation(); mergeDuplicateCard(card.id); });
-    const infoBtn = el.querySelector('[data-info]');
-    if (infoBtn) infoBtn.addEventListener('click', (e) => { e.stopPropagation(); inspectCardObj(card, st.level, st.hp, st.hp, st.attack, st.attack, 0); });
-
-    el.addEventListener('click', () => {
-      if (inDeck) state.deck = state.deck.filter(id => id !== card.id);
-      else if (state.deck.length < 5) state.deck.push(card.id);
+  list.forEach(c => {
+    const own = state.owned[c.id];
+    const st = getCardStats(c, own.level);
+    const inDeck = state.deck.includes(c.id);
+    const cost = upgradeCostForLevel(own.level);
+    const canUpgrade = own.copies >= cost && own.level < (c.max_level || 30);
+    const card = document.createElement('div');
+    card.className = `skay-card ${inDeck ? 'selected' : ''}`;
+    card.innerHTML = `
+      ${renderCardVisualHtml(c)}
+      <div class="rarity-badge" style="background:${RARITY_COLOR[c.rarity]}">${c.rarity}</div>
+      ${inDeck ? `<div class="oc-deck-tag">${tr.inDeck}</div>` : ''}
+      <button class="oc-info-btn" title="פרטים">${svgIco('eye', 'ico-sm')}</button>
+      <div class="oc-bottom">
+        <div class="oc-name">${escapeHtml(cardDisplayName(c))}</div>
+        <div class="oc-meta-row">
+          <span class="oc-lvl-inline">Lv.${own.level} (${own.copies}/${cost})</span>
+          ${canUpgrade ? `<button class="oc-merge-btn">${tr.upgradeBtn(cost)}</button>` : ''}
+        </div>
+        <div class="oc-stats">
+          <span>${svgIco('heart', 'ico-sm')} ${st.hp}</span>
+          <span>${svgIco('sword', 'ico-sm')} ${st.atk}</span>
+        </div>
+        <div class="oc-powers-inline">
+          ${(c.powers || []).slice(0, 4).map(p => `<span class="oc-pw-item">${svgIco(p.power_id, 'ico-sm')}<span class="oc-pw-qty">${p.quantity}</span></span>`).join('')}
+        </div>
+      </div>`;
+    card.querySelector('.oc-info-btn').onclick = (ev) => { ev.stopPropagation(); showCardInspector(c, own); };
+    const mergeBtn = card.querySelector('.oc-merge-btn');
+    if (mergeBtn) {
+      mergeBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        own.copies -= cost; own.level += 1;
+        SFX.pack(); saveState(); updateHUD(); renderDeck(); renderCollection(); renderHome();
+      };
+    }
+    card.onclick = () => {
+      if (inDeck) state.deck = state.deck.filter(x => x !== c.id);
+      else if (state.deck.length < 5) state.deck.push(c.id);
       else { showDialog(tr.deckFull, tr.deckFullBody, [{ text: tr.ok, primary: true }]); return; }
-      saveState(); renderDeck(); renderCollection(); renderHome(); updateHUD();
-    });
-    grid.appendChild(el);
-  }
+      saveState(); updateHUD(); renderDeck(); renderCollection(); renderHome();
+    };
+    grid.appendChild(card);
+  });
+}
+
+function showCardInspector(c, own) {
+  const st = getCardStats(c, own?.level || 1);
+  const pws = (c.powers || []).map(p => `<div style="display:flex;align-items:center;gap:6px;margin:4px 0;">${svgIco(p.power_id)} <strong>${escapeHtml(powerDisplayName(p.power_id))} (x${p.quantity})</strong> — <span style="font-size:11px;color:var(--text-muted);">${escapeHtml(powerDisplayDesc(p.power_id))}</span></div>`).join('');
+  const leg = c.legend_ability_id ? `<div style="margin-top:8px;padding:6px;border-radius:8px;background:rgba(245,158,11,.15);border:1px solid #f59e0b;"><strong>${svgIco('crown')} ${escapeHtml(powerDisplayName(c.legend_ability_id))}</strong><div style="font-size:11px;">${escapeHtml(powerDisplayDesc(c.legend_ability_id))}</div></div>` : '';
+  showDialog(cardDisplayName(c), `
+    <div style="display:flex;gap:12px;align-items:flex-start;">
+      <div style="width:92px;height:126px;position:relative;border-radius:10px;overflow:hidden;flex-shrink:0;">${renderCardVisualHtml(c)}</div>
+      <div style="flex:1;font-size:12px;">
+        <div><strong>${c.rarity.toUpperCase()}</strong> | Lv.${own?.level || 1}</div>
+        <div style="margin:4px 0;">${svgIco('heart')} ${st.hp} &nbsp; ${svgIco('sword')} ${st.atk} &nbsp; SPD: ${st.spd}</div>
+        ${pws}${leg}
+      </div>
+    </div>`, [{ text: t().ok, primary: true }]);
 }
 
 function autofillDeck() {
-  state.deck = Object.keys(state.owned).sort((a, b) => getCardPowerScore(b) - getCardPowerScore(a)).slice(0, 5);
-  saveState(); renderDeck(); renderCollection(); renderHome(); updateHUD();
+  const best = Object.keys(state.owned)
+    .map(id => ({ id, score: getDeckPower([{ id, level: state.owned[id].level }]) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5)
+    .map(x => x.id);
+  state.deck = best;
+  saveState(); updateHUD(); renderDeck(); renderCollection(); renderHome();
 }
 
-// ==================== LEVELS MAP ====================
 function renderLevels() {
-  const tr = t(), grid = document.getElementById('levels-grid');
+  const tr = t();
+  const grid = document.getElementById('levels-grid');
   grid.innerHTML = '';
-  const maxShown = Math.max(15, state.stage + 5);
-  for (let lvl = 1; lvl <= maxShown; lvl++) {
-    const isBoss = lvl % 3 === 0;
-    const isUnlocked = lvl <= state.stage;
-    const isCurrent = lvl === state.stage;
+  const maxShow = Math.max(12, state.stage + 4);
+  for (let s = 1; s <= maxShow; s++) {
+    const isBoss = s % 3 === 0;
+    const isCurrent = s === state.stage;
+    const isLocked = s > state.stage;
     const node = document.createElement('div');
-    node.className = `level-node ${isBoss ? 'boss' : ''} ${isCurrent ? 'current' : ''} ${!isUnlocked ? 'locked' : ''}`;
-    const nodeIco = isBoss ? svgIco('crown', 'ico-lg') : (lvl < state.stage ? svgIco('check', 'ico-lg') : (isCurrent ? svgIco('sword', 'ico-lg') : svgIco('lock', 'ico-lg')));
+    node.className = `level-node ${isBoss ? 'boss' : ''} ${isCurrent ? 'current' : ''} ${isLocked ? 'locked' : ''}`;
     node.innerHTML = `
-      <div>${nodeIco}</div>
-      <div class="level-num">${tr.stage(lvl)}</div>
-      <div class="level-tag" style="color:${isBoss ? '#fb923c' : '#fde68a'};">${isBoss ? tr.bossNode : tr.normalNode}</div>
-    `;
-    if (isUnlocked) {
-      node.addEventListener('click', () => {
-        if (state.deck.length !== 5) { showToast(state.lang === 'he' ? 'בחר 5 קלפים בדק קודם!' : 'Pick 5 cards first!'); switchView('deck'); return; }
-        Battle.start({ mode: 'ai', stage: lvl, isBoss });
-      });
+      <div class="level-num">${isBoss ? svgIco('crown') : ''} ${s}</div>
+      <div class="level-tag">${isLocked ? svgIco('lock', 'ico-sm') : (isBoss ? tr.bossNode : tr.normalNode)}</div>`;
+    if (!isLocked) {
+      node.onclick = () => {
+        if (state.deck.length !== 5) { showToast('בחר 5 קלפים בדק קודם!'); switchView('deck'); return; }
+        Battle.start({ mode: 'ai', stage: s, isBoss });
+      };
     }
     grid.appendChild(node);
   }
 }
 
-// ==================== FRIENDS & FVF ====================
 function renderFriends() {
-  document.getElementById('my-friend-code').textContent = state.friendCode || 'SKAY-000000';
+  document.getElementById('my-friend-code').textContent = state.friendCode || 'SKAY-....';
   const list = document.getElementById('friend-list');
   list.innerHTML = '';
-  const friends = state.friends || [];
-  if (!friends.length) {
-    list.innerHTML = `<div style="margin:auto;font-size:11px;color:var(--text-muted);text-align:center;">אין עדיין חברים.<br>העתק את הקוד שלך ושלח לחבר, או הזן קוד חבר למעלה!</div>`;
-    return;
-  }
-  friends.forEach(f => {
+  (state.friends || []).forEach(f => {
     const row = document.createElement('div');
-    row.className = `friend-row ${selectedFriend && selectedFriend.userId === f.userId ? 'selected' : ''}`;
+    row.className = `friend-row ${selectedFriend && selectedFriend.userId === f.userId ? 'active' : ''}`;
     row.innerHTML = `
-      <div style="display:flex;align-items:center;gap:7px;">
-        ${renderAvatarHtml(f.username, f.avatarData || '', 26)}
-        <div>
-          <div style="font-size:12px;font-weight:800;color:var(--gold-bright);">${escapeHtml(f.username)}</div>
-          <div style="font-size:9.5px;color:var(--text-muted);">${f.friendCode}</div>
-        </div>
-      </div>
-      <span>${svgIco('sword', 'ico')}</span>
-    `;
-    row.addEventListener('click', () => selectFriend(f));
+      <div class="avatar-circle">${renderAvatarHtml(f.username, f.avatarData)}</div>
+      <div style="min-width:0;flex:1;">
+        <div style="font-size:12px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(f.username)}</div>
+        <div style="font-size:10px;color:var(--text-muted);">${escapeHtml(f.friendCode || '')}</div>
+      </div>`;
+    row.onclick = () => selectFriend(f);
     list.appendChild(row);
   });
 }
 
-async function ensureFriendInList(uid, fallbackName, fallbackCode) {
+function ensureFriendInList(uid, username, code) {
   if (!uid || uid === Cloud.getUserId()) return;
-  if ((state.friends || []).some(f => f.userId === uid)) return;
-  const prof = await Cloud.getProfileById(uid);
-  state.friends = state.friends || [];
-  state.friends.push({
-    userId: uid,
-    username: prof?.username || fallbackName || 'Friend',
-    friendCode: prof?.friendCode || fallbackCode || '',
-    avatarData: prof?.avatarData || ''
-  });
-  saveState(); renderFriends(); renderHome();
+  if (!state.friends.some(f => f.userId === uid)) {
+    state.friends.push({ userId: uid, username: username || 'חבר', friendCode: code || '', avatarData: '' });
+    saveState(); renderFriends(); renderHome();
+  }
+}
+
+async function addFriendByCode(codeRaw) {
+  const code = (codeRaw || '').trim().toUpperCase();
+  if (!code) return;
+  if (!Cloud.isOnline()) { showToast('נדרש חיבור לשרת Appwrite כדי להוסיף חברים'); return; }
+  const prof = await Cloud.findProfileByCode(code);
+  if (!prof) { showToast('קוד חבר לא נמצא'); return; }
+  if (prof.userId === Cloud.getUserId()) { showToast('זה הקוד שלך!'); return; }
+  ensureFriendInList(prof.userId, prof.username, prof.friendCode);
+  const f = state.friends.find(x => x.userId === prof.userId);
+  if (f) { f.username = prof.username; f.avatarData = prof.avatarData || ''; f.friendCode = prof.friendCode; }
+  saveState(); renderFriends();
+  showToast(`${prof.username} נוסף לחברים!`);
 }
 
 async function selectFriend(friend) {
@@ -1773,7 +1876,7 @@ async function selectFriend(friend) {
     }
   }).catch(()=>{});
   renderFriends();
-  document.getElementById('chat-friend-title').textContent = `${friend.username} (${friend.friendCode})`;
+  document.getElementById('chat-friend-title').textContent = `${friend.username} (${friend.friendCode || ''})`;
   document.getElementById('btn-fvf-live').disabled = false;
   document.getElementById('btn-fvf-async').disabled = false;
   document.getElementById('chat-input').disabled = false;
@@ -1805,844 +1908,673 @@ function appendChatBubble(m) {
   box.scrollTop = box.scrollHeight;
 }
 
-function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-
-async function addFriendByCode(rawCode) {
-  const code = (rawCode || '').trim().toUpperCase();
-  if (!code) return;
-  if (code === state.friendCode) { showToast('זה הקוד שלך עצמך!'); return; }
-  if (!Cloud.isOnline()) { showToast('נדרש חיבור לשרת Appwrite כדי להוסיף חברים'); return; }
-  const prof = await Cloud.findProfileByCode(code);
-  if (!prof) { showToast('לא נמצא משתמש עם הקוד הזה'); return; }
-  if ((state.friends || []).some(f => f.userId === prof.userId)) { showToast('המשתמש כבר ברשימת החברים שלך'); return; }
-  state.friends = state.friends || [];
-  state.friends.push({ userId: prof.userId, username: prof.username, friendCode: prof.friendCode, avatarData: prof.avatarData || '' });
-  saveState(); renderFriends(); renderHome();
-  showToast(`${prof.username} נוסף לחברים!`);
-}
-
-// ==================== 3D PACK SYSTEM ====================
-let packState = { active: false, type: 'regular', pulled: [], opened: false };
-function grantCardToCollection(cardId) {
-  if (!state.owned[cardId]) { state.owned[cardId] = { level: 1, copies: 0 }; return { isNew: true, level: 1 }; }
-  state.owned[cardId].copies += 1;
-  return { isNew: false, level: state.owned[cardId].level };
-}
-function rollRegularRarity(bossBoost=false) {
+// ==================== PACK OPENING (2D FLIP FOR ANDROID FIREFOX) ====================
+function rollCardByPool(weights) {
   const r = Math.random() * 100;
-  if (bossBoost) {
-    if (r < 2) return 'legend';
-    if (r < 8) return 'mythical';
-    if (r < 18) return 'special';
-    if (r < 60) return 'rare';
-    return 'normal';
-  }
-  if (r < 0.5) return 'legend';
-  if (r < 2.5) return 'mythical';
-  if (r < 6.0) return 'special';
-  if (r < 26.0) return 'rare';
-  return 'normal';
-}
-function pickRandomCardByRarity(rarity, exclude=[]) {
-  let pool = GAME_DATA.cards.filter(c => c.rarity === rarity && !exclude.includes(c.id));
-  if (!pool.length) pool = GAME_DATA.cards.filter(c => c.rarity === rarity);
-  return pool[Math.floor(Math.random() * pool.length)];
+  let acc = 0, rar = 'normal';
+  for (const [k, w] of Object.entries(weights)) { acc += w; if (r <= acc) { rar = k; break; } }
+  const pool = GAME_DATA.cards.filter(c => c.rarity === rar);
+  return pool[Math.floor(Math.random() * pool.length)] || GAME_DATA.cards[0];
 }
 
 function openNextPendingPack() {
-  if ((state.pendingBossPacks || 0) > 0) openPackModal('boss');
-  else if ((state.pendingPacks || 0) > 0) openPackModal('regular');
+  if (!state.starterClaimed) { openPackModal('starter'); return; }
+  if (state.pendingBossPacks > 0) { state.pendingBossPacks--; saveState(); updateHUD(); openPackModal('boss'); return; }
+  if (state.pendingPacks > 0) { state.pendingPacks--; saveState(); updateHUD(); openPackModal('regular'); return; }
 }
 
-function openPackModal(type) {
-  if (type === 'regular' && state.pendingPacks <= 0) return;
-  if (type === 'boss' && state.pendingBossPacks <= 0) return;
+const SHOP_PACKS = [
+  {
+    id: 'shop_weak', cls: '', title: 'חבילה חלשה', sub: '1–2 קלפים (סיכוי טוב ל-Normal ו-Rare)',
+    price: 60, count: 1, bonusChance: 0.40,
+    weights: { normal: 65, rare: 28, special: 6, mythical: 1, legend: 0 },
+    pills: ['Normal 65%', 'Rare 28%', 'Special 6%']
+  },
+  {
+    id: 'shop_medium', cls: 'medium', title: 'חבילה בינונית', sub: '2 קלפים עם סיכוי מוגבר לנדירים',
+    price: 180, count: 2, bonusChance: 0,
+    weights: { normal: 35, rare: 40, special: 17, mythical: 6, legend: 2 },
+    pills: ['Rare 40%', 'Special 17%', 'Mythical 6%', 'Legend 2%']
+  },
+  {
+    id: 'shop_strong', cls: 'strong', title: 'חבילה חזקה', sub: '2–3 קלפים נדירים ומעלה בלבד!',
+    price: 480, count: 2, bonusChance: 0.50,
+    weights: { normal: 0, rare: 38, special: 34, mythical: 20, legend: 8 },
+    pills: ['Rare 38%', 'Special 34%', 'Mythical 20%', 'Legend 8%']
+  },
+  {
+    id: 'shop_ultra', cls: 'ultra', title: 'חבילה אולטרה חזקה', sub: '3 קלפים אדירים! Special ומעלה בלבד (28% Legend!)',
+    price: 1600, count: 3, bonusChance: 0,
+    weights: { normal: 0, rare: 0, special: 30, mythical: 42, legend: 28 },
+    pills: ['Special 30%', 'Mythical 42%', 'Legend 28%']
+  }
+];
+
+function renderShop() {
+  const grid = document.getElementById('shop-grid');
+  if (!grid) return;
+  document.getElementById('shop-balance').innerHTML = `${svgIco('coin', 'ico-sm')} ${state.coins || 0}`;
+  grid.innerHTML = '';
+  SHOP_PACKS.forEach(p => {
+    const canBuy = (state.coins || 0) >= p.price;
+    const div = document.createElement('div');
+    div.className = `shop-card ${p.cls}`;
+    div.innerHTML = `
+      <div>
+        <div style="font-size:14px;font-weight:900;color:var(--gold-bright);margin-bottom:4px;">${p.title}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">${p.sub}</div>
+        <div class="odds-strip" style="margin-bottom:8px;">${p.pills.map(x => `<span class="odds-pill">${x}</span>`).join('')}</div>
+      </div>
+      <button class="btn ${canBuy ? 'btn-gold' : ''}" style="width:100%;justify-content:center;" ${canBuy ? '' : 'disabled'}>
+        ${svgIco('coin', 'ico-sm')} קנה ב-${p.price}
+      </button>`;
+    div.querySelector('button').onclick = () => buyShopPack(p.id);
+    grid.appendChild(div);
+  });
+}
+
+function buyShopPack(packId) {
+  const p = SHOP_PACKS.find(x => x.id === packId);
+  if (!p) return;
+  if ((state.coins || 0) < p.price) { showToast('אין מספיק מטבעות!'); return; }
+  state.coins -= p.price;
+  saveState(true); updateHUD(); renderShop();
+  openPackModal(p.id);
+}
+
+function openPackModal(kind) {
   const tr = t();
-  packState = { active: true, type, pulled: [], opened: false };
-  const modal = document.getElementById('pack-modal'), face = document.getElementById('pack-face');
-  const pack3d = document.getElementById('pack-3d'), wrap = document.getElementById('pack-3d-wrapper');
-  const revealRow = document.getElementById('pack-reveal-row'), oddsEl = document.getElementById('pack-odds');
+  const modal = document.getElementById('pack-modal');
+  const titleEl = document.getElementById('pack-title');
+  const subEl = document.getElementById('pack-subtitle');
+  const oddsEl = document.getElementById('pack-odds');
+  const face = document.getElementById('pack-face');
+  const faceTitle = document.getElementById('pack-face-title');
+  const faceSub = document.getElementById('pack-face-sub');
+  const row = document.getElementById('pack-reveal-row');
+  const btnAll = document.getElementById('btn-reveal-all');
+  const btnDone = document.getElementById('btn-pack-done');
+  const wrap = document.getElementById('pack-3d-wrapper');
 
-  pack3d.classList.remove('ripping'); wrap.style.display = 'block';
-  revealRow.classList.remove('show'); revealRow.innerHTML = '';
-  document.getElementById('btn-reveal-all').textContent = tr.revealAll;
-  document.getElementById('btn-pack-done').textContent = tr.packDone;
-  document.getElementById('btn-reveal-all').style.display = 'none';
-  document.getElementById('btn-pack-done').style.display = 'none';
-
-  if (type === 'starter') {
-    face.className = 'pack-face starter';
-    document.getElementById('pack-title').textContent = tr.starterTitle;
-    document.getElementById('pack-subtitle').textContent = tr.starterSub;
-    document.getElementById('pack-face-title').textContent = 'STARTER PACK';
-    document.getElementById('pack-face-sub').textContent = tr.starterFace;
-    oddsEl.innerHTML = `<span class="odds-pill">${tr.starterFace}</span>`;
-    const chosen = [];
-    for (let i = 0; i < 5; i++) {
-      const c = pickRandomCardByRarity('normal', chosen); chosen.push(c.id);
-      packState.pulled.push({ card: c, ...grantCardToCollection(c.id), bonus: false });
-    }
-    state.starterClaimed = true; state.deck = chosen.slice(0, 5);
-  } else if (type === 'boss') {
-    face.className = 'pack-face boss';
-    document.getElementById('pack-title').textContent = tr.bossTitle;
-    document.getElementById('pack-subtitle').textContent = tr.bossSub;
-    document.getElementById('pack-face-title').textContent = 'BOSS PACK';
-    document.getElementById('pack-face-sub').textContent = tr.bossFace;
-    oddsEl.innerHTML = `<span class="odds-pill">Rare 42%</span><span class="odds-pill">Special 10%</span><span class="odds-pill">Mythical 6%</span><span class="odds-pill">Legend 2%</span><span class="odds-pill" style="border-color:#fde047;">+45% Bonus!</span>`;
-    const c1 = pickRandomCardByRarity(rollRegularRarity(true));
-    packState.pulled.push({ card: c1, ...grantCardToCollection(c1.id), bonus: false });
-    if (Math.random() < 0.45) {
-      const c2 = pickRandomCardByRarity(rollRegularRarity(true), [c1.id]);
-      packState.pulled.push({ card: c2, ...grantCardToCollection(c2.id), bonus: true });
-    }
-    state.pendingBossPacks = Math.max(0, state.pendingBossPacks - 1);
+  let cards = [];
+  face.className = `pack-face ${kind}`;
+  if (kind === 'starter') {
+    titleEl.textContent = tr.starterTitle; subEl.textContent = tr.starterSub;
+    faceTitle.textContent = 'STARTER'; faceSub.textContent = tr.starterFace;
+    oddsEl.innerHTML = `<span class="odds-pill">100% Normal</span>`;
+    const normals = GAME_DATA.cards.filter(c => c.rarity === 'normal').sort(() => Math.random() - 0.5);
+    cards = normals.slice(0, 5).map(c => ({ card: c, bonus: false }));
+  } else if (kind.startsWith('shop_')) {
+    const sp = SHOP_PACKS.find(x => x.id === kind) || SHOP_PACKS[0];
+    titleEl.textContent = sp.title; subEl.textContent = sp.sub;
+    faceTitle.textContent = sp.title; faceSub.textContent = `${sp.count} קלפים`;
+    oddsEl.innerHTML = sp.pills.map(x => `<span class="odds-pill">${x}</span>`).join('');
+    for (let i = 0; i < sp.count; i++) cards.push({ card: rollCardByPool(sp.weights), bonus: false });
+    if (sp.bonusChance && Math.random() < sp.bonusChance) cards.push({ card: rollCardByPool(sp.weights), bonus: true });
+  } else if (kind === 'boss') {
+    const boost = Math.min(20, Math.floor((state.stage || 1) * 1.2));
+    const w = { normal: Math.max(10, 35 - boost), rare: 36, special: 16 + Math.floor(boost * 0.4), mythical: 9 + Math.floor(boost * 0.35), legend: 4 + Math.floor(boost * 0.25) };
+    titleEl.textContent = tr.bossTitle; subEl.textContent = tr.bossSub;
+    faceTitle.textContent = 'BOSS PACK'; faceSub.textContent = tr.bossFace;
+    oddsEl.innerHTML = `<span class="odds-pill">Legend ${w.legend}%</span><span class="odds-pill">Mythical ${w.mythical}%</span><span class="odds-pill">Special ${w.special}%</span>`;
+    cards.push({ card: rollCardByPool(w), bonus: false });
+    if (Math.random() < 0.55) cards.push({ card: rollCardByPool(w), bonus: true });
   } else {
-    face.className = 'pack-face regular';
-    document.getElementById('pack-title').textContent = tr.regTitle;
-    document.getElementById('pack-subtitle').textContent = tr.regSub;
-    document.getElementById('pack-face-title').textContent = 'VICTORY PACK';
-    document.getElementById('pack-face-sub').textContent = tr.regFace;
-    oddsEl.innerHTML = `<span class="odds-pill">Normal 74%</span><span class="odds-pill">Rare 20%</span><span class="odds-pill">Special 3.5%</span><span class="odds-pill">Mythical 2%</span><span class="odds-pill">Legend 0.5%</span>`;
-    const c1 = pickRandomCardByRarity(rollRegularRarity(false));
-    packState.pulled.push({ card: c1, ...grantCardToCollection(c1.id), bonus: false });
-    if (Math.random() < 0.30) {
-      const c2 = pickRandomCardByRarity(rollRegularRarity(false), [c1.id]);
-      packState.pulled.push({ card: c2, ...grantCardToCollection(c2.id), bonus: true });
-    }
-    state.pendingPacks = Math.max(0, state.pendingPacks - 1);
+    const boost = Math.min(18, Math.floor((state.stage || 1) * 1.0));
+    const w = { normal: Math.max(25, 62 - boost), rare: 25 + Math.floor(boost * 0.4), special: 8 + Math.floor(boost * 0.3), mythical: 4 + Math.floor(boost * 0.2), legend: 1 + Math.floor(boost * 0.1) };
+    titleEl.textContent = tr.regTitle; subEl.textContent = tr.regSub;
+    faceTitle.textContent = 'VICTORY'; faceSub.textContent = tr.regFace;
+    oddsEl.innerHTML = `<span class="odds-pill">Legend ${w.legend}%</span><span class="odds-pill">Mythical ${w.mythical}%</span><span class="odds-pill">Special ${w.special}%</span>`;
+    cards.push({ card: rollCardByPool(w), bonus: false });
+    if (Math.random() < 0.35) cards.push({ card: rollCardByPool(w), bonus: true });
   }
-  saveState(); updateHUD(); renderHome(); renderDeck(); renderCollection(); modal.classList.add('open');
-}
 
-function ripOpenPack() {
-  if (packState.opened) return;
-  const tr = t(); packState.opened = true; SFX.packRip();
-  document.getElementById('pack-3d').classList.add('ripping');
-  setTimeout(() => {
-    document.getElementById('pack-3d-wrapper').style.display = 'none';
-    const row = document.getElementById('pack-reveal-row'); row.innerHTML = '';
-    packState.pulled.forEach(item => {
-      const st = getCardStats(item.card.id, item.level);
-      const wrap = document.createElement('div'); wrap.className = 'flip-card-wrap';
-      wrap.innerHTML = `
-        <div class="flip-card-inner">
-          <div class="flip-back">${svgIco('star', 'ico-lg')}<span style="font-size:9px;color:#fde68a;margin-top:4px;">${tr.tapReveal}</span></div>
-          <div class="flip-front">
-            <div class="skay-card">
-              ${item.bonus ? `<span class="reward-tag bonus">${tr.bonusTag}</span>` : (item.isNew ? `<span class="reward-tag">${tr.newTag}</span>` : `<span class="reward-tag" style="background:#0284c7;">${tr.copyTag}</span>`)}
-              ${cardInnerHTML(item.card, st)}
+  // Grant cards immediately
+  const grants = cards.map(item => {
+    const isNew = !state.owned[item.card.id];
+    if (isNew) state.owned[item.card.id] = { level: 1, copies: 0 };
+    else state.owned[item.card.id].copies += 1;
+    if (kind === 'starter' && state.deck.length < 5 && !state.deck.includes(item.card.id)) state.deck.push(item.card.id);
+    return { ...item, isNew };
+  });
+  if (kind === 'starter') state.starterClaimed = true;
+  saveState(true); updateHUD(); renderDeck(); renderCollection(); renderHome();
+
+  row.innerHTML = ''; row.classList.remove('show');
+  btnAll.style.display = 'none'; btnDone.style.display = 'none';
+  wrap.style.display = 'flex';
+  face.classList.remove('ripping');
+  modal.classList.add('open');
+
+  wrap.onclick = () => {
+    wrap.onclick = null;
+    SFX.pack();
+    face.classList.add('ripping');
+    setTimeout(() => {
+      wrap.style.display = 'none';
+      row.classList.add('show');
+      btnAll.textContent = tr.revealAll; btnAll.style.display = 'inline-flex';
+      btnDone.textContent = tr.packDone; btnDone.style.display = 'inline-flex';
+      grants.forEach(g => {
+        const w = document.createElement('div');
+        w.className = 'flip-card-wrap';
+        w.innerHTML = `
+          <div class="flip-card-inner">
+            <div class="flip-back">
+              <div style="font-size:11px;font-weight:900;color:var(--gold-bright);">${tr.tapReveal}</div>
             </div>
-          </div>
-        </div>
-      `;
-      wrap.addEventListener('click', () => {
-        if (wrap.classList.contains('flipped') || wrap.classList.contains('flipping')) return;
-        SFX.flip();
-        wrap.classList.add('flipping');
-        setTimeout(() => {
-          wrap.classList.add('flipped');
-          wrap.classList.remove('flipping');
-          checkAllPackCardsFlipped();
-        }, 180);
+            <div class="flip-front">
+              ${renderCardVisualHtml(g.card)}
+              <div class="reward-tag ${g.bonus ? 'bonus' : ''}">${g.isNew ? tr.newTag : tr.copyTag}${g.bonus ? ' ' + tr.bonusTag : ''}</div>
+              <div class="oc-bottom"><div class="oc-name">${escapeHtml(cardDisplayName(g.card))}</div></div>
+            </div>
+          </div>`;
+        w.onclick = () => { if (!w.classList.contains('flipped')) { w.classList.add('flipped'); SFX.hit(); } };
+        row.appendChild(w);
       });
-      row.appendChild(wrap);
-    });
-    row.classList.add('show');
-    document.getElementById('btn-reveal-all').style.display = 'inline-flex';
-  }, 500);
-}
-
-function checkAllPackCardsFlipped() {
-  const wraps = [...document.querySelectorAll('#pack-reveal-row .flip-card-wrap')];
-  if (wraps.every(w => w.classList.contains('flipped'))) {
-    document.getElementById('btn-reveal-all').style.display = 'none';
-    document.getElementById('btn-pack-done').style.display = 'inline-flex';
-  }
-}
-
-// ==================== DIALOGS & AUTH ====================
-function showDialog(title, bodyHTML, buttons=[]) {
-  document.getElementById('dialog-title').textContent = title;
-  document.getElementById('dialog-body').innerHTML = bodyHTML;
-  const act = document.getElementById('dialog-actions'); act.innerHTML = '';
-  buttons.forEach(b => {
-    const btn = document.createElement('button');
-    btn.className = `btn ${b.primary ? 'btn-play' : (b.danger ? 'btn-danger' : '')}`;
-    btn.textContent = b.text;
-    btn.addEventListener('click', async () => {
-      if (b.keepOpen) { if (b.onClick) await b.onClick(); return; }
-      document.getElementById('dialog-modal').classList.remove('open');
-      if (b.onClick) await b.onClick();
-    });
-    act.appendChild(btn);
-  });
-  document.getElementById('dialog-modal').classList.add('open');
-}
-
-function inspectCardObj(card, level, hp, maxHp, curAtk, baseAtk, shield) {
-  const pList = [
-    ...card.powers.map(p => ({ id: p.power_id, qty: p.quantity })),
-    ...(card.legend_ability_id ? [{ id: card.legend_ability_id, qty: 'L' }] : [])
-  ];
-  const pwRows = pList.map(item => {
-    const pObj = GAME_DATA.powers[item.id] || GAME_DATA.legends[item.id];
-    const name = state.lang === 'he' ? (pObj?.name_he || item.id) : (pObj?.name || item.id);
-    const desc = state.lang === 'he' ? (pObj?.desc_he || '') : (pObj?.desc || '');
-    const iconPath = pObj?.icon || `power_icons/${item.id}.svg`;
-    return `<div style="display:flex;align-items:center;gap:8px;text-align:${state.lang==='he'?'right':'left'};background:rgba(15,10,6,0.75);padding:5px 8px;border-radius:8px;border:1px solid rgba(217,160,62,0.25);">
-      <img src="${AssetEngine.resolve(iconPath)}" style="width:22px;height:22px;flex-shrink:0;" onerror="handleIconError(this, '${iconPath}')">${svgIco(SVG_ICONS[item.id] ? item.id : 'star', 'oc-pw-svg-fb ico-lg')}
-      <div style="flex:1;min-width:0;">
-        <div style="font-size:11.5px;font-weight:800;color:#fde047;">${name} (${item.qty})</div>
-        <div style="font-size:10px;color:#d6c2a5;">${desc}</div>
-      </div>
-    </div>`;
-  }).join('');
-
-  const body = `
-    <div style="display:flex;gap:12px;align-items:flex-start;justify-content:center;">
-      <div style="width:86px;height:129px;flex-shrink:0;position:relative;border-radius:8px;overflow:hidden;border:1.5px solid var(--border-gold);">
-        <img src="${AssetEngine.resolve(card.framed_file)}" style="width:100%;height:100%;object-fit:cover;display:block;" onload="handleCardImgLoad(this,'${card.framed_file}')" onerror="handleCardImgError(this, '${card.framed_file}')">
-        <div class="card-fallback" style="display:none;">${svgIco('card_emblem', 'ico-lg')}<span style="font-size:9px;">${cardName(card)}</span></div>
-      </div>
-      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;">
-        <div style="text-align:${state.lang==='he'?'right':'left'};font-size:11.5px;line-height:1.5;">
-          <div><span class="rarity-badge rarity-bg-${card.rarity}" style="font-size:9px;padding:1px 5px;">${card.rarity.toUpperCase()}</span> • <strong>Lv.${level}/${card.max_level}</strong></div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span>${svgIco('heart', 'ico-sm')} ${hp}/${maxHp} ${shield > 0 ? `(+${shield})` : ''}</span>
-            <span>|</span>
-            <span>${svgIco('sword', 'ico-sm')} ${curAtk} ${curAtk > baseAtk ? `(+${curAtk - baseAtk})` : ''}</span>
-          </div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:4px;max-height:115px;overflow-y:auto;">${pwRows}</div>
-      </div>
-    </div>
-  `;
-  showDialog(cardName(card), body, [{ text: t().closeBtn, primary: true, onClick: () => { if (Battle.running) Battle.resume(); } }]);
-}
-
-let pendingAuthAvatar = '';
-function showAuthModal(prefillUser='', isMigration=false, legacyData=null) {
-  pendingAuthAvatar = '';
-  const subtitle = isMigration
-    ? `נמצא חשבון ישן (${prefillUser})! בחר סיסמה סודית (8+ תווים) ותמונת פרופיל.`
-    : 'התחבר או צור משתמש חדש עם סיסמה סודית (תמונת פרופיל אופציונלית — ריק מציג אות ראשונה)';
-
-  showDialog(
-    'כניסה מאובטחת',
-    `<div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
-       <div id="auth-avatar-preview">${renderAvatarHtml(prefillUser || 'S', '', 48)}</div>
-       <button class="btn" id="btn-auth-pick-avatar">${svgIco('camera')} בחר תמונה מהגלריה</button>
-       <button class="btn" id="btn-auth-clear-avatar">ריק (אות)</button>
-     </div>
-     <p>${subtitle}</p>
-     <input type="text" class="text-input" id="auth-user" placeholder="שם משתמש" value="${escapeHtml(prefillUser)}">
-     <div class="pass-wrap">
-       <input type="password" class="text-input" id="auth-pass" placeholder="סיסמה סודית (לפחות 8 תווים)">
-       <button type="button" class="pass-eye" id="btn-toggle-pass">${svgIco('eye')}</button>
-     </div>
-     <div id="auth-err" style="font-size:11px;color:#fca5a5;min-height:16px;"></div>`,
-    [
-      {
-        text: isMigration ? 'אבטח והעבר לענן' : 'התחבר',
-        primary: true, keepOpen: true,
-        onClick: async () => {
-          const u = document.getElementById('auth-user').value.trim();
-          const p = document.getElementById('auth-pass').value;
-          const errEl = document.getElementById('auth-err');
-          if (!u || p.length < 8) { errEl.textContent = 'נא להזין שם משתמש וסיסמה של 8 תווים לפחות.'; return; }
-          errEl.textContent = 'מתחבר לשרת...';
-          try {
-            if (isMigration) {
-              try { await Cloud.register(u, p); } catch (e) { await Cloud.login(u, p); }
-              currentUser = u;
-              state = { ...defaultUserState(legacyData?.lang || 'he'), ...legacyData, friendCode: makeFriendCode(), friends: [], avatarData: pendingAuthAvatar };
-              sanitizeState();
-              await Cloud.savePlayerDoc(state, currentUser);
-              try { localStorage.removeItem(LEGACY_USERS_KEY); localStorage.removeItem('skay_current_user_v1'); } catch (e) {}
-            } else {
-              await Cloud.login(u, p);
-              currentUser = u;
-              const res = await Cloud.loadPlayerDoc();
-              if (res.status === 'missing_table') showToast('טבלת players לא נמצאה ב-skay_db');
-              state = res.doc ? { ...defaultUserState(res.doc.lang), ...res.doc } : defaultUserState('he');
-              state._cloudLoaded = (res.status === 'ok' || res.status === 'new_user' || res.status === 'recovered_cache');
-              // If cloud returned empty but legacy data exists for this user, rescue it!
-              try {
-                const leg = JSON.parse(localStorage.getItem(LEGACY_USERS_KEY) || '{}');
-                if (Object.keys(state.owned).length === 0 && leg[u] && Object.keys(leg[u].owned || {}).length > 0) {
-                  state = { ...state, ...leg[u], starterClaimed: true };
-                }
-              } catch (ex) {}
-              if (pendingAuthAvatar) state.avatarData = pendingAuthAvatar;
-              sanitizeState();
-              await Cloud.savePlayerDoc(state, currentUser);
-            }
-            finishAuthSuccess();
-          } catch (e) {
-            errEl.textContent = e?.code === 401 ? 'שם משתמש או סיסמה שגויים.' : (e?.message || 'שגיאת חיבור לשרת.');
-          }
-        }
-      },
-      ...(!isMigration ? [{
-        text: 'צור משתמש חדש',
-        keepOpen: true,
-        onClick: async () => {
-          const u = document.getElementById('auth-user').value.trim();
-          const p = document.getElementById('auth-pass').value;
-          const errEl = document.getElementById('auth-err');
-          if (!u || p.length < 8) { errEl.textContent = 'נא להזין שם משתמש וסיסמה של 8 תווים לפחות.'; return; }
-          errEl.textContent = 'יוצר חשבון מאובטח...';
-          try {
-            await Cloud.register(u, p);
-            currentUser = u;
-            state = defaultUserState('he');
-            state.avatarData = pendingAuthAvatar;
-            state._cloudLoaded = true;
-            sanitizeState();
-            await Cloud.savePlayerDoc(state, currentUser);
-            finishAuthSuccess();
-          } catch (e) {
-            errEl.textContent = e?.code === 409 ? 'שם המשתמש כבר קיים, נסה להתחבר.' : (e?.message || 'לא ניתן ליצור משתמש.');
-          }
-        }
-      }] : [])
-    ]
-  );
-
-  const userInp = document.getElementById('auth-user'), passInp = document.getElementById('auth-pass');
-  userInp.addEventListener('input', () => {
-    if (!pendingAuthAvatar) document.getElementById('auth-avatar-preview').innerHTML = renderAvatarHtml(userInp.value || 'S', '', 48);
-  });
-  document.getElementById('btn-toggle-pass').addEventListener('click', () => {
-    passInp.type = passInp.type === 'password' ? 'text' : 'password';
-  });
-  passInp.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') document.querySelector('#dialog-actions .btn-play')?.click();
-  });
-  document.getElementById('btn-auth-pick-avatar').addEventListener('click', () => {
-    const inp = document.getElementById('avatar-file-input');
-    inp.onchange = async (e) => {
-      const f = e.target.files?.[0]; if (!f) return;
-      try {
-        pendingAuthAvatar = await compressAvatarFile(f);
-        document.getElementById('auth-avatar-preview').innerHTML = renderAvatarHtml(userInp.value || 'S', pendingAuthAvatar, 48);
-      } catch (err) { showToast('לא ניתן לטעון את התמונה שנבחרה'); }
-    };
-    inp.click();
-  });
-  document.getElementById('btn-auth-clear-avatar').addEventListener('click', () => {
-    pendingAuthAvatar = '';
-    document.getElementById('auth-avatar-preview').innerHTML = renderAvatarHtml(userInp.value || 'S', '', 48);
-  });
-}
-
-function finishAuthSuccess() {
-  sanitizeState();
-  document.getElementById('dialog-modal').classList.remove('open');
-  try { localStorage.setItem(SESSION_USER_KEY, JSON.stringify({ username: currentUser, lang: state.lang })); } catch (e) {}
-  applyLanguageToStaticUI();
-  Cloud.subscribeBattles(handleIncomingBattleEvent);
-  Cloud.fetchPendingBattleInvites().then(rows => { if (rows.length) handleIncomingBattleEvent(rows[0]); }).catch(()=>{});
-  if (!state.starterClaimed || Object.keys(state.owned).length === 0) openPackModal('starter');
-  checkUrlFriendInvite();
-}
-
-function checkUrlFriendInvite() {
-  try {
-    const params = new URLSearchParams(location.search);
-    const code = params.get('friend');
-    if (code && currentUser) {
-      addFriendByCode(code);
-      history.replaceState({}, '', location.pathname);
-    }
-  } catch (e) {}
-}
-
-// ==================== BATTLE ENGINE (EXACT PIXEL SIZING + INLINE SVG + CANVAS FX) ====================
-function mulberry32(a) {
-  return function() {
-    let t = a += 0x6D2B79F5;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      btnAll.onclick = () => { row.querySelectorAll('.flip-card-wrap').forEach(x => x.classList.add('flipped')); SFX.pack(); };
+      btnDone.onclick = () => { modal.classList.remove('open'); if (state.pendingPacks > 0 || state.pendingBossPacks > 0) openNextPendingPack(); };
+    }, 380);
   };
 }
 
-function buildBalancedAITeam(playerDeckIds, stageNum, isBoss) {
-  const playerEntries = playerDeckIds.map(id => ({ id, level: state.owned[id]?.level || 1 }));
-  const stageScale = (isBoss ? 0.78 : 0.52) + (stageNum - 1) * 0.06;
-  const targetPower = getDeckPower(playerEntries) * stageScale;
-  const avgLvl = Math.max(1, Math.round(playerEntries.reduce((a, e) => a + e.level, 0) / 5));
-
-  let bestTeam = null, bestDiff = Infinity;
-  for (let i = 0; i < 45; i++) {
-    const pool = [...GAME_DATA.cards].filter(c => stageNum <= 2 ? c.rarity === 'normal' : (isBoss ? true : c.rarity !== 'legend')).sort(() => Math.random() - 0.5).slice(0, 5);
-    const candidate = pool.map(c => ({ id: c.id, level: Math.min(c.max_level, Math.max(1, avgLvl + (isBoss ? 1 : 0))) }));
-    const diff = Math.abs(getDeckPower(candidate) - targetPower);
-    if (diff < bestDiff) { bestDiff = diff; bestTeam = candidate; }
-  }
-  return bestTeam;
+// ==================== DIALOGS, AUTH & SETTINGS ====================
+function showDialog(title, bodyHtml, actions) {
+  const modal = document.getElementById('dialog-modal');
+  document.getElementById('dialog-title').textContent = title;
+  document.getElementById('dialog-body').innerHTML = bodyHtml;
+  const act = document.getElementById('dialog-actions');
+  act.innerHTML = '';
+  (actions || []).forEach(a => {
+    const b = document.createElement('button');
+    b.className = `btn ${a.primary ? 'btn-play' : ''} ${a.danger ? 'btn-danger' : ''}`;
+    b.textContent = a.text;
+    b.onclick = () => {
+      if (!a.keepOpen) modal.classList.remove('open');
+      if (a.onClick) a.onClick();
+    };
+    act.appendChild(b);
+  });
+  modal.classList.add('open');
 }
 
-const PACE_DMG_MULT = 1.75;
+function showAuthModal() {
+  const modal = document.getElementById('dialog-modal');
+  document.getElementById('dialog-title').textContent = 'התחברות / הרשמה לענן';
+  document.getElementById('dialog-body').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <input type="text" class="text-input" id="auth-user" placeholder="שם משתמש">
+      <div class="pass-wrap">
+        <input type="password" class="text-input" id="auth-pass" placeholder="סיסמה סודית (8+ תווים)">
+        <button type="button" class="pass-eye" id="auth-eye">${svgIco('eye', 'ico-sm')}</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="avatar-circle" id="auth-avatar-preview" style="width:36px;height:36px;">P</div>
+        <button type="button" class="btn" id="auth-pick-avatar">${svgIco('camera', 'ico-sm')} תמונת פרופיל (אופציונלי)</button>
+      </div>
+      <div id="auth-err" style="color:#f87171;font-size:11px;min-height:14px;"></div>
+    </div>`;
+  let pendingAvatar = '';
+  document.getElementById('auth-eye').onclick = () => {
+    const inp = document.getElementById('auth-pass');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  };
+  document.getElementById('auth-pick-avatar').onclick = () => {
+    const fi = document.getElementById('avatar-file-input');
+    fi.onchange = async () => {
+      if (fi.files?.[0]) {
+        pendingAvatar = await compressAvatarFile(fi.files[0]);
+        document.getElementById('auth-avatar-preview').innerHTML = renderAvatarHtml(document.getElementById('auth-user').value, pendingAvatar);
+      }
+    };
+    fi.click();
+  };
+  const act = document.getElementById('dialog-actions');
+  act.innerHTML = '';
+
+  const btnLogin = document.createElement('button');
+  btnLogin.className = 'btn btn-play'; btnLogin.textContent = 'התחבר';
+  btnLogin.onclick = async () => {
+    const u = document.getElementById('auth-user').value.trim();
+    const p = document.getElementById('auth-pass').value;
+    const err = document.getElementById('auth-err');
+    if (!u || p.length < 8) { err.textContent = 'הזן שם משתמש וסיסמה (8+ תווים)'; return; }
+    err.textContent = 'מתחבר...';
+    try {
+      await Cloud.login(u, p);
+      currentUser = u;
+      try { localStorage.setItem(SESSION_USER_KEY, u); } catch(e){}
+      const res = await Cloud.loadPlayerDoc();
+      if (res.doc) applyDocToState(res.doc);
+      else {
+        const leg = loadLocalLegacyState(u);
+        if (leg) applyDocToState(leg); else state = createDefaultState();
+        if (pendingAvatar) state.avatarData = pendingAvatar;
+        await Cloud.savePlayerDoc(state, currentUser);
+      }
+      modal.classList.remove('open');
+      onLoggedInReady();
+    } catch (e) { err.textContent = e?.message || 'שגיאת התחברות'; }
+  };
+
+  const btnReg = document.createElement('button');
+  btnReg.className = 'btn btn-gold'; btnReg.textContent = 'הרשמה חדשה';
+  btnReg.onclick = async () => {
+    const u = document.getElementById('auth-user').value.trim();
+    const p = document.getElementById('auth-pass').value;
+    const err = document.getElementById('auth-err');
+    if (!u || p.length < 8) { err.textContent = 'הזן שם משתמש וסיסמה (8+ תווים)'; return; }
+    err.textContent = 'יוצר חשבון...';
+    try {
+      await Cloud.register(u, p);
+      currentUser = u;
+      try { localStorage.setItem(SESSION_USER_KEY, u); } catch(e){}
+      const leg = loadLocalLegacyState(u);
+      state = createDefaultState();
+      if (leg) applyDocToState(leg);
+      if (pendingAvatar) state.avatarData = pendingAvatar;
+      await Cloud.savePlayerDoc(state, currentUser);
+      modal.classList.remove('open');
+      onLoggedInReady();
+    } catch (e) { err.textContent = e?.message || 'שגיאת הרשמה'; }
+  };
+
+  act.appendChild(btnLogin); act.appendChild(btnReg);
+  modal.classList.add('open');
+}
+
+function openSettingsModal() {
+  const tr = t();
+  const statusTxt = Cloud.isOnline() ? 'מחובר ל-Appwrite' : 'לא מחובר לשרת';
+  showDialog(tr.settingsTitle, `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+      <div class="avatar-circle" style="width:42px;height:42px;" id="set-av-prev">${renderAvatarHtml(currentUser, state.avatarData)}</div>
+      <div>
+        <div style="font-weight:900;">${escapeHtml(currentUser || 'שחקן')}</div>
+        <div style="font-size:11px;color:var(--text-muted);">${statusTxt}</div>
+      </div>
+      <button class="btn" id="set-av-btn" style="margin-inline-start:auto;">${svgIco('camera', 'ico-sm')} שנה תמונה</button>
+    </div>`, [
+    { text: tr.langBtn, onClick: () => { state.lang = state.lang === 'he' ? 'en' : 'he'; applyLanguageUI(); saveState(); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderLevels(); } },
+    { text: 'בדוק שרת וטבלאות', keepOpen: true, onClick: async () => { const ok = await Cloud.pingServer(); const rep = await Cloud.diagnoseTables(); showToast((ok ? 'שרת פעיל | ' : 'שרת לא זמין | ') + rep.join(' , ')); } },
+    { text: tr.logoutBtn, danger: true, onClick: async () => { await Cloud.logout(); currentUser = null; try { localStorage.removeItem(SESSION_USER_KEY); } catch(e){} showAuthModal(); } },
+    { text: tr.closeBtn, primary: true }
+  ]);
+  const avBtn = document.getElementById('set-av-btn');
+  if (avBtn) avBtn.onclick = () => {
+    const fi = document.getElementById('avatar-file-input');
+    fi.onchange = async () => {
+      if (fi.files?.[0]) {
+        state.avatarData = await compressAvatarFile(fi.files[0]);
+        document.getElementById('set-av-prev').innerHTML = renderAvatarHtml(currentUser, state.avatarData);
+        saveState(true); updateHUD();
+      }
+    };
+    fi.click();
+  };
+}
+
+// ==================== BATTLE ENGINE ====================
+function mulberry32(a) {
+  return function() {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
 const Battle = {
-  running: false, paused: false, _battleId: 0, _resumeCallback: null,
-  turn: 0, units: [], loopTimer: null, mode: 'ai', stageNum: 1, isBoss: false, rng: Math.random, liveBattleId: null,
-  fxParticles: [], fxSlashes: [], fxRings: [], fxRaf: null,
+  running: false, paused: false, _battleId: 0, mode: 'ai', stageNum: 1, isBoss: false,
+  turn: 0, units: [], rng: Math.random, liveBattleId: null, timer: null,
 
-  updateBattleCardSize() {
-    const arena = document.getElementById('view-battle');
-    if (!arena) return;
-    const w = arena.clientWidth || 640;
-    const h = arena.clientHeight || 360;
-    const rowH = Math.max(84, Math.floor((h - 28) / 2));
-    const maxByWidth = Math.floor((w - 64) / 5);
-    const cardW = Math.max(54, Math.min(maxByWidth, Math.floor(rowH * 0.6667), 126));
-    const cardH = Math.floor(cardW * 1.5);
-    document.documentElement.style.setProperty('--battle-card-w', cardW + 'px');
-    document.documentElement.style.setProperty('--battle-card-h', cardH + 'px');
-  },
-
-  start(opts={}) {
-    if (state.deck.length !== 5) return;
-    this.stop(); enterFullscreenLandscape();
-    this._battleId++;
-    this.paused = false; this._resumeCallback = null;
-    this.mode = opts.mode || 'ai';
-    this.stageNum = opts.stage || state.stage;
-    this.isBoss = !!opts.isBoss;
-    this.liveBattleId = opts.liveBattleId || null;
-    this.rng = opts.seed ? mulberry32(opts.seed) : Math.random;
-
-    const playerEntries = opts.playerEntries || state.deck.map(id => ({ id, level: state.owned[id]?.level || 1 }));
-    const enemyEntries = opts.enemyEntries || buildBalancedAITeam(state.deck, this.stageNum, this.isBoss);
-
-    this.units = [
-      ...playerEntries.map((e, i) => this.createUnit(e.id, e.level, 'player', i)),
-      ...enemyEntries.map((e, i) => this.createUnit(e.id, e.level, 'enemy', i))
-    ];
-    this.turn = 0; this.running = true;
-    document.getElementById('battle-ticker').textContent = this.mode === 'fvf' ? `קרב חברותי מול ${opts.enemyName || 'חבר'}!` : (this.isBoss ? `קרב בוס — שלב ${this.stageNum}!` : t().battleStart);
-    document.getElementById('battle-turn').textContent = t().turn(1);
-    switchView('battle');
-    this.updateBattleCardSize();
-    this.renderArenaCards();
-    this.initCanvas();
-    this.scheduleNextTurn(350);
-  },
-
-  pause() { this.paused = true; clearTimeout(this.loopTimer); },
-  resume() {
-    if (!this.running) return;
-    this.paused = false;
-    if (this._resumeCallback) { const fn = this._resumeCallback; this._resumeCallback = null; fn(); }
-    else this.scheduleNextTurn(180);
-  },
-
-  stop() {
-    this.running = false; this.paused = false; this._resumeCallback = null;
-    this._battleId++;
-    clearTimeout(this.loopTimer);
-    if (this.fxRaf) cancelAnimationFrame(this.fxRaf);
-    if (this._onResize) {
-      window.removeEventListener('resize', this._onResize);
-      window.removeEventListener('orientationchange', this._onOri);
-      this._onResize = null;
-    }
-    document.querySelectorAll('#view-battle video').forEach(v => { try { v.pause(); } catch(e){} v.remove(); });
-    this.fxParticles = []; this.fxSlashes = []; this.fxRings = [];
-  },
-
-  createUnit(cardId, level, team, slotIdx) {
-    const card = CARDS_BY_ID[cardId], st = getCardStats(cardId, level);
-    const isAiEnemy = this.mode === 'ai' && team === 'enemy';
-    const hpMult = isAiEnemy ? Math.min(1.25, (this.isBoss ? 0.72 : 0.52) + (this.stageNum - 1) * 0.06) : 1;
-    const atkMult = isAiEnemy ? Math.min(1.25, (this.isBoss ? 0.75 : 0.58) + (this.stageNum - 1) * 0.055) : 1;
-    const maxHp = Math.round(st.hp * hpMult);
+  makeUnit(card, level, side, slotIdx) {
+    const st = getCardStats(card, level);
+    const scale = (side === 'enemy' && this.mode === 'ai') ? (0.38 + (this.stageNum - 1) * 0.045) * (this.isBoss ? 1.15 : 1) : 1;
+    const maxHp = Math.max(10, Math.round(st.hp * scale));
+    const baseAttack = Math.max(2, Math.round(st.atk * scale));
     return {
-      uid: `${team}_${slotIdx}`, team, slotIdx, card, level, maxHp, hp: maxHp, shield: 0, shieldTurns: 0,
-      baseAttack: Math.max(8, Math.round(st.attack * atkMult)), baseSpeed: st.speed,
-      atkBuffs: [], spdBuffs: [], spdSlows: [], critBuff: null, evasion: null, reflect: null, taunt: null, teamDr: null,
-      frozenTurns: 0, freezeImmunity: 0, pacifiedTurns: 0, poisons: [], burns: [], phoenixUsed: false, turnsTaken: 0, alive: true,
-      hpBuffFlash: 0, hpDebuffFlash: 0
+      uid: `${side}_${slotIdx}_${card.id}`, card, side, slotIdx,
+      maxHp, hp: maxHp, baseAttack, baseSpeed: st.spd,
+      shield: 0, shieldTurns: 0, dodgePct: 0, dodgeTurns: 0,
+      atkBuffs: [], spdBuffs: [], spdSlows: [], poisons: [], burns: [],
+      frozenTurns: 0, pacifiedTurns: 0, reflect: null, taunt: null, teamDr: null,
+      revived: false, alive: true, actProgress: 0, hpBuffFlash: 0,
+      powersLeft: Object.fromEntries((card.powers || []).map(p => [p.power_id, p.quantity])),
+      legendCooldown: 0
     };
   },
 
-  getCurrentAttack(u) { return Math.max(1, Math.round(u.baseAttack + u.atkBuffs.reduce((s, b) => s + b.amount, 0))); },
-  getCurrentSpeed(u) { return Math.max(0.25, (u.baseSpeed + u.spdBuffs.reduce((s, b) => s + b.amount, 0)) * (1 - u.spdSlows.reduce((m, s) => Math.max(m, s.pct), 0))); },
-  getCardEl(uid) { return document.querySelector(`.battle-card[data-uid="${uid}"]`); },
-
-  allImagesSettled() {
-    const imgs = document.querySelectorAll('#view-battle .card-img');
-    for (const img of imgs) {
-      if (img.style.display !== 'none' && !img.complete) return false;
+  start(cfg) {
+    ensureDailyEnergy();
+    if ((cfg.mode || 'ai') === 'ai') {
+      if ((state.energy ?? 30) <= 0) {
+        showDialog('נגמרה האנרגיה להיום!', '<p>ניצלת את כל 30 האנרגיה שלך להיום (0/30). אי אפשר לשחק שלבים נוספים עד מחר, אבל אפשר לשחק מול חברים ב-FvF או לפתוח חבילות בחנות!</p>', [{ text: 'הבנתי', primary: true }]);
+        return;
+      }
+      state.energy = Math.max(0, (state.energy ?? 30) - 1);
+      saveState(); updateHUD();
     }
-    return true;
+    this.stop();
+    this._battleId += 1;
+    const myId = this._battleId;
+    this.running = true; this.paused = false;
+    this.mode = cfg.mode || 'ai';
+    this.stageNum = cfg.stage || state.stage || 1;
+    this.isBoss = !!cfg.isBoss;
+    this.liveBattleId = cfg.liveBattleId || null;
+    this.rng = cfg.seed ? mulberry32(cfg.seed) : Math.random;
+    this.turn = 0;
+
+    const pEntries = cfg.playerEntries || state.deck.map(id => ({ id, level: state.owned[id]?.level || 1 }));
+    let eEntries = cfg.enemyEntries;
+    if (!eEntries) {
+      const count = getMaxCardsForStage(this.stageNum);
+      const maxRar = this.stageNum >= 14 ? 5 : this.stageNum >= 10 ? 4 : this.stageNum >= 7 ? 3 : this.stageNum >= 4 ? 2 : 1;
+      const pool = GAME_DATA.cards.filter(c => RARITY_ORDER[c.rarity] <= maxRar);
+      eEntries = [];
+      const enemyLvl = Math.max(1, Math.min(25, Math.ceil(this.stageNum * 0.5)));
+      for (let i = 0; i < count; i++) {
+        const c = pool[Math.floor(this.rng() * pool.length)] || GAME_DATA.cards[0];
+        eEntries.push({ id: c.id, level: enemyLvl });
+      }
+    }
+
+    this.units = [
+      ...pEntries.map((e, i) => this.makeUnit(CARDS_BY_ID[e.id] || GAME_DATA.cards[0], e.level, 'player', i)),
+      ...eEntries.map((e, i) => this.makeUnit(CARDS_BY_ID[e.id] || GAME_DATA.cards[0], e.level, 'enemy', i))
+    ];
+
+    switchView('battle');
+    this.renderArenaCards();
+    document.getElementById('battle-turn').textContent = t().turn(1);
+    document.getElementById('battle-ticker').textContent = t().battleStart;
+    this.scheduleNextTick(myId, 650);
   },
 
+  stop() { this.running = false; clearTimeout(this.timer); },
+  pause() { this.paused = true; },
+  resume() { this.paused = false; },
+
   renderArenaCards() {
-    const enemyRow = document.getElementById('enemy-row'), playerRow = document.getElementById('player-row');
-    enemyRow.innerHTML = ''; playerRow.innerHTML = '';
-    this._battleStartMs = Date.now();
-    for (const u of this.units) {
-      const el = document.createElement('div');
-      el.className = 'skay-card battle-card'; el.dataset.uid = u.uid;
-      el.innerHTML = cardInnerHTML(u.card, { hp: u.hp, attack: u.baseAttack, level: u.level }, { uid: u.uid, team: u.team });
-      el.addEventListener('click', () => { this.pause(); inspectCardObj(u.card, u.level, u.hp, u.maxHp, this.getCurrentAttack(u), u.baseAttack, u.shield); });
-      if (u.team === 'enemy') enemyRow.appendChild(el); else playerRow.appendChild(el);
-    }
+    const pRow = document.getElementById('player-row');
+    const eRow = document.getElementById('enemy-row');
+    pRow.innerHTML = ''; eRow.innerHTML = '';
+    this.units.forEach(u => {
+      const div = document.createElement('div');
+      div.className = `battle-card ${u.side === 'enemy' ? 'enemy' : ''} ${u.alive ? '' : 'dead'}`;
+      div.id = `bc-${u.uid}`;
+      div.innerHTML = `
+        ${renderCardVisualHtml(u.card)}
+        <div class="power-video-layer"></div>
+        <div class="power-anim-layer"></div>
+        <div class="status-strip" id="st-${u.uid}"></div>
+        <div class="hp-bar-track">
+          <div class="hp-bar-fill" id="hp-${u.uid}" style="width:100%;"></div>
+          <div class="shield-bar-fill" id="sh-${u.uid}" style="width:0%;"></div>
+        </div>
+        <div class="oc-bottom">
+          <div class="oc-name">${escapeHtml(cardDisplayName(u.card))}</div>
+          <div class="oc-stats">
+            <span class="stat-hp" id="hpt-${u.uid}">${u.hp}</span>
+            <span class="stat-atk" id="atkt-${u.uid}">${u.baseAttack}</span>
+          </div>
+        </div>`;
+      (u.side === 'player' ? pRow : eRow).appendChild(div);
+      this.updateUnitUI(u);
+    });
   },
 
   updateUnitUI(u) {
-    const el = this.getCardEl(u.uid); if (!el) return;
+    const el = document.getElementById(`bc-${u.uid}`); if (!el) return;
     el.classList.toggle('dead', !u.alive);
-    el.classList.toggle('frozen', u.alive && u.frozenTurns > 0);
-    el.classList.toggle('taunting', u.alive && !!u.taunt);
-    const fill = el.querySelector(`[data-hp-fill="${u.uid}"]`), shFill = el.querySelector(`[data-shield-fill="${u.uid}"]`);
-    const hpVal = el.querySelector(`[data-hp-val="${u.uid}"]`), atkVal = el.querySelector(`[data-atk-val="${u.uid}"]`);
-    if (fill) fill.style.width = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100)) + '%';
-    if (shFill) shFill.style.width = Math.max(0, Math.min(100, (u.shield / u.maxHp) * 100)) + '%';
-    if (hpVal) {
-      hpVal.innerHTML = `${svgIco('heart', 'ico-sm')}${u.shield > 0 ? `${u.hp}+${u.shield}` : u.hp}`;
-      const isDeb = u.poisons.length > 0 || u.burns.length > 0 || u.frozenTurns > 0 || u.hpDebuffFlash > 0;
-      const isBuf = u.shield > 0 || u.hpBuffFlash > 0;
-      hpVal.classList.toggle('stat-debuffed', isDeb); hpVal.classList.toggle('stat-buffed', !isDeb && isBuf);
-    }
-    if (atkVal) {
-      const curAtk = this.getCurrentAttack(u);
-      atkVal.innerHTML = `${svgIco('sword', 'ico-sm')}${curAtk}`;
-      atkVal.classList.toggle('stat-buffed', curAtk > u.baseAttack);
-      atkVal.classList.toggle('stat-debuffed', u.spdSlows.length > 0 || u.frozenTurns > 0 || u.pacifiedTurns > 0);
-    }
-    const stEl = el.querySelector(`[data-status="${u.uid}"]`);
+    el.classList.toggle('frozen', u.frozenTurns > 0);
+    el.classList.toggle('shield', u.shield > 0);
+    el.classList.toggle('taunting', !!u.taunt);
+    const hpEl = document.getElementById(`hp-${u.uid}`);
+    const shEl = document.getElementById(`sh-${u.uid}`);
+    const hpt = document.getElementById(`hpt-${u.uid}`);
+    const atkt = document.getElementById(`atkt-${u.uid}`);
+    const stEl = document.getElementById(`st-${u.uid}`);
+    if (hpEl) hpEl.style.width = `${Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100))}%`;
+    if (shEl) shEl.style.width = `${Math.max(0, Math.min(100, (u.shield / u.maxHp) * 100))}%`;
+    if (hpt) hpt.textContent = String(Math.max(0, Math.round(u.hp)));
+    if (atkt) atkt.textContent = String(this.getEffectiveAtk(u));
     if (stEl) {
-      const b = [];
-      if (u.frozenTurns > 0) b.push('ice'); if (u.pacifiedTurns > 0) b.push('pacified');
-      if (u.taunt) b.push('magnet'); if (u.reflect) b.push('mirror_shard'); if (u.evasion) b.push('smoke_bomb');
-      if (u.critBuff) b.push('lucky_clover'); if (u.poisons.length) b.push('venom_vial'); if (u.burns.length) b.push('phoenix_feather');
-      stEl.innerHTML = b.map(x => `<span class="st-badge">${svgIco(x, 'ico-sm')}</span>`).join('');
+      let badges = '';
+      if (u.shield > 0) badges += `<span class="st-badge">${svgIco('shield', 'ico-sm')}</span>`;
+      if (u.frozenTurns > 0) badges += `<span class="st-badge">${svgIco('ice', 'ico-sm')}</span>`;
+      if (u.poisons.length) badges += `<span class="st-badge">${svgIco('venom_vial', 'ico-sm')}</span>`;
+      if (u.burns.length) badges += `<span class="st-badge">${svgIco('dynamite', 'ico-sm')}</span>`;
+      if (u.pacifiedTurns > 0) badges += `<span class="st-badge">${svgIco('pacified', 'ico-sm')}</span>`;
+      stEl.innerHTML = badges;
     }
   },
 
-  spawnFloat(u, text, cls='dmg') {
-    const el = this.getCardEl(u.uid); if (!el) return;
-    const f = document.createElement('div'); f.className = `float-num ${cls}`; f.textContent = text;
-    el.appendChild(f); setTimeout(() => f.remove(), 750 / state.speed);
-  },
-  triggerHitRed(u, heavy=false) {
-    const el = this.getCardEl(u.uid); if (!el) return;
-    el.classList.remove('hit-red', 'shake-light', 'shake-heavy'); void el.offsetWidth;
-    el.classList.add('hit-red', heavy ? 'shake-heavy' : 'shake-light');
-    setTimeout(() => el.classList.remove('hit-red', 'shake-light', 'shake-heavy'), 800 / state.speed);
-  },
-  shakeArena() { const a = document.getElementById('view-battle'); a.classList.remove('arena-shaking'); void a.offsetWidth; a.classList.add('arena-shaking'); },
-
-  playPowerVideoOnCard(u, pid, type='card', labelText=null) {
-    const el = this.getCardEl(u.uid); if (!el) return;
-    const pObj = GAME_DATA.powers[pid] || GAME_DATA.legends[pid];
-    const relVid = type === 'card' ? (pObj?.card_effect_video || `power_cards_effect/${pid}.mp4`) : (pObj?.animation_effect_video || `power_animation_effect/${pid}.mp4`);
-    const iconPath = pObj?.icon || `power_icons/${pid}.svg`;
-    const col = POWER_COLOR[pid] || '#fde047';
-
-    if (type === 'card') SFX.playPower(pid);
-    el.classList.remove('power-aura-flash'); void el.offsetWidth; el.classList.add('power-aura-flash');
-    this.spawnBurst(u, col, type === 'card' ? 8 : 12);
-
-    if (type === 'card') {
-      const pop = document.createElement('div'); pop.className = 'power-pop-badge';
-      pop.innerHTML = `${svgIco(SVG_ICONS[pid] ? pid : 'star', 'ico-lg')}<span>${labelText || powerName(pid)}</span>`;
-      el.appendChild(pop); setTimeout(() => pop.remove(), 700 / state.speed);
-    }
-
-    if (!this.allImagesSettled() && (Date.now() - (this._battleStartMs || 0)) < 2000) return;
-    const cands = AssetEngine.getFastCandidates(relVid);
-    if (!cands.length) return;
-    let vidTry = 0;
-    const vid = document.createElement('video');
-    vid.className = type === 'card' ? 'power-video-layer' : 'power-anim-layer';
-    vid.src = cands[0]; vid.muted = true; vid.playsInline = true; vid.autoplay = true;
-    const showVid = () => { vid.style.opacity = '1'; };
-    vid.addEventListener('canplay', showVid, { once: true });
-    vid.addEventListener('playing', showVid, { once: true });
-    vid.addEventListener('loadedmetadata', () => { try { vid.playbackRate = state.speed; } catch(e){} });
-    vid.onerror = () => {
-      vidTry++;
-      if (vidTry < cands.length) { vid.src = cands[vidTry]; vid.play().catch(()=>{}); }
-      else vid.remove();
-    };
-    vid.onended = () => vid.remove();
-    el.appendChild(vid); vid.play().catch(() => {});
-    setTimeout(() => { if (vid.parentNode) vid.remove(); }, 1800 / state.speed);
+  getEffectiveAtk(u) {
+    const bonus = u.atkBuffs.reduce((s, b) => s + b.amount, 0);
+    return Math.max(1, u.baseAttack + bonus);
   },
 
-  initCanvas() {
-    const canvas = document.getElementById('fx-canvas');
-    this._onResize = () => {
-      this.updateBattleCardSize();
-      canvas.width = canvas.clientWidth || 600;
-      canvas.height = canvas.clientHeight || 300;
-    };
-    this._onOri = () => setTimeout(this._onResize, 120);
-    this._onResize();
-    window.addEventListener('resize', this._onResize);
-    window.addEventListener('orientationchange', this._onOri);
-    const tick = () => {
-      if (!this.running) return;
-      const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (let i = this.fxRings.length - 1; i >= 0; i--) {
-        const r = this.fxRings[i]; r.radius += 3 * state.speed; r.life -= 0.06 * state.speed;
-        if (r.life <= 0) { this.fxRings.splice(i, 1); continue; }
-        ctx.save(); ctx.globalAlpha = Math.max(0, r.life); ctx.strokeStyle = r.color; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  spawnFloat(u, text, cls = 'dmg') {
+    const el = document.getElementById(`bc-${u.uid}`); if (!el) return;
+    const f = document.createElement('div');
+    f.className = `float-num ${cls}`; f.textContent = text;
+    el.appendChild(f);
+    setTimeout(() => f.remove(), 850);
+  },
+
+  playPowerVideoOnCard(u, pid) {
+    const el = document.getElementById(`bc-${u.uid}`); if (!el) return;
+    const pop = document.createElement('div');
+    pop.className = 'power-pop-badge';
+    pop.innerHTML = svgIco(pid, 'ico');
+    el.appendChild(pop);
+    setTimeout(() => pop.remove(), 750);
+    const pData = GAME_DATA.powers[pid] || GAME_DATA.legends[pid];
+    if (pData?.card_effect_video && AssetEngine.assetsReachable) {
+      const layer = el.querySelector('.power-video-layer');
+      if (layer) {
+        const v = document.createElement('video');
+        v.src = AssetEngine.resolve(pData.card_effect_video);
+        v.muted = true; v.playsInline = true; v.autoplay = true;
+        v.onended = () => v.remove(); v.onerror = () => v.remove();
+        layer.innerHTML = ''; layer.appendChild(v);
+        v.play().catch(() => v.remove());
+        setTimeout(() => { if (v.isConnected) v.remove(); }, 1800);
       }
-      for (let i = this.fxSlashes.length - 1; i >= 0; i--) {
-        const s = this.fxSlashes[i]; s.t += 0.14 * state.speed;
-        if (s.t >= 1) { this.spawnRing(s.x2, s.y2, s.color); this.spawnBurstXY(s.x2, s.y2, s.color, s.crit ? 14 : 8); this.fxSlashes.splice(i, 1); continue; }
-        const cx = (s.x1 + s.x2) / 2 + s.curve, cy = (s.y1 + s.y2) / 2;
-        const px = (1-s.t)*(1-s.t)*s.x1 + 2*(1-s.t)*s.t*cx + s.t*s.t*s.x2;
-        const py = (1-s.t)*(1-s.t)*s.y1 + 2*(1-s.t)*s.t*cy + s.t*s.t*s.y2;
-        ctx.save(); ctx.strokeStyle = s.color; ctx.lineWidth = s.crit ? 4.5 : 3; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(s.prevX, s.prevY); ctx.lineTo(px, py); ctx.stroke(); ctx.restore();
-        s.prevX = px; s.prevY = py;
-      }
-      for (let i = this.fxParticles.length - 1; i >= 0; i--) {
-        const pt = this.fxParticles[i]; pt.x += pt.vx * state.speed; pt.y += pt.vy * state.speed; pt.life -= 0.05 * state.speed;
-        if (pt.life <= 0) { this.fxParticles.splice(i, 1); continue; }
-        ctx.save(); ctx.globalAlpha = Math.max(0, pt.life); ctx.fillStyle = pt.color;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      }
-      this.fxRaf = requestAnimationFrame(tick);
-    };
-    this.fxRaf = requestAnimationFrame(tick);
-  },
-
-  getUnitCenter(u) {
-    const el = this.getCardEl(u.uid);
-    if (!el || !el.offsetParent) return { x: 0, y: 0 };
-    const row = el.offsetParent;
-    return { x: row.offsetLeft + el.offsetLeft + el.offsetWidth / 2, y: row.offsetTop + el.offsetTop + el.offsetHeight / 2 };
-  },
-  spawnSlash(fromU, toU, color='#fde047', crit=false) {
-    const a = this.getUnitCenter(fromU), b = this.getUnitCenter(toU);
-    this.fxSlashes.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, prevX: a.x, prevY: a.y, t: 0, curve: (this.rng()-0.5)*70, color, crit });
-  },
-  spawnRing(x, y, color) { this.fxRings.push({ x, y, radius: 7, life: 1, color }); },
-  spawnBurst(u, color='#ff4d6d', count=10) { const c = this.getUnitCenter(u); this.spawnRing(c.x, c.y, color); this.spawnBurstXY(c.x, c.y, color, count); },
-  spawnBurstXY(x, y, color, count=10) {
-    for (let i = 0; i < count; i++) {
-      const ang = this.rng()*Math.PI*2, spd = 1.4 + this.rng()*3.8;
-      this.fxParticles.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, size: 2+this.rng()*2.5, color, life: 1 });
     }
-  },
-
-  triggerThreeTurnSurge() {
-    const alive = this.units.filter(u => u.alive);
-    if (!alive.length) return;
-    SFX.surge(); this.shakeArena();
-    const kind = Math.floor(this.rng() * 4);
-    const ticker = document.getElementById('battle-ticker');
-    if (kind === 0) {
-      ticker.textContent = `גל זירה (תור ${this.turn}): סופת ברקים מחזקת התקפה +18%!`;
-      alive.forEach(u => { u.atkBuffs.push({ amount: Math.round(u.baseAttack * 0.18), turns: 2 }); this.spawnFloat(u, 'ATK +18%', 'buff'); this.spawnBurst(u, '#fde047', 6); this.updateUnitUI(u); });
-    } else if (kind === 1) {
-      ticker.textContent = `גל זירה (תור ${this.turn}): רוח מרפאת (+10% חיים לכולם)!`;
-      alive.forEach(u => this.healUnit(u, Math.round(u.maxHp * 0.10)));
-    } else if (kind === 2) {
-      ticker.textContent = `גל זירה (תור ${this.turn}): ברכת מגן אגדי לכולם!`;
-      alive.forEach(u => { const s = Math.round(u.maxHp * 0.12); u.shield += s; u.shieldTurns = 2; this.spawnFloat(u, `+${s} מגן`, 'shield'); this.updateUnitUI(u); });
-    } else {
-      ticker.textContent = `גל זירה (תור ${this.turn}): האצת זירה (+20% מהירות)!`;
-      alive.forEach(u => { u.spdBuffs.push({ amount: 0.20, turns: 2 }); this.spawnFloat(u, 'SPD +20%', 'buff'); this.updateUnitUI(u); });
-    }
-  },
-
-  scheduleNextTurn(ms) {
-    clearTimeout(this.loopTimer);
-    const bid = this._battleId;
-    if (this.running && !this.paused) this.loopTimer = setTimeout(() => { if (this._battleId === bid) this.runNextTurn(); }, ms / state.speed);
-  },
-
-  runNextTurn() {
-    if (!this.running || this.paused) return;
-    const aliveP = this.units.filter(u => u.team === 'player' && u.alive);
-    const aliveE = this.units.filter(u => u.team === 'enemy' && u.alive);
-    if (!aliveP.length || !aliveE.length) { this.endBattle(aliveP.length > 0); return; }
-    this.turn++;
-    document.getElementById('battle-turn').textContent = this.turn >= 24 ? t().suddenDeath(this.turn) : t().turn(this.turn);
-    if (this.turn % 3 === 0) this.triggerThreeTurnSurge();
-    const order = this.units.filter(u => u.alive).sort((a, b) => this.getCurrentSpeed(b) - this.getCurrentSpeed(a));
-    this.executeUnitSequence(order, 0, this._battleId);
-  },
-
-  executeUnitSequence(order, idx, bid) {
-    if (!this.running || bid !== this._battleId) return;
-    if (this.paused) { this._resumeCallback = () => this.executeUnitSequence(order, idx, bid); return; }
-    if (idx >= order.length) { this.scheduleNextTurn(220); return; }
-    const u = order[idx];
-    if (!u.alive) { this.executeUnitSequence(order, idx + 1, bid); return; }
-    if (!this.units.some(x => x.team === 'player' && x.alive) || !this.units.some(x => x.team === 'enemy' && x.alive)) {
-      this.endBattle(this.units.some(x => x.team === 'player' && x.alive)); return;
-    }
-    const cardEl = this.getCardEl(u.uid); if (cardEl) cardEl.classList.add('acting');
-    this.tickDoTs(u);
-    if (!u.alive) { if (cardEl) cardEl.classList.remove('acting'); setTimeout(() => this.executeUnitSequence(order, idx + 1, bid), 160 / state.speed); return; }
-    if (u.frozenTurns > 0) {
-      u.frozenTurns--; if (u.frozenTurns === 0) u.freezeImmunity = 2;
-      this.spawnFloat(u, t().frozen, 'shield'); this.tickDurations(u); this.updateUnitUI(u);
-      setTimeout(() => { if (cardEl) cardEl.classList.remove('acting'); this.executeUnitSequence(order, idx + 1, bid); }, 180 / state.speed); return;
-    }
-    if (u.pacifiedTurns > 0) {
-      u.pacifiedTurns--; this.spawnFloat(u, t().pacified, 'debuff'); this.tickDurations(u); this.updateUnitUI(u);
-      setTimeout(() => { if (cardEl) cardEl.classList.remove('acting'); this.executeUnitSequence(order, idx + 1, bid); }, 180 / state.speed); return;
-    }
-    u.turnsTaken++;
-    this.triggerPeriodicPowers(u);
-    setTimeout(() => {
-      if (!this.running || bid !== this._battleId) return;
-      if (this.paused) { this._resumeCallback = () => { if (cardEl) cardEl.classList.remove('acting'); this.performBasicAttack(u); this.tickDurations(u); this.updateUnitUI(u); this.executeUnitSequence(order, idx + 1, bid); }; return; }
-      this.performBasicAttack(u); this.tickDurations(u); this.updateUnitUI(u);
-      setTimeout(() => { if (cardEl) cardEl.classList.remove('acting'); this.executeUnitSequence(order, idx + 1, bid); }, 170 / state.speed);
-    }, 130 / state.speed);
-  },
-
-  tickDoTs(u) {
-    for (let i = u.poisons.length - 1; i >= 0; i--) {
-      this.applyDamage(null, u, u.poisons[i].dmg, { label: `-${u.poisons[i].dmg} רעל`, color: '#84cc16', isSpecial: true });
-      if (--u.poisons[i].turns <= 0) u.poisons.splice(i, 1);
-    }
-    for (let i = u.burns.length - 1; i >= 0; i--) {
-      if (u.alive) this.applyDamage(null, u, u.burns[i].dmg, { label: `-${u.burns[i].dmg} אש`, color: '#f97316', isSpecial: true });
-      if (--u.burns[i].turns <= 0) u.burns.splice(i, 1);
-    }
-  },
-
-  tickDurations(u) {
-    if (u.freezeImmunity > 0) u.freezeImmunity--;
-    if (u.hpBuffFlash > 0) u.hpBuffFlash--;
-    if (u.hpDebuffFlash > 0) u.hpDebuffFlash--;
-    if (u.shieldTurns > 0 && --u.shieldTurns === 0) u.shield = 0;
-    u.atkBuffs = u.atkBuffs.filter(b => --b.turns > 0);
-    u.spdBuffs = u.spdBuffs.filter(b => --b.turns > 0);
-    u.spdSlows = u.spdSlows.filter(b => --b.turns > 0);
-    if (u.critBuff && --u.critBuff.turns <= 0) u.critBuff = null;
-    if (u.evasion && --u.evasion.turns <= 0) u.evasion = null;
-    if (u.reflect && --u.reflect.turns <= 0) u.reflect = null;
-    if (u.taunt && --u.taunt.turns <= 0) u.taunt = null;
-    if (u.teamDr && --u.teamDr.turns <= 0) u.teamDr = null;
   },
 
   healUnit(u, amount) {
-    if (!u.alive || u.frozenTurns > 0) return 0;
-    const finalHeal = u.poisons.length > 0 ? Math.round(amount * 0.65) : amount;
-    const actual = Math.min(u.maxHp - u.hp, finalHeal);
-    u.hp += actual; u.hpBuffFlash = 2;
-    if (actual > 0) { SFX.heal(); this.spawnFloat(u, `+${actual}`, 'heal'); }
-    this.updateUnitUI(u); return actual;
+    if (!u.alive || amount <= 0) return;
+    const gained = Math.min(u.maxHp - u.hp, amount);
+    u.hp += gained;
+    if (gained > 0) { this.spawnFloat(u, `+${gained}`, 'heal'); this.updateUnitUI(u); }
   },
 
-  applyDamage(attacker, target, rawDmg, opts={}) {
+  applyDamage(attacker, target, rawDmg, opts = {}) {
     if (!target.alive) return 0;
-    if (!opts.ignoresDodge && target.evasion && this.rng() < target.evasion.chance) { this.spawnFloat(target, t().dodge, 'dodge'); return 0; }
-    let dmg = Math.round(rawDmg * PACE_DMG_MULT);
-    if (this.turn >= 24) dmg = Math.round(dmg * (1 + 0.15 * (this.turn - 23)));
+    if (!opts.ignoresDodge && target.dodgeTurns > 0 && this.rng() < target.dodgePct) {
+      this.spawnFloat(target, t().dodge, 'dodge');
+      return 0;
+    }
+    let dmg = Math.max(1, Math.round(rawDmg));
     if (target.taunt) dmg = Math.round(dmg * (1 - target.taunt.drPct));
     if (target.teamDr) dmg = Math.round(dmg * (1 - target.teamDr.pct));
-
-    let remaining = dmg;
     if (target.shield > 0) {
-      const absorbable = Math.round(dmg * (1 - (opts.shieldPiercePct || 0)));
-      const absorbed = Math.min(target.shield, absorbable);
-      target.shield -= absorbed; remaining = dmg - absorbed;
+      const absorbed = Math.min(target.shield, dmg);
+      target.shield -= absorbed; dmg -= absorbed;
     }
-    target.hp = Math.max(0, target.hp - remaining);
-    if (opts.isSpecial) target.hpDebuffFlash = 2;
-    const isHeavy = opts.crit || remaining > target.maxHp * 0.16;
-    this.triggerHitRed(target, isHeavy);
-    if (isHeavy) this.shakeArena();
-    this.spawnFloat(target, opts.label || (opts.crit ? `CRIT -${remaining}!` : `-${remaining}`), opts.crit ? 'crit' : 'dmg');
-    this.spawnBurst(target, opts.color || (opts.crit ? '#fde047' : '#ff4d6d'), isHeavy ? 14 : 8);
-
-    if (attacker && attacker.alive && target.reflect && remaining > 0) {
-      const refDmg = Math.max(1, Math.round(remaining * target.reflect.pct));
-      attacker.hp = Math.max(0, attacker.hp - refDmg);
-      this.spawnFloat(attacker, `-${refDmg}`, 'dmg');
-      if (attacker.hp === 0) this.handleDeathOrRevive(attacker);
-      this.updateUnitUI(attacker);
+    target.hp = Math.max(0, target.hp - dmg);
+    this.spawnFloat(target, `-${dmg}`, opts.crit ? 'crit' : 'dmg');
+    const el = document.getElementById(`bc-${target.uid}`);
+    if (el) { el.classList.add('hit-red'); setTimeout(() => el.classList.remove('hit-red'), 240); }
+    if (target.reflect && attacker && attacker.alive && !opts.noReflect) {
+      const refDmg = Math.max(1, Math.round(dmg * target.reflect.pct));
+      this.applyDamage(target, attacker, refDmg, { noReflect: true, ignoresDodge: true });
     }
-    if (target.hp === 0) this.handleDeathOrRevive(target);
-    this.updateUnitUI(target); return remaining;
+    if (target.hp <= 0) {
+      if (!target.revived && target.powersLeft.phoenix_feather > 0) {
+        target.powersLeft.phoenix_feather--;
+        target.revived = true;
+        target.hp = Math.round(target.maxHp * 0.45);
+        SFX.heal();
+        this.spawnFloat(target, t().revive(target.hp), 'heal');
+      } else {
+        target.alive = false;
+        SFX.death();
+      }
+    }
+    this.updateUnitUI(target);
+    return dmg;
   },
 
-  handleDeathOrRevive(u) {
-    const phx = u.card.powers.find(p => p.power_id === 'phoenix_feather');
-    if (phx && !u.phoenixUsed) {
-      u.phoenixUsed = true; u.hp = Math.max(1, Math.round(u.maxHp * Math.min(0.55, 0.32 + 0.08 * phx.quantity)));
-      u.hpBuffFlash = 2; this.playPowerVideoOnCard(u, 'phoenix_feather', 'card'); this.playPowerVideoOnCard(u, 'phoenix_feather', 'anim');
-      this.spawnFloat(u, t().revive(u.hp), 'heal'); this.spawnBurst(u, '#fb923c', 16); return;
-    }
-    u.alive = false; u.shield = 0; SFX.death();
+  scheduleNextTick(myId, delayMs) {
+    const spd = Math.max(1, state.speed || 1);
+    this.timer = setTimeout(() => this.tick(myId), Math.round(delayMs / spd));
   },
 
-  performBasicAttack(u) {
-    const enemies = this.units.filter(x => x.team !== u.team && x.alive);
-    if (!enemies.length) return;
-    const taunters = enemies.filter(e => e.taunt), pool = taunters.length ? taunters : enemies;
-    const target = pool[Math.floor(this.rng() * pool.length)];
-    const el = this.getCardEl(u.uid);
-    if (el) { el.classList.add(u.team === 'player' ? 'lunge-up' : 'lunge-down'); setTimeout(() => el.classList.remove('lunge-up', 'lunge-down'), 140 / state.speed); }
+  tick(myId) {
+    if (!this.running || myId !== this._battleId) return;
+    if (this.paused) { this.scheduleNextTick(myId, 200); return; }
 
-    let dmg = this.getCurrentAttack(u), isCrit = false;
-    if (u.critBuff && this.rng() < u.critBuff.chance) { dmg = Math.round(dmg * 1.75); isCrit = true; }
-    SFX.attack(); this.spawnSlash(u, target, isCrit ? '#fde047' : (u.team === 'player' ? '#4ade80' : '#fb7185'), isCrit);
-    const dealt = this.applyDamage(u, target, dmg, { crit: isCrit });
-    const vamp = u.card.powers.find(p => p.power_id === 'vampire_fang');
-    if (u.alive && vamp && dealt > 0) this.healUnit(u, Math.max(1, Math.round(dealt * Math.min(0.40, 0.10 + 0.05 * vamp.quantity))));
-  },
+    const aliveP = this.units.filter(u => u.side === 'player' && u.alive);
+    const aliveE = this.units.filter(u => u.side === 'enemy' && u.alive);
+    if (!aliveP.length || !aliveE.length) { this.endBattle(aliveP.length > 0); return; }
 
-  triggerPeriodicPowers(u) {
-    const allies = this.units.filter(x => x.team === u.team && x.alive), enemies = this.units.filter(x => x.team !== u.team && x.alive);
-    if (!enemies.length) return;
-    const curAtk = this.getCurrentAttack(u), ticker = document.getElementById('battle-ticker');
+    this.turn += 1;
+    const isSudden = this.turn >= 28;
+    document.getElementById('battle-turn').textContent = isSudden ? t().suddenDeath(this.turn) : t().turn(this.turn);
 
-    for (const pw of u.card.powers) {
-      const pid = pw.power_id, q = pw.quantity;
-      if (pid === 'vampire_fang' || pid === 'phoenix_feather') continue;
-      const every = pid === 'ice' ? Math.max(3, 6 - Math.floor(q / 2))
-        : (['shield','bread','energy_drink','lucky_clover'].includes(pid) ? Math.max(2, 4 - Math.floor(q / 3)) : Math.max(3, 5 - Math.floor(q / 3)));
-      if (u.turnsTaken % every !== 0) continue;
-      this.playPowerVideoOnCard(u, pid, 'card');
-      if (pid === 'shield') { const val = Math.round((0.085 + 0.022 * q) * u.maxHp * (1 + 0.015 * (u.level - 1))); u.shield = val; u.shieldTurns = 2; u.hpBuffFlash = 2; this.playPowerVideoOnCard(u, pid, 'anim'); this.spawnFloat(u, `+${val}`, 'shield'); }
-      else if (pid === 'bread') { this.playPowerVideoOnCard(u, pid, 'anim'); this.healUnit(u, Math.round((0.08 + 0.025 * q) * u.maxHp)); }
-      else if (pid === 'energy_drink') { if (u.atkBuffs.length < 3) { const val = Math.round((0.10 + 0.04 * q) * u.baseAttack); u.atkBuffs.push({ amount: val, turns: 2 }); this.playPowerVideoOnCard(u, pid, 'anim'); this.spawnFloat(u, `+${val} ATK`, 'buff'); } }
-      else if (pid === 'cake') { ticker.textContent = t().cakeMsg(cardName(u.card)); allies.forEach(a => { if (a.frozenTurns === 0) { this.playPowerVideoOnCard(a, pid, 'anim'); this.healUnit(a, Math.round((0.022 + 0.007 * q) * a.maxHp)); } }); }
-      else if (pid === 'beer') { ticker.textContent = t().beerMsg(cardName(u.card)); allies.forEach(a => { if (a.frozenTurns === 0 && a.atkBuffs.length < 2) { const val = Math.round((0.042 + 0.016 * q) * a.baseAttack); a.atkBuffs.push({ amount: val, turns: 2 }); this.playPowerVideoOnCard(a, pid, 'anim'); this.spawnFloat(a, `+${val} ATK`, 'buff'); } }); }
-      else if (pid === 'ice') { const valid = enemies.filter(e => e.frozenTurns === 0 && e.freezeImmunity === 0), tgt = valid.length ? valid[Math.floor(this.rng() * valid.length)] : enemies[Math.floor(this.rng() * enemies.length)]; if (tgt.freezeImmunity === 0) { tgt.frozenTurns = 1; tgt.hpDebuffFlash = 2; this.playPowerVideoOnCard(tgt, pid, 'anim'); this.spawnFloat(tgt, t().frozen, 'debuff'); } }
-      else if (pid === 'dynamite') { const dmg = Math.round((0.31 + 0.08 * q) * curAtk); ticker.textContent = t().boomMsg(cardName(u.card)); this.shakeArena(); enemies.forEach(e => { this.playPowerVideoOnCard(e, pid, 'anim'); this.applyDamage(u, e, dmg, { ignoresDodge: true, color: '#f97316', isSpecial: true }); }); }
-      else if (pid === 'venom_vial') { const tgt = enemies[Math.floor(this.rng() * enemies.length)]; tgt.poisons.push({ dmg: Math.round((0.32 + 0.08 * q) * curAtk), turns: 2 }); tgt.hpDebuffFlash = 2; this.playPowerVideoOnCard(tgt, pid, 'anim'); this.spawnFloat(tgt, 'POISON', 'debuff'); }
-      else if (pid === 'lightning_bolt') { const tgt = [...enemies].sort((a, b) => this.getCurrentAttack(b) - this.getCurrentAttack(a))[0]; this.playPowerVideoOnCard(tgt, pid, 'anim'); this.applyDamage(u, tgt, Math.round((0.65 + 0.16 * q) * curAtk), { shieldPiercePct: 0.5, crit: true, color: '#fde047', isSpecial: true }); }
-      else if (pid === 'magnet') { u.taunt = { drPct: Math.min(0.45, 0.15 + 0.05 * q), turns: 1 }; u.hpBuffFlash = 2; this.playPowerVideoOnCard(u, pid, 'anim'); this.spawnFloat(u, 'TAUNT', 'shield'); }
-      else if (pid === 'mirror_shard') { u.reflect = { pct: Math.min(0.45, 0.15 + 0.05 * q), turns: 2 }; u.hpBuffFlash = 2; this.playPowerVideoOnCard(u, pid, 'anim'); this.spawnFloat(u, 'REFLECT', 'shield'); }
-      else if (pid === 'hourglass') { const spd = Number((0.12 + 0.04 * q).toFixed(2)); u.spdBuffs.push({ amount: spd, turns: 2 }); this.playPowerVideoOnCard(u, pid, 'anim'); this.spawnFloat(u, `+${spd} SPD`, 'buff'); }
-      else if (pid === 'smoke_bomb') { u.evasion = { chance: Math.min(0.50, 0.24 + 0.07 * q), turns: 2 }; this.playPowerVideoOnCard(u, pid, 'anim'); this.spawnFloat(u, 'EVADE', 'dodge'); }
-      else if (pid === 'anchor') { const tgt = enemies[Math.floor(this.rng() * enemies.length)]; tgt.spdSlows.push({ pct: Math.min(0.40, 0.15 + 0.05 * q), turns: 2 }); tgt.hpDebuffFlash = 2; this.playPowerVideoOnCard(tgt, pid, 'anim'); this.spawnFloat(tgt, 'SLOW', 'debuff'); }
-      else if (pid === 'lucky_clover') { u.critBuff = { chance: Math.min(0.60, 0.25 + 0.08 * q), mult: 1.75, turns: 2 }; this.playPowerVideoOnCard(u, pid, 'anim'); this.spawnFloat(u, 'CRIT+', 'buff'); }
-      this.updateUnitUI(u);
+    // Arena Surge every 3 turns
+    if (this.turn % 3 === 0) {
+      const wave = (this.turn / 3) % 4;
+      const msg = wave === 1 ? 'גל זירה: ריפוי +12% לכולם!' : wave === 2 ? 'גל זירה: מגן +15% לכולם!' : wave === 3 ? 'גל זירה: האצת תקיפה!' : 'גל זירה: זעם התקפה +15%!';
+      document.getElementById('battle-ticker').textContent = msg;
+      SFX.aura();
+      this.units.filter(u => u.alive).forEach(u => {
+        if (wave === 1) this.healUnit(u, Math.round(u.maxHp * 0.12));
+        else if (wave === 2) { u.shield += Math.round(u.maxHp * 0.15); this.updateUnitUI(u); }
+        else if (wave === 3) u.spdBuffs.push({ amount: 0.2, turns: 2 });
+        else u.atkBuffs.push({ amount: Math.round(u.baseAttack * 0.15), turns: 2 });
+      });
     }
 
+    // Pick next acting unit
+    const alive = this.units.filter(u => u.alive);
+    alive.forEach(u => {
+      const sb = 1 + u.spdBuffs.reduce((s, b) => s + b.amount, 0) - u.spdSlows.reduce((s, b) => s + b.pct, 0);
+      u.actProgress += Math.max(0.3, u.baseSpeed * Math.max(0.4, sb));
+    });
+    const actor = [...alive].sort((a, b) => b.actProgress - a.actProgress)[0];
+    actor.actProgress -= 1;
+
+    // Tick DOTs
+    actor.poisons.forEach(p => this.applyDamage(null, actor, p.dmg, { ignoresDodge: true, noReflect: true }));
+    actor.burns.forEach(b => this.applyDamage(null, actor, b.dmg, { ignoresDodge: true, noReflect: true }));
+    actor.poisons = actor.poisons.map(p => ({ ...p, turns: p.turns - 1 })).filter(p => p.turns > 0);
+    actor.burns = actor.burns.map(b => ({ ...b, turns: b.turns - 1 })).filter(b => b.turns > 0);
+    actor.atkBuffs = actor.atkBuffs.map(b => ({ ...b, turns: b.turns - 1 })).filter(b => b.turns > 0);
+    actor.spdBuffs = actor.spdBuffs.map(b => ({ ...b, turns: b.turns - 1 })).filter(b => b.turns > 0);
+    actor.spdSlows = actor.spdSlows.map(b => ({ ...b, turns: b.turns - 1 })).filter(b => b.turns > 0);
+    if (actor.dodgeTurns > 0) actor.dodgeTurns--;
+    if (actor.reflect && --actor.reflect.turns <= 0) actor.reflect = null;
+    if (actor.taunt && --actor.taunt.turns <= 0) actor.taunt = null;
+    if (actor.teamDr && --actor.teamDr.turns <= 0) actor.teamDr = null;
+
+    if (!actor.alive) { this.scheduleNextTick(myId, 420); return; }
+
+    if (actor.frozenTurns > 0) {
+      actor.frozenTurns--;
+      this.spawnFloat(actor, t().frozen, 'debuff');
+      this.updateUnitUI(actor);
+      this.scheduleNextTick(myId, 480);
+      return;
+    }
+
+    const enemies = this.units.filter(u => u.side !== actor.side && u.alive);
+    const allies = this.units.filter(u => u.side === actor.side && u.alive);
+    if (!enemies.length) { this.endBattle(actor.side === 'player'); return; }
+
+    const el = document.getElementById(`bc-${actor.uid}`);
+    if (el) {
+      el.classList.add('acting', actor.side === 'player' ? 'lunge-up' : 'lunge-down');
+      setTimeout(() => el.classList.remove('acting', 'lunge-up', 'lunge-down'), 360);
+    }
+
+    // Legend ability every 4 turns
+    if (actor.card.legend_ability_id && actor.legendCooldown <= 0 && this.rng() < 0.45) {
+      actor.legendCooldown = 4;
+      this.useLegendAbility(actor, allies, enemies);
+      this.scheduleNextTick(myId, 620);
+      return;
+    }
+    if (actor.legendCooldown > 0) actor.legendCooldown--;
+
+    // Available powers
+    const availPowers = Object.entries(actor.powersLeft).filter(([, q]) => q > 0).map(([pid]) => pid);
+    if (availPowers.length && this.rng() < 0.38) {
+      const pid = availPowers[Math.floor(this.rng() * availPowers.length)];
+      actor.powersLeft[pid]--;
+      this.usePower(actor, pid, allies, enemies);
+      this.scheduleNextTick(myId, 580);
+      return;
+    }
+
+    // Basic Attack -> short_attack.wav ONLY
+    if (actor.pacifiedTurns > 0) {
+      actor.pacifiedTurns--;
+      this.spawnFloat(actor, t().pacified, 'debuff');
+      this.updateUnitUI(actor);
+    } else {
+      const taunter = enemies.find(e => e.taunt);
+      const tgt = taunter || enemies[Math.floor(this.rng() * enemies.length)];
+      const curAtk = this.getEffectiveAtk(actor) * (isSudden ? 1.5 : 1);
+      SFX.hit();
+      this.applyDamage(actor, tgt, curAtk);
+    }
+
+    this.scheduleNextTick(myId, 520);
+  },
+
+  usePower(u, pid, allies, enemies) {
+    const curAtk = this.getEffectiveAtk(u);
+    const tgt = enemies[Math.floor(this.rng() * enemies.length)];
+    SFX.playPower(pid);
+    document.getElementById('battle-ticker').textContent = `${cardDisplayName(u.card)}: ${powerDisplayName(pid)}`;
+    if (pid === 'shield') { u.shield += Math.round(u.maxHp * 0.28); this.playPowerVideoOnCard(u, pid); this.spawnFloat(u, 'SHIELD', 'shield'); }
+    else if (pid === 'bread') { this.playPowerVideoOnCard(u, pid); this.healUnit(u, Math.round(u.maxHp * 0.25)); }
+    else if (pid === 'energy_drink') { u.spdBuffs.push({ amount: 0.35, turns: 3 }); this.playPowerVideoOnCard(u, pid); this.spawnFloat(u, '+SPD', 'buff'); }
+    else if (pid === 'cake') { allies.forEach(a => { this.playPowerVideoOnCard(a, pid); this.healUnit(a, Math.round(a.maxHp * 0.16)); }); }
+    else if (pid === 'beer') { allies.forEach(a => { a.atkBuffs.push({ amount: Math.round(a.baseAttack * 0.22), turns: 3 }); this.playPowerVideoOnCard(a, pid); this.spawnFloat(a, '+ATK', 'buff'); this.updateUnitUI(a); }); }
+    else if (pid === 'ice') { tgt.frozenTurns = 1; this.playPowerVideoOnCard(tgt, pid); this.applyDamage(u, tgt, curAtk * 0.7); }
+    else if (pid === 'dynamite') { enemies.forEach(e => { this.playPowerVideoOnCard(e, pid); this.applyDamage(u, e, curAtk * 0.75, { ignoresDodge: true }); }); }
+    else if (pid === 'venom_vial') { tgt.poisons.push({ dmg: Math.round(curAtk * 0.25), turns: 3 }); this.playPowerVideoOnCard(tgt, pid); this.applyDamage(u, tgt, curAtk * 0.6); }
+    else if (pid === 'lightning_bolt') { this.playPowerVideoOnCard(tgt, pid); this.applyDamage(u, tgt, curAtk * 1.45, { crit: true }); }
+    else if (pid === 'magnet') { u.taunt = { drPct: 0.35, turns: 2 }; this.playPowerVideoOnCard(u, pid); this.spawnFloat(u, 'TAUNT', 'buff'); }
+    else if (pid === 'mirror_shard') { u.reflect = { pct: 0.45, turns: 2 }; this.playPowerVideoOnCard(u, pid); this.spawnFloat(u, 'REFLECT', 'buff'); }
+    else if (pid === 'hourglass') { enemies.forEach(e => { e.spdSlows.push({ pct: 0.25, turns: 2 }); this.playPowerVideoOnCard(e, pid); }); }
+    else if (pid === 'vampire_fang') { this.playPowerVideoOnCard(tgt, pid); const dealt = this.applyDamage(u, tgt, curAtk * 1.15); if (u.alive) this.healUnit(u, Math.round(dealt * 0.6)); }
+    else if (pid === 'smoke_bomb') { u.dodgePct = 0.55; u.dodgeTurns = 2; this.playPowerVideoOnCard(u, pid); this.spawnFloat(u, 'SMOKE', 'buff'); }
+    else if (pid === 'anchor') { tgt.spdSlows.push({ pct: 0.45, turns: 2 }); this.playPowerVideoOnCard(tgt, pid); this.applyDamage(u, tgt, curAtk * 0.9); }
+    else if (pid === 'lucky_clover') { u.atkBuffs.push({ amount: Math.round(u.baseAttack * 0.35), turns: 2 }); this.playPowerVideoOnCard(u, pid); this.applyDamage(u, tgt, curAtk * 1.35, { crit: true }); }
+    this.updateUnitUI(u);
+  },
+
+  useLegendAbility(u, allies, enemies) {
     const lid = u.card.legend_ability_id;
-    if (lid && u.turnsTaken % (lid === 'legend_neon_phantom_rush' ? 3 : 4) === 0) {
-      ticker.textContent = t().legendMsg(cardName(u.card), powerName(lid));
-      this.playPowerVideoOnCard(u, lid, 'card', powerName(lid)); this.shakeArena();
-      if (lid === 'legend_skyline_tempest') { const dmg = Math.round(0.85 * curAtk); enemies.forEach(e => { this.playPowerVideoOnCard(e, lid, 'anim'); this.applyDamage(u, e, dmg, { ignoresDodge: true, color: '#38bdf8', isSpecial: true }); }); allies.forEach(a => { a.spdBuffs.push({ amount: 0.25, turns: 2 }); this.spawnFloat(a, '+25% SPD', 'buff'); this.updateUnitUI(a); }); }
-      else if (lid === 'legend_prism_refraction') { u.shield = Math.round(0.30 * u.maxHp); u.shieldTurns = 2; u.reflect = { pct: 0.4, turns: 2 }; u.hpBuffFlash = 2; this.playPowerVideoOnCard(u, lid, 'anim'); this.spawnFloat(u, 'PRISM', 'shield'); }
-      else if (lid === 'legend_cosmic_belly_zen') { u.poisons = []; u.burns = []; u.spdSlows = []; this.playPowerVideoOnCard(u, lid, 'anim'); this.healUnit(u, Math.round(0.22 * u.maxHp)); const tgt = enemies[Math.floor(this.rng() * enemies.length)]; tgt.pacifiedTurns = 1; this.spawnFloat(tgt, 'ZEN', 'debuff'); this.updateUnitUI(tgt); }
-      else if (lid === 'legend_royal_decree') { allies.forEach(a => { this.playPowerVideoOnCard(a, lid, 'anim'); a.atkBuffs.push({ amount: Math.round(0.22 * a.baseAttack), turns: 2 }); a.shield = Math.max(a.shield, Math.round(0.12 * a.maxHp)); a.shieldTurns = 2; a.hpBuffFlash = 2; this.spawnFloat(a, 'ROYAL+', 'buff'); this.updateUnitUI(a); }); }
-      else if (lid === 'legend_neon_phantom_rush') { const tgt = [...enemies].sort((a, b) => a.hp - b.hp)[0], hitDmg = Math.round(0.75 * curAtk * 1.4); this.playPowerVideoOnCard(tgt, lid, 'anim'); this.applyDamage(u, tgt, hitDmg, { crit: true, color: '#e879f9', isSpecial: true }); if (tgt.alive) this.applyDamage(u, tgt, hitDmg, { crit: true, color: '#e879f9', isSpecial: true }); }
-      else if (lid === 'legend_dragonfire_oath') { const dmg = Math.round(0.70 * curAtk), burn = Math.round(0.25 * curAtk); u.taunt = { drPct: 0.30, turns: 2 }; u.hpBuffFlash = 2; enemies.forEach(e => { this.playPowerVideoOnCard(e, lid, 'anim'); e.burns.push({ dmg: burn, turns: 2 }); this.applyDamage(u, e, dmg, { ignoresDodge: true, color: '#f97316', isSpecial: true }); }); }
-      else if (lid === 'legend_plushie_fortress') { allies.forEach(a => { a.teamDr = { pct: 0.20, turns: 2 }; a.hpBuffFlash = 2; this.playPowerVideoOnCard(a, lid, 'anim'); this.spawnFloat(a, 'FORT+', 'buff'); this.updateUnitUI(a); }); const low = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0]; if (low) this.healUnit(low, Math.round(0.20 * low.maxHp)); }
-      else if (lid === 'legend_emerald_overgrowth') { const dmg = Math.round(0.55 * curAtk); [...enemies].sort(() => this.rng() - 0.5).slice(0, 2).forEach(e => { e.spdSlows.push({ pct: 0.35, turns: 2 }); this.playPowerVideoOnCard(e, lid, 'anim'); this.applyDamage(u, e, dmg, { color: '#10b981', isSpecial: true }); }); allies.forEach(a => this.healUnit(a, Math.round(0.10 * a.maxHp))); }
-    }
+    const curAtk = this.getEffectiveAtk(u);
+    SFX.playPower(lid);
+    document.getElementById('battle-ticker').textContent = t().legendMsg(cardDisplayName(u.card), powerDisplayName(lid));
+    if (lid === 'legend_skyline_tempest') { enemies.forEach(e => { this.playPowerVideoOnCard(e, lid); this.applyDamage(u, e, curAtk * 0.85, { ignoresDodge: true }); }); allies.forEach(a => a.spdBuffs.push({ amount: 0.25, turns: 2 })); }
+    else if (lid === 'legend_prism_refraction') { u.shield += Math.round(u.maxHp * 0.3); u.reflect = { pct: 0.4, turns: 2 }; this.playPowerVideoOnCard(u, lid); this.spawnFloat(u, 'PRISM', 'shield'); }
+    else if (lid === 'legend_cosmic_belly_zen') { u.poisons = []; u.burns = []; this.playPowerVideoOnCard(u, lid); this.healUnit(u, Math.round(u.maxHp * 0.22)); const tgt = enemies[Math.floor(this.rng() * enemies.length)]; tgt.pacifiedTurns = 1; this.spawnFloat(tgt, 'ZEN', 'debuff'); }
+    else if (lid === 'legend_royal_decree') { allies.forEach(a => { this.playPowerVideoOnCard(a, lid); a.atkBuffs.push({ amount: Math.round(a.baseAttack * 0.22), turns: 2 }); a.shield += Math.round(a.maxHp * 0.12); this.updateUnitUI(a); }); }
+    else if (lid === 'legend_neon_phantom_rush') { const tgt = [...enemies].sort((a, b) => a.hp - b.hp)[0]; this.playPowerVideoOnCard(tgt, lid); this.applyDamage(u, tgt, curAtk * 1.05, { crit: true }); if (tgt.alive) this.applyDamage(u, tgt, curAtk * 1.05, { crit: true }); }
+    else if (lid === 'legend_dragonfire_oath') { u.taunt = { drPct: 0.3, turns: 2 }; enemies.forEach(e => { this.playPowerVideoOnCard(e, lid); e.burns.push({ dmg: Math.round(curAtk * 0.25), turns: 2 }); this.applyDamage(u, e, curAtk * 0.7, { ignoresDodge: true }); }); }
+    else if (lid === 'legend_plushie_fortress') { allies.forEach(a => { a.teamDr = { pct: 0.2, turns: 2 }; this.playPowerVideoOnCard(a, lid); }); const low = [...allies].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0]; if (low) this.healUnit(low, Math.round(low.maxHp * 0.2)); }
+    else if (lid === 'legend_emerald_overgrowth') { enemies.slice(0, 2).forEach(e => { e.spdSlows.push({ pct: 0.35, turns: 2 }); this.playPowerVideoOnCard(e, lid); this.applyDamage(u, e, curAtk * 0.55); }); allies.forEach(a => this.healUnit(a, Math.round(a.maxHp * 0.1))); }
   },
 
   endBattle(playerWon) {
@@ -2659,11 +2591,13 @@ const Battle = {
     if (playerWon) {
       SFX.win();
       const cleared = this.stageNum;
+      const coinReward = Math.round((25 + cleared * 15 + Math.floor(cleared * cleared * 0.8)) * (this.isBoss ? 1.8 : 1));
+      state.coins = (state.coins || 0) + coinReward;
       if (cleared === state.stage) state.stage += 1;
-      if (this.isBoss) state.pendingBossPacks += 1;
+      if (this.isBoss) { state.pendingBossPacks += 1; if (cleared >= 9) state.pendingPacks += 1; }
       else state.pendingPacks += 1;
-      saveState(); updateHUD(); renderHome(); renderLevels();
-      showDialog(tr.winTitle(cleared), `<p>${this.isBoss ? 'ניצחת שלב בוס! זכית בחבילת בוס משודרגת!' : `ניצחת ב-${this.turn} תורות! זכית בחבילת ניצחון!`}</p>`, [
+      saveState(); updateHUD(); renderHome(); renderLevels(); renderShop();
+      showDialog(tr.winTitle(cleared), `<p>${this.isBoss ? 'ניצחת שלב בוס! זכית בחבילת בוס משודרגת' : `ניצחת ב-${this.turn} תורות! זכית בחבילת ניצחון`} + <strong>${coinReward} מטבעות</strong>!</p>`, [
         { text: tr.openReward, primary: true, onClick: () => { switchView('deck'); openNextPendingPack(); } },
         { text: 'לשלבים', onClick: () => switchView('levels') }
       ]);
@@ -2697,69 +2631,25 @@ function handleIncomingBattleEvent(b) {
           if (state.deck.length !== 5) { showToast('בחר 5 קלפים בדק קודם!'); switchView('deck'); return; }
           const myEntries = state.deck.map(id => ({ id, level: state.owned[id]?.level || 1 }));
           await Cloud.updateBattleStatus(b.$id, { status: 'ready', guestDeck: myEntries });
-          const hostEntries = b.hostDeck || [];
-          Battle.start({ mode: 'fvf', seed: b.seed, liveBattleId: b.$id, playerEntries: myEntries, enemyEntries: hostEntries, enemyName: b.hostName });
+          Battle.start({ mode: 'fvf', seed: b.seed, liveBattleId: b.$id, playerEntries: myEntries, enemyEntries: b.hostDeck || [], enemyName: b.hostName });
         }
       },
       { text: 'דחה', onClick: () => { Cloud.updateBattleStatus(b.$id, { status: 'cancelled' }); activeBattleInviteId = null; } }
     ]);
   } else if (b.status === 'ready' && b.hostId === me && activeBattleInviteId === b.$id) {
-    const myEntries = b.hostDeck || [];
-    const guestEntries = b.guestDeck || [];
     document.getElementById('dialog-modal').classList.remove('open');
-    Battle.start({ mode: 'fvf', seed: b.seed, liveBattleId: b.$id, playerEntries: myEntries, enemyEntries: guestEntries, enemyName: b.guestName });
+    Battle.start({ mode: 'fvf', seed: b.seed, liveBattleId: b.$id, playerEntries: b.hostDeck || [], enemyEntries: b.guestDeck || [], enemyName: b.guestName });
   }
 }
 
-// ==================== NAVIGATION & SETTINGS ====================
+// ==================== NAVIGATION & EVENTS ====================
 function switchView(name) {
   document.body.classList.toggle('in-battle', name === 'battle');
   document.querySelectorAll('.view-screen').forEach(v => v.classList.remove('active'));
   document.getElementById(`view-${name}`).classList.add('active');
-  ['home', 'deck', 'levels', 'friends'].forEach(n => {
+  ['home', 'deck', 'levels', 'friends', 'shop'].forEach(n => {
     const btn = document.getElementById(`nav-${n}`);
     if (btn) btn.classList.toggle('active', n === name);
-  });
-}
-
-function openSettingsModal() {
-  const tr = t();
-  const statusTxt = Cloud.isOnline() ? 'מחובר ל-Appwrite' : 'לא מחובר לשרת';
-  showDialog(
-    tr.settingsTitle,
-    `<div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
-       <div id="set-avatar-preview">${renderAvatarHtml(currentUser || '?', state.avatarData, 48)}</div>
-       <button class="btn" id="btn-set-pick-avatar">${svgIco('camera')} תמונה מהגלריה</button>
-       <button class="btn" id="btn-set-clear-avatar">ריק (אות)</button>
-     </div>
-     <p><strong>${escapeHtml(currentUser || '')}</strong> &nbsp;|&nbsp; ${statusTxt}</p>`,
-    [
-      { text: tr.langBtn, onClick: () => { state.lang = state.lang === 'he' ? 'en' : 'he'; saveState(); applyLanguageToStaticUI(); } },
-      { text: SFX.muted ? 'קול כבוי' : 'קול פעיל', onClick: () => { SFX.muted = !SFX.muted; } },
-      { text: 'קשר תיקיית נכסים', keepOpen: true, onClick: () => document.getElementById('folder-picker-input').click() },
-      { text: 'בדוק שרת וטבלאות', keepOpen: true, onClick: async () => { const ok = await Cloud.pingServer(); const rep = await Cloud.diagnoseTables(); showToast((ok ? 'שרת פעיל | ' : 'שרת לא זמין | ') + rep.join(' , ')); } },
-      { text: tr.logoutBtn, danger: true, onClick: async () => { await Cloud.logout(); currentUser = null; try { localStorage.removeItem(SESSION_USER_KEY); } catch(e){} showAuthModal(); } },
-      { text: tr.resetBtn, onClick: () => { state = defaultUserState(state.lang); saveState(); applyLanguageToStaticUI(); openPackModal('starter'); } },
-      { text: tr.closeBtn, primary: true }
-    ]
-  );
-
-  document.getElementById('btn-set-pick-avatar').addEventListener('click', () => {
-    const inp = document.getElementById('avatar-file-input');
-    inp.onchange = async (e) => {
-      const f = e.target.files?.[0]; if (!f) return;
-      try {
-        state.avatarData = await compressAvatarFile(f);
-        document.getElementById('set-avatar-preview').innerHTML = renderAvatarHtml(currentUser, state.avatarData, 48);
-        saveState(); updateHUD();
-      } catch (err) { showToast('לא ניתן לטעון את התמונה שנבחרה'); }
-    };
-    inp.click();
-  });
-  document.getElementById('btn-set-clear-avatar').addEventListener('click', () => {
-    state.avatarData = '';
-    document.getElementById('set-avatar-preview').innerHTML = renderAvatarHtml(currentUser, '', 48);
-    saveState(); updateHUD();
   });
 }
 
@@ -2779,10 +2669,10 @@ document.getElementById('nav-home').addEventListener('click', () => switchView('
 document.getElementById('nav-deck').addEventListener('click', () => switchView('deck'));
 document.getElementById('nav-levels').addEventListener('click', () => switchView('levels'));
 document.getElementById('nav-friends').addEventListener('click', () => switchView('friends'));
+document.getElementById('nav-shop').addEventListener('click', () => { renderShop(); switchView('shop'); });
 document.getElementById('tile-deck').addEventListener('click', () => switchView('deck'));
 document.getElementById('tile-levels').addEventListener('click', () => switchView('levels'));
 document.getElementById('tile-friends').addEventListener('click', () => switchView('friends'));
-
 document.getElementById('nav-pack').addEventListener('click', openNextPendingPack);
 document.getElementById('btn-autofill').addEventListener('click', autofillDeck);
 document.getElementById('btn-start-battle').addEventListener('click', () => Battle.start({ mode: 'ai', stage: state.stage, isBoss: state.stage % 3 === 0 }));
@@ -2790,22 +2680,16 @@ document.getElementById('btn-play-current-level').addEventListener('click', () =
   if (state.deck.length !== 5) { showToast('בחר 5 קלפים בדק קודם!'); switchView('deck'); return; }
   Battle.start({ mode: 'ai', stage: state.stage, isBoss: state.stage % 3 === 0 });
 });
+document.getElementById('btn-speed').addEventListener('click', () => {
+  const speeds = [1, 1.5, 2, 3];
+  state.speed = speeds[(speeds.indexOf(state.speed || 1) + 1) % speeds.length];
+  updateHUD(); saveState();
+});
 document.getElementById('btn-retreat').addEventListener('click', () => { Battle.stop(); switchView('levels'); });
 document.getElementById('btn-fs-always').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen().catch(()=>{}); else enterFullscreenLandscape(); });
-
-document.getElementById('btn-copy-code').addEventListener('click', () => {
-  navigator.clipboard?.writeText(state.friendCode).catch(()=>{});
-  showToast(`הקוד הועתק: ${state.friendCode}`);
-});
-document.getElementById('btn-copy-link').addEventListener('click', () => {
-  const url = `${location.origin}${location.pathname}?friend=${state.friendCode}`;
-  navigator.clipboard?.writeText(url).catch(()=>{});
-  showToast('קישור ההזמנה הועתק!');
-});
-document.getElementById('btn-add-friend').addEventListener('click', () => {
-  addFriendByCode(document.getElementById('input-friend-code').value);
-  document.getElementById('input-friend-code').value = '';
-});
+document.getElementById('btn-copy-code').addEventListener('click', () => { navigator.clipboard?.writeText(state.friendCode).catch(()=>{}); showToast(`הקוד הועתק: ${state.friendCode}`); });
+document.getElementById('btn-copy-link').addEventListener('click', () => { const url = `${location.origin}${location.pathname}?friend=${state.friendCode}`; navigator.clipboard?.writeText(url).catch(()=>{}); showToast('קישור ההזמנה הועתק!'); });
+document.getElementById('btn-add-friend').addEventListener('click', () => { addFriendByCode(document.getElementById('input-friend-code').value); document.getElementById('input-friend-code').value = ''; });
 document.getElementById('btn-refresh-friends').addEventListener('click', () => { renderFriends(); showToast('רשימת החברים רועננה'); });
 
 document.getElementById('btn-send-chat').addEventListener('click', async () => {
@@ -2816,7 +2700,7 @@ document.getElementById('btn-send-chat').addEventListener('click', async () => {
   try {
     const created = await Cloud.sendMessage(selectedFriend.userId, currentUser, txt);
     if (created) appendChatBubble(created);
-  } catch (e) { showToast('שגיאה בשליחת הודעה'); }
+  } catch (e) { showToast(`שגיאה בשליחת הודעה (${e?.code || '?'})`); }
 });
 document.getElementById('chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('btn-send-chat').click(); });
 
@@ -2830,7 +2714,7 @@ document.getElementById('btn-fvf-live').addEventListener('click', async () => {
     showDialog('ממתין לחבר...', `<p>נשלחה הזמנה לקרב חי אל <strong>${escapeHtml(selectedFriend.username)}</strong>.</p>`, [
       { text: 'ביטול', onClick: () => { Cloud.updateBattleStatus(inv.$id, { status: 'cancelled' }); activeBattleInviteId = null; } }
     ]);
-  } catch (e) { showToast('לא ניתן לשלוח הזמנה כרגע'); }
+  } catch (e) { showToast(`שגיאה בהזמנת קרב (${e?.code || '?'})`); }
 });
 
 document.getElementById('btn-fvf-async').addEventListener('click', async () => {
@@ -2845,72 +2729,38 @@ document.getElementById('btn-fvf-async').addEventListener('click', async () => {
 document.querySelectorAll('.filter-bar .chip').forEach(ch => {
   ch.addEventListener('click', () => {
     document.querySelectorAll('.filter-bar .chip').forEach(x => x.classList.remove('active'));
-    ch.classList.add('active'); state.rarityFilter = ch.dataset.rarity; renderCollection();
+    ch.classList.add('active');
+    currentFilter = ch.dataset.rarity || 'all';
+    renderCollection();
   });
 });
-document.getElementById('search-cards').addEventListener('input', (e) => { state.searchQuery = e.target.value; renderCollection(); });
+document.getElementById('search-cards').addEventListener('input', (e) => { searchQuery = e.target.value || ''; renderCollection(); });
 
-const packWrap = document.getElementById('pack-3d-wrapper'), pack3dEl = document.getElementById('pack-3d');
-packWrap.addEventListener('pointermove', (e) => {
-  if (packState.opened) return;
-  const r = packWrap.getBoundingClientRect();
-  pack3dEl.style.animation = 'none';
-  pack3dEl.style.transform = `rotateY(${((e.clientX-r.left)/r.width-0.5)*26}deg) rotateX(${((e.clientY-r.top)/r.height-0.5)*-26}deg) scale(1.04)`;
-});
-packWrap.addEventListener('pointerleave', () => { if (!packState.opened) pack3dEl.style.animation = ''; });
-packWrap.addEventListener('click', ripOpenPack);
+function onLoggedInReady() {
+  applyLanguageUI();
+  ensureDailyEnergy(); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderLevels(); renderFriends(); renderShop();
+  Cloud.subscribeBattles(handleIncomingBattleEvent);
+  Cloud.fetchPendingBattleInvites().then(rows => { if (rows.length) handleIncomingBattleEvent(rows[0]); }).catch(()=>{});
+  const params = new URLSearchParams(location.search);
+  const inviteCode = params.get('friend');
+  if (inviteCode) addFriendByCode(inviteCode).catch(()=>{});
+  if (!state.starterClaimed) openPackModal('starter');
+}
 
-document.getElementById('btn-reveal-all').addEventListener('click', () => {
-  SFX.flip();
-  document.querySelectorAll('#pack-reveal-row .flip-card-wrap').forEach(w => {
-    w.classList.remove('flipping');
-    w.classList.add('flipped');
-  });
-  checkAllPackCardsFlipped();
-});
-document.getElementById('btn-pack-done').addEventListener('click', () => {
-  document.getElementById('pack-modal').classList.remove('open'); renderHome(); renderDeck(); renderCollection(); updateHUD();
-});
-
-document.getElementById('btn-speed').addEventListener('click', (e) => {
-  state.speed = state.speed === 1 ? 2 : (state.speed === 2 ? 4 : 1);
-  e.target.textContent = `${state.speed}x`;
-  document.documentElement.style.setProperty('--speed-mult', state.speed);
-  document.querySelectorAll('#view-battle video').forEach(v => { v.playbackRate = state.speed; });
-});
-
-window.addEventListener('load', async () => {
+(async function initApp() {
   Cloud.init();
   await Cloud.pingServer();
-
-  let legacyMap = {};
-  try { legacyMap = JSON.parse(localStorage.getItem(LEGACY_USERS_KEY) || '{}'); } catch (e) {}
-  const legacyNames = Object.keys(legacyMap);
-
   const activeAccount = await Cloud.getActiveSessionUser();
   if (activeAccount) {
-    currentUser = activeAccount.name || 'Player';
+    currentUser = activeAccount.name || localStorage.getItem(SESSION_USER_KEY) || 'שחקן';
     const res = await Cloud.loadPlayerDoc();
-    if (res.status === 'missing_table') showToast('טבלת players לא נמצאה ב-skay_db');
-    state = res.doc ? { ...defaultUserState(res.doc.lang), ...res.doc } : defaultUserState('he');
-    state._cloudLoaded = (res.status === 'ok' || res.status === 'new_user' || res.status === 'recovered_cache');
-    if (Object.keys(state.owned).length === 0 && legacyMap[currentUser] && Object.keys(legacyMap[currentUser].owned || {}).length > 0) {
-      state = { ...state, ...legacyMap[currentUser], starterClaimed: true };
-      Cloud.savePlayerDoc(state, currentUser).catch(()=>{});
-    }
-    sanitizeState();
-    document.documentElement.style.setProperty('--speed-mult', state.speed);
-    document.getElementById('btn-speed').textContent = `${state.speed}x`;
-    finishAuthSuccess();
-  } else if (legacyNames.length > 0) {
-    const firstLegacy = legacyNames[0];
-    showAuthModal(firstLegacy, true, legacyMap[firstLegacy]);
+    if (res.doc) applyDocToState(res.doc);
+    else { state = createDefaultState(); await Cloud.savePlayerDoc(state, currentUser); }
+    onLoggedInReady();
   } else {
-    let lastUser = '';
-    try { lastUser = JSON.parse(localStorage.getItem(SESSION_USER_KEY) || '{}').username || ''; } catch (e) {}
-    showAuthModal(lastUser, false, null);
+    showAuthModal();
   }
-});
+})();
 </script>
 </body>
 </html>
