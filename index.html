@@ -1418,8 +1418,6 @@ const Cloud = (function() {
     const raw = (identifier || '').trim();
     const email = raw.includes('@') ? raw.toLowerCase() : toEmail(raw);
     try {
-      const cur = await account.get();
-      if (cur && cur.email === email) { userId = cur.$id; setOnline(true); return cur; }
       await account.deleteSession({ sessionId: 'current' });
     } catch (e) {}
     await withNetRetry(() => account.createEmailPasswordSession({ email, password }));
@@ -1737,8 +1735,9 @@ const Cloud = (function() {
   }
   function subscribeGlobalChat(cb) { globalChatCb = cb; return ensureRealtime(); }
 
+  let lastAuthErr = '';
   async function execAuthority(action, payload = {}) {
-    if (!functions || !userId) return null;
+    if (!functions || !userId) { lastAuthErr = 'functions_not_init'; return null; }
     try {
       const exec = await functions.createExecution({
         functionId: AUTHORITY_FN_ID,
@@ -1747,14 +1746,17 @@ const Cloud = (function() {
       });
       if (exec && exec.responseStatusCode >= 200 && exec.responseStatusCode < 300 && exec.responseBody) {
         const parsed = JSON.parse(exec.responseBody);
-        if (parsed && parsed.ok) { authorityActive = true; return parsed; }
+        if (parsed && parsed.ok) { authorityActive = true; lastAuthErr = ''; return parsed; }
+        lastAuthErr = parsed?.error || `HTTP ${exec.responseStatusCode}`;
+      } else {
+        lastAuthErr = `HTTP ${exec?.responseStatusCode || '?'} ${exec?.errors || ''}`;
       }
-    } catch (e) {}
+    } catch (e) { lastAuthErr = e?.message || String(e); }
     return null;
   }
 
   return {
-    init, pingServer, sendRegisterEmailCode, verifyRegisterEmailCode, changePassword, login, getActiveSessionUser, logout, execAuthority, isAuthorityActive: () => authorityActive,
+    init, pingServer, sendRegisterEmailCode, verifyRegisterEmailCode, changePassword, login, getActiveSessionUser, logout, execAuthority, getLastAuthErr: () => lastAuthErr, isAuthorityActive: () => authorityActive,
     loadPlayerDoc, savePlayerDoc, findProfileByCode, getProfileById,
     loadMessages, sendMessage, subscribeChat, subscribeGlobalChat, createBattleInvite, updateBattleStatus, subscribeBattles,
     diagnoseTables, fetchPendingBattleInvites, fetchArenaProfiles,
@@ -2954,7 +2956,8 @@ function showAuthModal() {
             return;
           }
           if (String(me.name || '').trim().toUpperCase() === 'ADMIN') {
-            showToast('חסרה תווית admin למשתמש ADMIN ב-Appwrite Console (Users -> Labels -> admin)');
+            showAdminDiagDialog(me);
+            return;
           }
           const res = await Cloud.loadPlayerDoc();
           if (res.doc) applyDocToState(res.doc);
@@ -4229,6 +4232,33 @@ async function checkIsAdmin(u) {
   }
   return false;
 }
+function showAdminDiagDialog(me) {
+  showDialog('חשבון ADMIN ללא תווית admin בשרת', `
+    <div style="text-align:start;font-size:12px;line-height:1.5;">
+      <p>התחברת בהצלחה לחשבון <strong>${escapeHtml(me.name)}</strong>, אך השרת לא זיהה עליו תווית <code>admin</code> (ולכן הגישה למשחק חסומה עד להשלמת ההגדרה):</p>
+      <div style="background:rgba(0,0,0,0.45);padding:8px;border-radius:8px;border:1px solid var(--border-warm);font-family:monospace;font-size:11px;direction:ltr;text-align:left;word-break:break-all;">
+        User ID: ${escapeHtml(me.$id)}<br>
+        Email: ${escapeHtml(me.email)}<br>
+        Labels: ${escapeHtml(JSON.stringify(me.labels || []))}<br>
+        Function Error: ${escapeHtml(Cloud.getLastAuthErr() || 'none')}
+      </div>
+      <p style="margin-top:8px;"><strong>איך לתקן ב-Appwrite Console:</strong><br>
+      1. היכנס ל-<b>Auth → Users</b> ובחר את המשתמש עם ה-ID למעלה.<br>
+      2. גלול ל-<b>Labels</b>, הוסף <code>admin</code> ולחץ <b>Update</b>.<br>
+      3. לחץ כאן למטה על <b>בדוק שוב</b>.</p>
+    </div>`, [
+    { text: 'בדוק שוב', primary: true, keepOpen: true, onClick: async () => {
+      const fresh = await Cloud.getActiveSessionUser();
+      if (fresh && await checkIsAdmin(fresh)) {
+        document.getElementById('dialog-modal').classList.remove('open');
+        enterAdminMode(fresh);
+      } else {
+        showAdminDiagDialog(fresh || me);
+      }
+    }},
+    { text: 'התנתק', danger: true, onClick: async () => { await Cloud.logout(); currentUser = null; showAuthModal(); } }
+  ]);
+}
 function enterAdminMode(me) {
   document.body.classList.add('is-admin');
   document.getElementById('hud-username').textContent = me.name || 'ADMIN';
@@ -4382,6 +4412,10 @@ document.getElementById('admin-refresh-logs').addEventListener('click', async ()
     currentUser = activeAccount.name || localStorage.getItem(SESSION_USER_KEY) || 'שחקן';
     if (await checkIsAdmin(activeAccount)) {
       enterAdminMode(activeAccount);
+      return;
+    }
+    if (String(activeAccount.name || '').trim().toUpperCase() === 'ADMIN') {
+      showAdminDiagDialog(activeAccount);
       return;
     }
     const res = await Cloud.loadPlayerDoc();
