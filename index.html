@@ -143,11 +143,7 @@
     .home-hero { padding: 4px 8px; gap: 6px; }
     .home-mini-card { width: 28px; height: 42px; }
     .home-cards-grid { gap: 6px; }
-    .menu-tile { padding: 7px 6px; border-radius: 10px; }
-    .menu-svg-wrap { width: 42px; height: 42px; }
-    .menu-tile h2 { font-size: 13px; }
-    .menu-tile p { font-size: 9.5px; line-height: 1.2; }
-    #home-sub { display: none; }
+    .menu-tile { padding: 6px 5px; border-radius: 10px; }
   }
 
   .view-screen { flex: 1; min-height: 0; display: none; position: relative; overflow: hidden; }
@@ -155,14 +151,17 @@
 
   /* ================= HOME HUB ================= */
   #view-home {
-    flex-direction: column; padding: 8px 12px; gap: 8px;
+    flex-direction: column; padding: clamp(5px, 1.2vh, 10px) clamp(6px, 1.4vw, 14px); gap: clamp(5px, 1vh, 8px);
+    overflow-y: auto; overflow-x: hidden;
     background: radial-gradient(circle at 50% 20%, rgba(180, 83, 9, 0.16), transparent 65%);
   }
   .home-hero {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
     background: var(--bg-panel); border: 1.5px solid var(--border-gold); border-radius: 12px;
-    padding: 7px 12px; flex-wrap: wrap;
+    padding: clamp(5px, 1vh, 8px) clamp(8px, 1.4vw, 12px); flex-wrap: wrap; flex-shrink: 0;
   }
+  #home-welcome { font-size: clamp(12.5px, 1.8vw, 15px) !important; line-height: 1.2; }
+  #home-sub { font-size: clamp(9.5px, 1.25vw, 11px) !important; line-height: 1.25; }
   .home-team-strip { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .home-mini-card {
     width: 36px; height: 54px; border-radius: 5px; overflow: hidden; position: relative;
@@ -171,32 +170,39 @@
   .home-mini-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
   .home-cards-grid {
-    flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    flex: 1 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(6px, 1.1vw, 10px); align-content: stretch;
+  }
+  @media (max-width: 560px) and (orientation: landscape) {
+    .home-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   .menu-tile {
     background: linear-gradient(165deg, rgba(48, 32, 21, 0.96) 0%, rgba(22, 14, 9, 0.98) 100%);
-    border: 1.5px solid var(--border-gold); border-radius: 14px; padding: 12px;
-    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    text-align: center; cursor: pointer; position: relative; overflow: hidden;
+    border: 1.5px solid var(--border-gold); border-radius: 14px;
+    padding: clamp(6px, 1.4vh, 12px) clamp(5px, 1vw, 10px);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: clamp(3px, 0.8vh, 6px);
+    text-align: center; cursor: pointer; position: relative; overflow: visible;
+    min-height: max-content;
     transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
   }
   .menu-tile:hover { transform: translateY(-2px); border-color: var(--gold-bright); box-shadow: 0 8px 24px rgba(245, 158, 11, 0.22); }
   .menu-tile:active { transform: scale(0.97); }
   .menu-tile-glow {
-    position: absolute; top: -40%; left: -20%; width: 140%; height: 100%;
-    background: radial-gradient(circle, rgba(253, 224, 71, 0.12) 0%, transparent 70%); pointer-events: none;
+    position: absolute; inset: 0; border-radius: 13px;
+    background: radial-gradient(circle at 50% 10%, rgba(253, 224, 71, 0.12) 0%, transparent 70%); pointer-events: none;
   }
   .menu-svg-wrap {
-    width: clamp(54px, 12vh, 84px); height: clamp(54px, 12vh, 84px);
+    width: clamp(62px, 16vmin, 112px); height: clamp(62px, 16vmin, 112px); flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
     filter: drop-shadow(0 6px 12px rgba(0,0,0,0.65));
   }
   .menu-svg-wrap svg { width: 100%; height: 100%; }
-  .menu-tile h2 { margin: 2px 0 0; font-size: clamp(14px, 2.2vw, 18px); font-weight: 900; color: var(--gold-bright); }
-  .menu-tile p { margin: 2px 0 0; font-size: 11px; color: var(--text-muted); line-height: 1.3; }
+  .menu-tile h2 { margin: 0; font-size: clamp(11.5px, 1.8vw, 17px); font-weight: 900; color: var(--gold-bright); line-height: 1.2; word-break: break-word; }
+  .menu-tile p { margin: 2px 0 0; font-size: clamp(9px, 1.25vw, 11px); color: var(--text-muted); line-height: 1.25; word-break: break-word; }
   .tile-badge {
     background: rgba(15, 10, 6, 0.85); border: 1px solid var(--border-gold);
-    padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 800; color: #fde68a;
+    padding: 2px 8px; border-radius: 999px; font-size: clamp(8.5px, 1.15vw, 10px); font-weight: 800; color: #fde68a;
+    max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
   }
 
   /* ================= DECK BUILDER ================= */
@@ -344,8 +350,8 @@
 
   .oc-bottom {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
-    background: linear-gradient(180deg, rgba(12,8,5,0) 0%, rgba(12,8,5,0.62) 42%, rgba(12,8,5,0.90) 100%);
-    padding: 3px 3px 2px; display: flex; flex-direction: column; gap: 1.5px;
+    background: linear-gradient(180deg, rgba(12,8,5,0) 0%, rgba(12,8,5,0.88) 28%, rgba(12,8,5,0.98) 100%);
+    padding: 6px 3px 2px; display: flex; flex-direction: column; gap: 1.5px;
   }
   .oc-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
   .oc-powers-inline { display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; overflow: hidden; }
@@ -492,9 +498,12 @@
     padding: 10px 8px; overflow: hidden; border: 2px solid #fde047;
     box-shadow: 0 16px 36px rgba(0,0,0,0.8), inset 0 0 24px rgba(253,224,71,0.28);
   }
-  .pack-face.starter { background: linear-gradient(145deg, #4b382a 0%, #2a1e15 50%, #5c4534 100%); border-color: #d6c2a5; }
-  .pack-face.regular { background: linear-gradient(145deg, #7c2d12 0%, #451a03 45%, #b45309 100%); border-color: #fde047; }
-  .pack-face.boss { background: linear-gradient(145deg, #7e22ce 0%, #3b0764 50%, #d97706 100%); border-color: #fde047; }
+  .pack-face.starter, .pack-face.shop_weak { background: linear-gradient(145deg, #4b382a 0%, #2a1e15 50%, #5c4534 100%); border-color: #d6c2a5; }
+  .pack-face.regular, .pack-face.shop_medium { background: linear-gradient(145deg, #1e3a8a 0%, #0f172a 50%, #2563eb 100%); border-color: #93c5fd; }
+  .pack-face.shop_rare { background: linear-gradient(145deg, #9d174d 0%, #500724 50%, #db2777 100%); border-color: #f9a8d4; }
+  .pack-face.shop_rare_plus { background: linear-gradient(145deg, #065f46 0%, #022c22 50%, #10b981 100%); border-color: #6ee7b7; }
+  .pack-face.boss, .pack-face.shop_ultra { background: linear-gradient(145deg, #7e22ce 0%, #3b0764 50%, #d97706 100%); border-color: #fde047; }
+  .pack-face.shop_legend { background: linear-gradient(145deg, #b45309 0%, #451a03 42%, #f59e0b 100%); border-color: #fef08a; box-shadow: 0 16px 38px rgba(245,158,11,0.45), inset 0 0 28px rgba(254,240,138,0.4); }
   .pack-foil-sheen {
     position: absolute; inset: -50%;
     background: linear-gradient(115deg, transparent 35%, rgba(255,248,220,0.3) 50%, transparent 65%);
@@ -555,15 +564,21 @@
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     background: var(--bg-panel); border: 1.5px solid var(--border-gold); border-radius: 12px; padding: 8px 14px; flex-wrap: wrap;
   }
-  .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; flex: 1; align-content: start; }
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 10px; flex: 1; align-content: start; padding-bottom: 10px; }
   .shop-card {
-    background: linear-gradient(160deg, rgba(46, 31, 18, 0.96), rgba(20, 13, 8, 0.98));
-    border: 1.5px solid var(--border-gold); border-radius: 12px; padding: 12px;
-    display: flex; flex-direction: column; gap: 8px; justify-content: space-between; text-align: center;
+    background: linear-gradient(165deg, rgba(46, 31, 18, 0.96), rgba(20, 13, 8, 0.98));
+    border: 1.5px solid var(--border-gold); border-radius: 13px; padding: 10px;
+    display: flex; flex-direction: column; gap: 7px; justify-content: space-between; align-items: center; text-align: center;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
   }
-  .shop-card.medium { border-color: #3b82f6; }
-  .shop-card.strong { border-color: #a855f7; box-shadow: 0 0 14px rgba(168, 85, 247, 0.22); }
-  .shop-card.ultra { border-color: #f59e0b; box-shadow: 0 0 18px rgba(245, 158, 11, 0.3); background: linear-gradient(160deg, rgba(68, 36, 12, 0.96), rgba(24, 12, 6, 0.98)); }
+  .shop-card:hover { transform: translateY(-2px); }
+  .shop-card.medium { border-color: #3b82f6; box-shadow: 0 0 12px rgba(59,130,246,0.18); }
+  .shop-card.rare { border-color: #ec4899; box-shadow: 0 0 14px rgba(236,72,153,0.22); }
+  .shop-card.rare_plus { border-color: #10b981; box-shadow: 0 0 14px rgba(16,185,129,0.24); }
+  .shop-card.ultra { border-color: #a855f7; box-shadow: 0 0 18px rgba(168,85,247,0.3); background: linear-gradient(165deg, rgba(59, 18, 84, 0.94), rgba(20, 10, 28, 0.98)); }
+  .shop-card.legend { border-color: #fde047; box-shadow: 0 0 22px rgba(245, 158, 11, 0.42); background: linear-gradient(165deg, rgba(84, 42, 10, 0.96), rgba(28, 13, 5, 0.98)); }
+  .shop-pack-svg { width: 98px; height: 128px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.65)); }
+  .shop-pack-svg svg { width: 100%; height: 100%; }
 </style>
 </head>
 <body>
@@ -704,6 +719,29 @@
           <p id="tile-friends-desc">שתף קוד חברות, התכתב בזמן אמת והילחם מול חברים</p>
         </div>
         <span class="tile-badge" id="tile-friends-badge">חברים: 0</span>
+      </div>
+
+      <div class="menu-tile" id="tile-shop">
+        <div class="menu-tile-glow"></div>
+        <div class="menu-svg-wrap">
+          <svg viewBox="0 0 96 96" fill="none">
+            <defs>
+              <linearGradient id="gShopPack" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#7c2d12"/></linearGradient>
+              <linearGradient id="gShopCoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+            </defs>
+            <rect x="24" y="14" width="48" height="68" rx="8" fill="url(#gShopPack)" stroke="#fde047" stroke-width="3"/>
+            <path d="M24 23h48M24 73h48" stroke="#fde047" stroke-width="2" stroke-dasharray="4 3"/>
+            <circle cx="48" cy="48" r="15" fill="url(#gShopCoin)" stroke="#fef3c7" stroke-width="2.5"/>
+            <path d="M48 39v18M43 43.5h10M43 52.5h10" stroke="#78350f" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="68" cy="68" r="11" fill="#16a34a" stroke="#bbf7d0" stroke-width="2"/>
+            <path d="M68 63v10M63 68h10" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h2 id="tile-shop-title">חנות חבילות</h2>
+          <p id="tile-shop-desc">קנה חבילות חלשות, נדירות, אולטרה ואגדיות במטבעות</p>
+        </div>
+        <span class="tile-badge" id="tile-shop-badge">0</span>
       </div>
     </div>
   </section>
@@ -1253,7 +1291,7 @@ const Cloud = (function() {
     const playerObj = {
       username, lang: st.lang || 'he', stage: st.stage, starterClaimed: !!st.starterClaimed,
       pendingPacks: st.pendingPacks || 0, pendingBossPacks: st.pendingBossPacks || 0,
-      coins: st.coins || 0, energy: (st.energy ?? 30), energyDate: st.energyDate || '',
+      coins: st.coins || 0, dailyCoinsDate: st.dailyCoinsDate || '', energy: (st.energy ?? 30), energyDate: st.energyDate || '',
       speed: st.speed || 1, friendCode: st.friendCode, avatarData: st.avatarData || '',
       owned: st.owned || {}, deck: st.deck || [], friends: st.friends || []
     };
@@ -1410,6 +1448,9 @@ const I18N = {
     tileDeckT: 'קלפים והדק', tileDeckD: 'נהל את 5 הלוחמים שלך, מזג כפילויות ופתח חבילות',
     tileLvlT: 'שלבים רגילים', tileLvlD: 'קרבות AI מתקדמים, בוסים וגל זירה כל 3 תורות!',
     tileFrT: 'קרב חברותי FvF', tileFrD: 'שתף קוד חברות, התכתב בזמן אמת והילחם מול חברים',
+    tileShopT: 'חנות חבילות', tileShopD: 'קנה חבילות חלשות, נדירות, אולטרה ואגדיות במטבעות',
+    dailyCoinsMsg: 'מתנה יומית: קיבלת 1,000 מטבעות!',
+    turnLimitLose: 'עברו 120 תורות — הקרב נגמר בהפסד טכני!',
     levelsTitle: 'מפת שלבים רגילים', levelsSub: 'כל 3 תורות בקרב מופעל גל זירה מיוחד! כל 3 שלבים: שלב בוס עם פרס משודרג',
     playCurrentLvl: 'שחק שלב נוכחי', bossNode: 'שלב בוס! (פרס משודרג)', normalNode: 'קרב AI + גל כל 3 תורות',
     friendsHeader: 'חברים וקוד חברות', yourCode: 'הקוד שלך:', addBtn: 'הוסף',
@@ -1438,6 +1479,9 @@ const I18N = {
     tileDeckT: 'Cards & Deck', tileDeckD: 'Manage your 5 fighters, merge duplicates, and open packs',
     tileLvlT: 'Campaign Levels', tileLvlD: 'Progressive AI battles, Boss stages, and Arena Surges!',
     tileFrT: 'Friends FvF', tileFrD: 'Share your friend code, chat in real time, and battle friends',
+    tileShopT: 'Pack Shop', tileShopD: 'Buy weak, rare, ultra rare & legendary packs with coins',
+    dailyCoinsMsg: 'Daily bonus: +1,000 coins claimed!',
+    turnLimitLose: '120 turns passed — battle ended in technical defeat!',
     levelsTitle: 'Campaign Map', levelsSub: 'Every 3 turns triggers an Arena Surge! Every 3rd stage is a Boss Stage with boosted rewards',
     playCurrentLvl: 'Play Current Stage', bossNode: 'Boss Stage! (Boosted Pack)', normalNode: 'AI Battle + Surge every 3 turns',
     friendsHeader: 'Friends & Code', yourCode: 'Your code:', addBtn: 'Add',
@@ -1535,10 +1579,19 @@ function ensureDailyEnergy() {
     if (currentUser) saveState(true);
   }
 }
+function ensureDailyCoins(notify = false) {
+  const today = todayKey();
+  if (state.dailyCoinsDate !== today) {
+    state.dailyCoinsDate = today;
+    state.coins = (state.coins || 0) + 1000;
+    if (currentUser) saveState(true);
+    if (notify) showToast(t().dailyCoinsMsg);
+  }
+}
 function createDefaultState() {
   return {
     lang: 'he', stage: 1, starterClaimed: false, pendingPacks: 0, pendingBossPacks: 0,
-    coins: 0, energy: 30, energyDate: todayKey(),
+    coins: 0, dailyCoinsDate: '', energy: 30, energyDate: todayKey(),
     speed: 1, friendCode: genFriendCode(), avatarData: '', owned: {}, deck: [], friends: []
   };
 }
@@ -1567,6 +1620,7 @@ function applyDocToState(doc) {
     pendingPacks: Number(doc?.pendingPacks || 0),
     pendingBossPacks: Number(doc?.pendingBossPacks || 0),
     coins: Number(doc?.coins || 0),
+    dailyCoinsDate: doc?.dailyCoinsDate || '',
     energy: doc?.energy !== undefined ? Number(doc.energy) : 30,
     energyDate: doc?.energyDate || todayKey(),
     speed: Number(doc?.speed || 1),
@@ -1642,16 +1696,63 @@ function powerDisplayDesc(pid) {
 
 function renderCardVisualHtml(c, cls = '') {
   const src = AssetEngine.resolve(c.framed_file);
-  const bg = `rarity-bg-${c.rarity || 'normal'}`;
+  const rCol = RARITY_COLOR[c.rarity] || '#64748b';
   const name = escapeHtml(cardDisplayName(c));
   return `
-    <div class="card-fallback ${bg}">
-      <div style="opacity:.8;">${svgIco('card_emblem', 'ico-lg')}</div>
-      <div style="font-size:10px;font-weight:900;line-height:1.15;max-width:95%;overflow:hidden;text-overflow:ellipsis;">${name}</div>
-    </div>
     <img class="card-img ${cls}" src="${src}" alt="${name}" loading="eager" decoding="async"
       onload="handleCardImgLoad(this,'${c.framed_file}')"
-      onerror="handleCardImgError(this,'${c.framed_file}')">`;
+      onerror="handleCardImgError(this,'${c.framed_file}')">
+    <div class="card-fallback" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #17100b 88%);">
+      <svg viewBox="0 0 64 64" style="width:36px;height:36px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));">
+        <circle cx="32" cy="32" r="28" fill="${rCol}22" stroke="${rCol}" stroke-width="2.5"/>
+        <path d="M32 16l5 10 11 1.6-8 7.8 1.9 11-9.9-5.2-9.9 5.2 1.9-11-8-7.8 11-1.6 5-10z" fill="currentColor"/>
+      </svg>
+      <div style="font-size:8.5px;font-weight:900;margin-top:4px;color:#fef3c7;">${name}</div>
+    </div>`;
+}
+
+function cardInnerHTML(card, stats, opts = {}) {
+  const tr = t(), rCol = RARITY_COLOR[card.rarity] || '#64748b';
+  const atkVal = stats.atk !== undefined ? stats.atk : stats.attack;
+  const pwHTML = [
+    ...(card.powers || []).map(p => `<div class="oc-pw-item">${svgIco(p.power_id, 'oc-pw-ico')}<span class="oc-pw-qty">${p.quantity}</span></div>`),
+    ...(card.legend_ability_id ? [`<div class="oc-pw-item">${svgIco('star', 'oc-pw-ico')}<span class="oc-pw-qty" style="color:var(--gold-bright);">L</span></div>`] : [])
+  ].join('');
+  const imgSrc = AssetEngine.resolve(card.framed_file);
+  const name = escapeHtml(cardDisplayName(card));
+  return `
+    <img class="card-img" src="${imgSrc}" alt="${name}" loading="eager" decoding="async"
+      onload="handleCardImgLoad(this, '${card.framed_file}')" onerror="handleCardImgError(this, '${card.framed_file}')">
+    <div class="card-fallback" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #17100b 88%);">
+      <svg viewBox="0 0 64 64" style="width:36px;height:36px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));">
+        <circle cx="32" cy="32" r="28" fill="${rCol}22" stroke="${rCol}" stroke-width="2.5"/>
+        <path d="M32 16l5 10 11 1.6-8 7.8 1.9 11-9.9-5.2-9.9 5.2 1.9-11-8-7.8 11-1.6 5-10z" fill="currentColor"/>
+      </svg>
+      <div style="font-size:8.5px;font-weight:900;margin-top:4px;color:#fef3c7;">${name}</div>
+    </div>
+    ${opts.inDeck ? `<span class="oc-deck-tag">${tr.inDeck}</span>` : ''}
+    ${opts.canUpgrade ? `<button class="oc-merge-btn" data-merge="${card.id}">${tr.upgradeBtn(opts.cost)}</button>` : ''}
+    ${opts.showInfo ? `<button class="oc-info-btn" data-info="${card.id}">i</button>` : ''}
+    ${opts.uid ? `<div class="status-strip" data-status="${opts.uid}"></div>` : ''}
+    <div class="oc-bottom">
+      <div class="oc-meta-row">
+        <div class="oc-powers-inline">${pwHTML}</div>
+        <span class="rarity-badge rarity-bg-${card.rarity}">${card.rarity[0].toUpperCase()}</span>
+        <span class="oc-lvl-inline">Lv.${stats.level}</span>
+      </div>
+      <div class="oc-name">${name}</div>
+      ${opts.uid ? `
+        <div class="hp-bar-track">
+          <div class="hp-bar-fill ${opts.team === 'enemy' ? 'enemy' : ''}" data-hp-fill="${opts.uid}" style="width:100%"></div>
+          <div class="shield-bar-fill" data-shield-fill="${opts.uid}" style="width:0%"></div>
+        </div>
+      ` : ''}
+      <div class="oc-stats">
+        <span class="stat-hp" ${opts.uid ? `data-hp-val="${opts.uid}"` : ''}>${svgIco('heart', 'ico-sm')}${stats.hp}</span>
+        <span class="stat-atk" ${opts.uid ? `data-atk-val="${opts.uid}"` : ''}>${svgIco('sword', 'ico-sm')}${atkVal}</span>
+      </div>
+    </div>
+  `;
 }
 
 // ==================== UI RENDERERS ====================
@@ -1671,6 +1772,8 @@ function applyLanguageUI() {
   document.getElementById('tile-levels-desc').textContent = tr.tileLvlD;
   document.getElementById('tile-friends-title').textContent = tr.tileFrT;
   document.getElementById('tile-friends-desc').textContent = tr.tileFrD;
+  document.getElementById('tile-shop-title').textContent = tr.tileShopT;
+  document.getElementById('tile-shop-desc').textContent = tr.tileShopD;
   document.getElementById('levels-title').textContent = tr.levelsTitle;
   document.getElementById('levels-sub').textContent = tr.levelsSub;
   document.getElementById('btn-play-current-level').textContent = tr.playCurrentLvl;
@@ -1689,6 +1792,7 @@ function updateHUD() {
   document.getElementById('hud-username').textContent = currentUser || 'שחקן';
   document.getElementById('hud-avatar').innerHTML = renderAvatarHtml(currentUser, state.avatarData);
   ensureDailyEnergy();
+  ensureDailyCoins(false);
   document.getElementById('hud-stage').textContent = tr.stage(state.stage);
   document.getElementById('hud-coins').innerHTML = `${svgIco('coin', 'ico-sm')} ${state.coins || 0}`;
   document.getElementById('hud-energy').innerHTML = `${svgIco('bolt', 'ico-sm')} ${state.energy ?? 30}/30`;
@@ -1713,6 +1817,8 @@ function renderHome() {
   document.getElementById('tile-deck-badge').textContent = `${Object.keys(state.owned).length}/${GAME_DATA.cards.length}`;
   document.getElementById('tile-levels-badge').textContent = tr.stage(state.stage);
   document.getElementById('tile-friends-badge').textContent = `${state.lang === 'en' ? 'Friends' : 'חברים'}: ${(state.friends || []).length}`;
+  const shopBadge = document.getElementById('tile-shop-badge');
+  if (shopBadge) shopBadge.innerHTML = `${svgIco('coin', 'ico-sm')} ${state.coins || 0}`;
   const strip = document.getElementById('home-team-strip');
   strip.innerHTML = '';
   for (let i = 0; i < 5; i++) {
@@ -1743,8 +1849,8 @@ function renderDeck() {
     const div = document.createElement('div');
     div.className = `deck-slot ${c ? 'filled' : ''}`;
     if (c) {
-      const lvl = state.owned[id]?.level || 1;
-      div.innerHTML = `${renderCardVisualHtml(c)}<div class="rarity-badge" style="background:${RARITY_COLOR[c.rarity]}">Lv.${lvl}</div>`;
+      const st = getCardStats(c, state.owned[id]?.level || 1);
+      div.innerHTML = `<div class="skay-card">${cardInnerHTML(c, st)}</div>`;
       div.onclick = () => { state.deck.splice(i, 1); saveState(); updateHUD(); renderDeck(); renderCollection(); renderHome(); };
     } else {
       div.innerHTML = `<span style="font-size:10px;color:var(--text-muted);">${tr.slot(i + 1)}</span>`;
@@ -1772,27 +1878,9 @@ function renderCollection() {
     const canUpgrade = own.copies >= cost && own.level < (c.max_level || 30);
     const card = document.createElement('div');
     card.className = `skay-card ${inDeck ? 'selected' : ''}`;
-    card.innerHTML = `
-      ${renderCardVisualHtml(c)}
-      ${inDeck ? `<div class="oc-deck-tag">${tr.inDeck}</div>` : ''}
-      ${canUpgrade ? `<button class="oc-merge-btn">${tr.upgradeBtn(cost)}</button>` : ''}
-      <button class="oc-info-btn" title="פרטים" style="${canUpgrade ? 'top:20px;' : ''}">${svgIco('eye', 'ico-sm')}</button>
-      <div class="oc-bottom">
-        <div class="oc-meta-row">
-          <div class="oc-powers-inline">
-            ${(c.powers || []).slice(0, 4).map(p => `<span class="oc-pw-item">${svgIco(p.power_id, 'oc-pw-ico')}<span class="oc-pw-qty">${p.quantity}</span></span>`).join('')}
-            ${c.legend_ability_id ? `<span class="oc-pw-item">${svgIco('star', 'oc-pw-ico')}</span>` : ''}
-          </div>
-          <span class="rarity-badge rarity-bg-${c.rarity}">${c.rarity[0].toUpperCase()}</span>
-          <span class="oc-lvl-inline">Lv.${own.level}</span>
-        </div>
-        <div class="oc-name">${escapeHtml(cardDisplayName(c))}</div>
-        <div class="oc-stats">
-          <span class="stat-hp">${svgIco('heart', 'ico-sm')} ${st.hp}</span>
-          <span class="stat-atk">${svgIco('sword', 'ico-sm')} ${st.atk}</span>
-        </div>
-      </div>`;
-    card.querySelector('.oc-info-btn').onclick = (ev) => { ev.stopPropagation(); showCardInspector(c, own); };
+    card.innerHTML = cardInnerHTML(c, st, { inDeck, canUpgrade, cost, showInfo: !canUpgrade });
+    const infoBtn = card.querySelector('.oc-info-btn');
+    if (infoBtn) infoBtn.onclick = (ev) => { ev.stopPropagation(); showCardInspector(c, own); };
     const mergeBtn = card.querySelector('.oc-merge-btn');
     if (mergeBtn) {
       mergeBtn.onclick = (ev) => {
@@ -1842,6 +1930,9 @@ function autofillDeck() {
   saveState(); updateHUD(); renderDeck(); renderCollection(); renderHome();
 }
 
+function getStageCoinReward(s, isBoss) {
+  return Math.round((40 + s * 22 + Math.floor(s * s * 1.4)) * (isBoss ? 2.0 : 1));
+}
 function renderLevels() {
   const tr = t();
   const grid = document.getElementById('levels-grid');
@@ -1851,11 +1942,13 @@ function renderLevels() {
     const isBoss = s % 3 === 0;
     const isCurrent = s === state.stage;
     const isLocked = s > state.stage;
+    const coins = getStageCoinReward(s, isBoss);
     const node = document.createElement('div');
     node.className = `level-node ${isBoss ? 'boss' : ''} ${isCurrent ? 'current' : ''} ${isLocked ? 'locked' : ''}`;
     node.innerHTML = `
       <div class="level-num">${isBoss ? svgIco('crown') : ''} ${s}</div>
-      <div class="level-tag">${isLocked ? svgIco('lock', 'ico-sm') : (isBoss ? tr.bossNode : tr.normalNode)}</div>`;
+      <div class="level-tag">${isLocked ? svgIco('lock', 'ico-sm') : (isBoss ? tr.bossNode : tr.normalNode)}</div>
+      <div style="font-size:9.5px;font-weight:900;color:#fde68a;display:inline-flex;align-items:center;gap:3px;">${svgIco('coin', 'ico-sm')} +${coins}</div>`;
     if (!isLocked) {
       node.onclick = () => {
         if (state.deck.length !== 5) { showToast('בחר 5 קלפים בדק קודם!'); switchView('deck'); return; }
@@ -1966,47 +2059,81 @@ function openNextPendingPack() {
 const SHOP_PACKS = [
   {
     id: 'shop_weak', cls: '', title: 'חבילה חלשה', sub: '1–2 קלפים (בעיקר Normal)',
-    price: 80, count: 1, bonusChance: 0.25,
-    weights: { normal: 85, rare: 13, special: 1.8, mythical: 0.2, legend: 0 },
-    pills: ['Normal 85%', 'Rare 13%', 'Special 1.8%']
+    price: 250, count: 1, bonusChance: 0.20, c1: '#5c4534', c2: '#2a1e15', stroke: '#d6c2a5', emblem: 'card_emblem',
+    weights: { normal: 92, rare: 7.4, special: 0.55, mythical: 0.05, legend: 0 },
+    pills: ['Normal 92%', 'Rare 7.4%', 'Special 0.55%']
   },
   {
-    id: 'shop_medium', cls: 'medium', title: 'חבילה בינונית', sub: '2 קלפים עם סיכוי מתון לנדירים',
-    price: 260, count: 2, bonusChance: 0,
-    weights: { normal: 62, rare: 29, special: 7, mythical: 1.7, legend: 0.3 },
-    pills: ['Rare 29%', 'Special 7%', 'Mythical 1.7%', 'Legend 0.3%']
+    id: 'shop_medium', cls: 'medium', title: 'חבילה בינונית', sub: '2 קלפים עם סיכוי נמוך לנדירים',
+    price: 800, count: 2, bonusChance: 0, c1: '#2563eb', c2: '#0f172a', stroke: '#93c5fd', emblem: 'shield',
+    weights: { normal: 75, rare: 21, special: 3.3, mythical: 0.65, legend: 0.05 },
+    pills: ['Normal 75%', 'Rare 21%', 'Special 3.3%', 'Mythical 0.65%']
   },
   {
-    id: 'shop_strong', cls: 'strong', title: 'חבילה חזקה', sub: '2–3 קלפים חזקים עם סיכוי ל-Mythical ו-Legend',
-    price: 750, count: 2, bonusChance: 0.30,
-    weights: { normal: 22, rare: 46, special: 22, mythical: 8, legend: 2 },
-    pills: ['Rare 46%', 'Special 22%', 'Mythical 8%', 'Legend 2%']
+    id: 'shop_rare', cls: 'rare', title: 'חבילה נדירה משופרת', sub: '2–3 קלפים עם סיכויים משופרים לנדירים',
+    price: 2400, count: 2, bonusChance: 0.25, c1: '#db2777', c2: '#500724', stroke: '#f9a8d4', emblem: 'star',
+    weights: { normal: 35, rare: 47, special: 14, mythical: 3.6, legend: 0.4 },
+    pills: ['Rare 47%', 'Special 14%', 'Mythical 3.6%', 'Legend 0.4%']
   },
   {
-    id: 'shop_ultra', cls: 'ultra', title: 'חבילה אולטרה חזקה', sub: '3 קלפים נדירים ומעלה בלבד! (ללא Normal)',
-    price: 2800, count: 3, bonusChance: 0,
-    weights: { normal: 0, rare: 28, special: 42, mythical: 22, legend: 8 },
-    pills: ['Rare 28%', 'Special 42%', 'Mythical 22%', 'Legend 8%']
+    id: 'shop_rare_plus', cls: 'rare_plus', title: 'חבילת Rare+', sub: '3 קלפים Rare ומעלה בלבד! (ללא Normal)',
+    price: 5500, count: 3, bonusChance: 0, c1: '#10b981', c2: '#022c22', stroke: '#6ee7b7', emblem: 'lucky_clover',
+    weights: { normal: 0, rare: 66, special: 24, mythical: 8.5, legend: 1.5 },
+    pills: ['Rare 66%', 'Special 24%', 'Mythical 8.5%', 'Legend 1.5%']
+  },
+  {
+    id: 'shop_ultra', cls: 'ultra', title: 'חבילה אולטרה נדירה', sub: '3–4 קלפים Special, Mythical ו-Legend בלבד!',
+    price: 14000, count: 3, bonusChance: 0.25, c1: '#9333ea', c2: '#3b0764', stroke: '#e9d5ff', emblem: 'lightning_bolt',
+    weights: { normal: 0, rare: 0, special: 62, mythical: 30, legend: 8 },
+    pills: ['Special 62%', 'Mythical 30%', 'Legend 8%']
+  },
+  {
+    id: 'shop_legend', cls: 'legend', title: 'חבילה אגדית', sub: '3 קלפים עוצמתיים עם סיכוי אדיר לאגדי!',
+    price: 35000, count: 3, bonusChance: 0, c1: '#f59e0b', c2: '#451a03', stroke: '#fef08a', emblem: 'crown',
+    weights: { normal: 0, rare: 0, special: 20, mythical: 48, legend: 32 },
+    pills: ['Special 20%', 'Mythical 48%', 'Legend 32%']
   }
 ];
+
+function renderShopPackSvg(p) {
+  const gid = `g_${p.id}`;
+  const inner = SVG_ICONS[p.emblem] || SVG_ICONS.star;
+  return `
+    <div class="shop-pack-svg">
+      <svg viewBox="0 0 84 110" fill="none">
+        <defs>
+          <linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${p.c1}"/>
+            <stop offset="100%" stop-color="${p.c2}"/>
+          </linearGradient>
+        </defs>
+        <rect x="8" y="6" width="68" height="98" rx="10" fill="url(#${gid})" stroke="${p.stroke}" stroke-width="2.5"/>
+        <path d="M8 16h68M8 94h68" stroke="${p.stroke}" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.75"/>
+        <path d="M18 6 L54 104 L68 104 L32 6 Z" fill="#ffffff" opacity="0.1"/>
+        <circle cx="42" cy="54" r="19" fill="rgba(0,0,0,0.45)" stroke="${p.stroke}" stroke-width="2"/>
+        <g transform="translate(30, 42)" style="color:${p.stroke};">${inner}</g>
+      </svg>
+    </div>`;
+}
 
 function renderShop() {
   const grid = document.getElementById('shop-grid');
   if (!grid) return;
-  document.getElementById('shop-balance').innerHTML = `${svgIco('coin', 'ico-sm')} ${state.coins || 0}`;
+  document.getElementById('shop-balance').innerHTML = `${svgIco('coin', 'ico-sm')} ${(state.coins || 0).toLocaleString()}`;
   grid.innerHTML = '';
   SHOP_PACKS.forEach(p => {
     const canBuy = (state.coins || 0) >= p.price;
     const div = document.createElement('div');
     div.className = `shop-card ${p.cls}`;
     div.innerHTML = `
+      ${renderShopPackSvg(p)}
       <div>
-        <div style="font-size:14px;font-weight:900;color:var(--gold-bright);margin-bottom:4px;">${p.title}</div>
-        <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">${p.sub}</div>
-        <div class="odds-strip" style="margin-bottom:8px;">${p.pills.map(x => `<span class="odds-pill">${x}</span>`).join('')}</div>
+        <div style="font-size:13.5px;font-weight:900;color:var(--gold-bright);margin-bottom:3px;">${p.title}</div>
+        <div style="font-size:10.5px;color:var(--text-muted);margin-bottom:6px;line-height:1.25;">${p.sub}</div>
+        <div class="odds-strip" style="margin-bottom:6px;">${p.pills.map(x => `<span class="odds-pill">${x}</span>`).join('')}</div>
       </div>
       <button class="btn ${canBuy ? 'btn-gold' : ''}" style="width:100%;justify-content:center;" ${canBuy ? '' : 'disabled'}>
-        ${svgIco('coin', 'ico-sm')} קנה ב-${p.price}
+        ${svgIco('coin', 'ico-sm')} קנה ב-${p.price.toLocaleString()}
       </button>`;
     div.querySelector('button').onclick = () => buyShopPack(p.id);
     grid.appendChild(div);
@@ -2052,33 +2179,33 @@ function openPackModal(kind) {
     for (let i = 0; i < sp.count; i++) cards.push({ card: rollCardByPool(sp.weights), bonus: false });
     if (sp.bonusChance && Math.random() < sp.bonusChance) cards.push({ card: rollCardByPool(sp.weights), bonus: true });
   } else if (kind === 'boss') {
-    const boost = Math.min(12, (state.stage || 1) * 0.5);
+    const boost = Math.min(6, (state.stage || 1) * 0.2);
     const w = {
-      normal: Number((58 - boost).toFixed(1)),
-      rare: Number((30 + boost * 0.55).toFixed(1)),
-      special: Number((8.5 + boost * 0.25).toFixed(1)),
-      mythical: Number((2.8 + boost * 0.13).toFixed(1)),
-      legend: Number((0.7 + boost * 0.07).toFixed(2))
+      normal: Number((82 - boost).toFixed(2)),
+      rare: Number((14.5 + boost * 0.75).toFixed(2)),
+      special: Number((2.7 + boost * 0.16).toFixed(2)),
+      mythical: Number((0.7 + boost * 0.07).toFixed(2)),
+      legend: Number((0.1 + boost * 0.02).toFixed(2))
     };
     titleEl.textContent = tr.bossTitle; subEl.textContent = tr.bossSub;
     faceTitle.textContent = 'BOSS PACK'; faceSub.textContent = tr.bossFace;
-    oddsEl.innerHTML = `<span class="odds-pill">Legend ${w.legend}%</span><span class="odds-pill">Mythical ${w.mythical}%</span><span class="odds-pill">Special ${w.special}%</span>`;
+    oddsEl.innerHTML = `<span class="odds-pill">Rare ${w.rare}%</span><span class="odds-pill">Special ${w.special}%</span><span class="odds-pill">Mythical ${w.mythical}%</span><span class="odds-pill">Legend ${w.legend}%</span>`;
     cards.push({ card: rollCardByPool(w), bonus: false });
-    if (Math.random() < 0.35) cards.push({ card: rollCardByPool(w), bonus: true });
+    if (Math.random() < 0.25) cards.push({ card: rollCardByPool(w), bonus: true });
   } else {
-    const boost = Math.min(10, (state.stage || 1) * 0.4);
+    const boost = Math.min(3, (state.stage || 1) * 0.1);
     const w = {
-      normal: Number((84 - boost).toFixed(1)),
-      rare: Number((13 + boost * 0.65).toFixed(1)),
-      special: Number((2.4 + boost * 0.22).toFixed(1)),
-      mythical: Number((0.5 + boost * 0.10).toFixed(2)),
-      legend: Number((0.1 + boost * 0.03).toFixed(2))
+      normal: Number((93.5 - boost).toFixed(2)),
+      rare: Number((5.5 + boost * 0.82).toFixed(2)),
+      special: Number((0.8 + boost * 0.12).toFixed(2)),
+      mythical: Number((0.18 + boost * 0.05).toFixed(2)),
+      legend: Number((0.02 + boost * 0.01).toFixed(2))
     };
     titleEl.textContent = tr.regTitle; subEl.textContent = tr.regSub;
     faceTitle.textContent = 'VICTORY'; faceSub.textContent = tr.regFace;
-    oddsEl.innerHTML = `<span class="odds-pill">Legend ${w.legend}%</span><span class="odds-pill">Mythical ${w.mythical}%</span><span class="odds-pill">Special ${w.special}%</span>`;
+    oddsEl.innerHTML = `<span class="odds-pill">Rare ${w.rare}%</span><span class="odds-pill">Special ${w.special}%</span><span class="odds-pill">Mythical ${w.mythical}%</span><span class="odds-pill">Legend ${w.legend}%</span>`;
     cards.push({ card: rollCardByPool(w), bonus: false });
-    if (Math.random() < 0.22) cards.push({ card: rollCardByPool(w), bonus: true });
+    if (Math.random() < 0.15) cards.push({ card: rollCardByPool(w), bonus: true });
   }
 
   // Grant cards immediately
@@ -2108,17 +2235,20 @@ function openPackModal(kind) {
       btnAll.textContent = tr.revealAll; btnAll.style.display = 'inline-flex';
       btnDone.textContent = tr.packDone; btnDone.style.display = 'inline-flex';
       grants.forEach(g => {
+        const st = getCardStats(g.card, state.owned[g.card.id]?.level || 1);
         const w = document.createElement('div');
         w.className = 'flip-card-wrap';
         w.innerHTML = `
           <div class="flip-card-inner">
             <div class="flip-back">
-              <div style="font-size:11px;font-weight:900;color:var(--gold-bright);">${tr.tapReveal}</div>
+              ${svgIco('star', 'ico-lg')}
+              <div style="font-size:10px;font-weight:900;color:var(--gold-bright);margin-top:4px;">${tr.tapReveal}</div>
             </div>
             <div class="flip-front">
-              ${renderCardVisualHtml(g.card)}
-              <div class="reward-tag ${g.bonus ? 'bonus' : ''}">${g.isNew ? tr.newTag : tr.copyTag}${g.bonus ? ' ' + tr.bonusTag : ''}</div>
-              <div class="oc-bottom"><div class="oc-name">${escapeHtml(cardDisplayName(g.card))}</div></div>
+              <div class="skay-card">
+                <div class="reward-tag ${g.bonus ? 'bonus' : ''}">${g.isNew ? tr.newTag : tr.copyTag}${g.bonus ? ' ' + tr.bonusTag : ''}</div>
+                ${cardInnerHTML(g.card, st)}
+              </div>
             </div>
           </div>`;
         w.onclick = () => {
@@ -2365,9 +2495,16 @@ const Battle = {
     this.scheduleNextTick(myId, 650);
   },
 
-  stop() { this.running = false; clearTimeout(this.timer); if (this.fxRaf) cancelAnimationFrame(this.fxRaf); if (this._onResize) window.removeEventListener('resize', this._onResize); },
+  stop() {
+    this.running = false; clearTimeout(this.timer);
+    if (this.fxRaf) cancelAnimationFrame(this.fxRaf);
+    if (this._onResize) window.removeEventListener('resize', this._onResize);
+    document.querySelectorAll('#view-battle video').forEach(v => { try { v.pause(); } catch(e){} v.remove(); });
+  },
   pause() { this.paused = true; },
   resume() { this.paused = false; },
+
+  getCardEl(uid) { return document.getElementById(`bc-${uid}`); },
 
   renderArenaCards() {
     const pRow = document.getElementById('player-row');
@@ -2377,27 +2514,7 @@ const Battle = {
       const div = document.createElement('div');
       div.className = `skay-card battle-card ${u.side === 'enemy' ? 'enemy' : ''} ${u.alive ? '' : 'dead'}`;
       div.id = `bc-${u.uid}`;
-      div.innerHTML = `
-        ${renderCardVisualHtml(u.card)}
-        <div class="power-video-layer"></div>
-        <div class="power-anim-layer"></div>
-        <div class="status-strip" id="st-${u.uid}"></div>
-        <div class="oc-bottom">
-          <div class="oc-meta-row">
-            <div class="oc-powers-inline" id="pw-${u.uid}"></div>
-            <span class="rarity-badge rarity-bg-${u.card.rarity}">${u.card.rarity[0].toUpperCase()}</span>
-            <span class="oc-lvl-inline">Lv.${u.level || 1}</span>
-          </div>
-          <div class="oc-name">${escapeHtml(cardDisplayName(u.card))}</div>
-          <div class="hp-bar-track">
-            <div class="hp-bar-fill ${u.side === 'enemy' ? 'enemy' : ''}" id="hp-${u.uid}" style="width:100%;"></div>
-            <div class="shield-bar-fill" id="sh-${u.uid}" style="width:0%;"></div>
-          </div>
-          <div class="oc-stats">
-            <span class="stat-hp" id="hps-${u.uid}">${svgIco('heart', 'ico-sm')} <span id="hpt-${u.uid}">${u.hp}</span></span>
-            <span class="stat-atk" id="atks-${u.uid}">${svgIco('sword', 'ico-sm')} <span id="atkt-${u.uid}">${u.baseAttack}</span></span>
-          </div>
-        </div>`;
+      div.innerHTML = cardInnerHTML(u.card, { hp: u.hp, atk: u.baseAttack, level: u.level }, { uid: u.uid, team: u.side });
       div.onclick = () => {
         if (!this.running) return;
         this.pause();
@@ -2409,41 +2526,42 @@ const Battle = {
   },
 
   updateUnitUI(u) {
-    const el = document.getElementById(`bc-${u.uid}`); if (!el) return;
+    const el = this.getCardEl(u.uid); if (!el) return;
     el.classList.toggle('dead', !u.alive);
-    el.classList.toggle('frozen', u.frozenTurns > 0);
-    el.classList.toggle('taunting', !!u.taunt);
-    const hpEl = document.getElementById(`hp-${u.uid}`);
-    const shEl = document.getElementById(`sh-${u.uid}`);
-    const hpt = document.getElementById(`hpt-${u.uid}`);
-    const atkt = document.getElementById(`atkt-${u.uid}`);
-    const atks = document.getElementById(`atks-${u.uid}`);
-    const hps = document.getElementById(`hps-${u.uid}`);
-    const stEl = document.getElementById(`st-${u.uid}`);
-    const pwEl = document.getElementById(`pw-${u.uid}`);
-    if (hpEl) hpEl.style.width = `${Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100))}%`;
-    if (shEl) shEl.style.width = `${Math.max(0, Math.min(100, (u.shield / u.maxHp) * 100))}%`;
-    if (hpt) hpt.textContent = String(Math.max(0, Math.round(u.hp)));
-    const curAtk = this.getEffectiveAtk(u);
-    if (atkt) atkt.textContent = String(curAtk);
-    if (atks) {
-      atks.classList.toggle('stat-buffed', curAtk > u.baseAttack);
-      atks.classList.toggle('stat-debuffed', curAtk < u.baseAttack);
+    el.classList.toggle('frozen', u.alive && u.frozenTurns > 0);
+    el.classList.toggle('taunting', u.alive && !!u.taunt);
+    const fill = el.querySelector(`[data-hp-fill="${u.uid}"]`);
+    const shFill = el.querySelector(`[data-shield-fill="${u.uid}"]`);
+    const hpVal = el.querySelector(`[data-hp-val="${u.uid}"]`);
+    const atkVal = el.querySelector(`[data-atk-val="${u.uid}"]`);
+    const stEl = el.querySelector(`[data-status="${u.uid}"]`);
+    if (fill) fill.style.width = `${Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100))}%`;
+    if (shFill) shFill.style.width = `${Math.max(0, Math.min(100, (u.shield / u.maxHp) * 100))}%`;
+    if (hpVal) {
+      const hpRound = Math.max(0, Math.round(u.hp));
+      hpVal.innerHTML = `${svgIco('heart', 'ico-sm')}${u.shield > 0 ? `${hpRound}+${Math.round(u.shield)}` : hpRound}`;
+      const isDeb = u.poisons.length > 0 || u.burns.length > 0 || u.frozenTurns > 0;
+      const isBuf = u.shield > 0 || u.hpBuffFlash > 0;
+      hpVal.classList.toggle('stat-debuffed', isDeb);
+      hpVal.classList.toggle('stat-buffed', !isDeb && isBuf);
     }
-    if (hps) hps.classList.toggle('stat-buffed', u.shield > 0);
-    if (pwEl) {
-      const items = Object.entries(u.powersLeft || {}).filter(([, q]) => q > 0)
-        .map(([pid, q]) => `<span class="oc-pw-item">${svgIco(pid, 'oc-pw-ico')}<span class="oc-pw-qty">${q}</span></span>`);
-      pwEl.innerHTML = items.join('');
+    const curAtk = this.getEffectiveAtk(u);
+    if (atkVal) {
+      atkVal.innerHTML = `${svgIco('sword', 'ico-sm')}${curAtk}`;
+      atkVal.classList.toggle('stat-buffed', curAtk > u.baseAttack);
+      atkVal.classList.toggle('stat-debuffed', curAtk < u.baseAttack || u.spdSlows.length > 0 || u.frozenTurns > 0 || u.pacifiedTurns > 0);
     }
     if (stEl) {
-      let badges = '';
-      if (u.shield > 0) badges += `<span class="st-badge">${svgIco('shield', 'ico-sm')}</span>`;
-      if (u.frozenTurns > 0) badges += `<span class="st-badge">${svgIco('ice', 'ico-sm')}</span>`;
-      if (u.poisons.length) badges += `<span class="st-badge">${svgIco('venom_vial', 'ico-sm')}</span>`;
-      if (u.burns.length) badges += `<span class="st-badge">${svgIco('dynamite', 'ico-sm')}</span>`;
-      if (u.pacifiedTurns > 0) badges += `<span class="st-badge">${svgIco('pacified', 'ico-sm')}</span>`;
-      stEl.innerHTML = badges;
+      const b = [];
+      if (u.shield > 0) b.push('shield');
+      if (u.frozenTurns > 0) b.push('ice');
+      if (u.pacifiedTurns > 0) b.push('pacified');
+      if (u.taunt) b.push('magnet');
+      if (u.reflect) b.push('mirror_shard');
+      if (u.dodgeTurns > 0) b.push('smoke_bomb');
+      if (u.poisons.length) b.push('venom_vial');
+      if (u.burns.length) b.push('phoenix_feather');
+      stEl.innerHTML = b.map(x => `<span class="st-badge">${svgIco(x, 'ico-sm')}</span>`).join('');
     }
   },
 
@@ -2453,11 +2571,18 @@ const Battle = {
   },
 
   spawnFloat(u, text, cls = 'dmg') {
-    const el = document.getElementById(`bc-${u.uid}`); if (!el) return;
+    const el = this.getCardEl(u.uid); if (!el) return;
     const f = document.createElement('div');
     f.className = `float-num ${cls}`; f.textContent = text;
     el.appendChild(f);
-    setTimeout(() => f.remove(), 850);
+    setTimeout(() => f.remove(), 750 / Math.max(1, state.speed || 1));
+  },
+
+  triggerHitRed(u, heavy = false) {
+    const el = this.getCardEl(u.uid); if (!el) return;
+    el.classList.remove('hit-red', 'shake-light', 'shake-heavy'); void el.offsetWidth;
+    el.classList.add('hit-red', heavy ? 'shake-heavy' : 'shake-light');
+    setTimeout(() => el.classList.remove('hit-red', 'shake-light', 'shake-heavy'), 800 / Math.max(1, state.speed || 1));
   },
 
   shakeArena() {
@@ -2522,35 +2647,42 @@ const Battle = {
     }
   },
 
-  playPowerVideoOnCard(u, pid, type = 'card') {
-    const el = document.getElementById(`bc-${u.uid}`); if (!el) return;
-    el.classList.add('power-aura-flash');
-    setTimeout(() => el.classList.remove('power-aura-flash'), 620);
+  playPowerVideoOnCard(u, pid, type = 'card', labelText = null) {
+    const el = this.getCardEl(u.uid); if (!el) return;
+    const spd = Math.max(1, state.speed || 1);
+    const pObj = GAME_DATA.powers[pid] || GAME_DATA.legends[pid];
+    const relVid = type === 'card' ? (pObj?.card_effect_video || `power_cards_effect/${pid}.mp4`) : (pObj?.animation_effect_video || `power_animation_effect/${pid}.mp4`);
+    const col = POWER_COLOR[pid] || '#fde047';
+
+    el.classList.remove('power-aura-flash'); void el.offsetWidth; el.classList.add('power-aura-flash');
+    setTimeout(() => el.classList.remove('power-aura-flash'), 620 / spd);
+    this.spawnBurst(u, col, type === 'card' ? 8 : 12);
+
     if (type === 'card') {
-      const pop = document.createElement('div');
-      pop.className = 'power-pop-badge';
-      pop.innerHTML = `${svgIco(pid)}<span>${escapeHtml(powerDisplayName(pid))}</span>`;
+      const pop = document.createElement('div'); pop.className = 'power-pop-badge';
+      pop.innerHTML = `${svgIco(SVG_ICONS[pid] ? pid : 'star', 'ico-lg')}<span>${escapeHtml(labelText || powerDisplayName(pid))}</span>`;
       el.appendChild(pop);
-      setTimeout(() => pop.remove(), 750);
+      setTimeout(() => pop.remove(), 700 / spd);
     }
-    this.spawnBurst(u, POWER_COLOR[pid] || '#fde047', 10);
-    const pData = GAME_DATA.powers[pid] || GAME_DATA.legends[pid];
-    const relVid = type === 'card' ? pData?.card_effect_video : pData?.animation_effect_video;
-    if (relVid && (AssetEngine.assetsReachable || AssetEngine.blobMap.size > 0)) {
-      const layer = el.querySelector(type === 'card' ? '.power-video-layer' : '.power-anim-layer');
-      if (layer) {
-        const v = document.createElement('video');
-        v.src = AssetEngine.resolve(relVid);
-        v.muted = true; v.playsInline = true; v.autoplay = true;
-        v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'cover';
-        v.onloadeddata = () => { layer.style.opacity = '1'; try { v.playbackRate = state.speed || 1; } catch(e){} };
-        v.onended = () => { layer.style.opacity = '0'; v.remove(); };
-        v.onerror = () => { layer.style.opacity = '0'; v.remove(); };
-        layer.innerHTML = ''; layer.appendChild(v);
-        v.play().catch(() => { layer.style.opacity = '0'; v.remove(); });
-        setTimeout(() => { if (v.isConnected) { layer.style.opacity = '0'; v.remove(); } }, 1800);
-      }
-    }
+
+    const cands = AssetEngine.getFastCandidates(relVid);
+    if (!cands.length || !(AssetEngine.assetsReachable || AssetEngine.blobMap.size > 0)) return;
+    let vidTry = 0;
+    const vid = document.createElement('video');
+    vid.className = type === 'card' ? 'power-video-layer' : 'power-anim-layer';
+    vid.src = cands[0]; vid.muted = true; vid.playsInline = true; vid.autoplay = true;
+    const showVid = () => { vid.style.opacity = '1'; };
+    vid.addEventListener('canplay', showVid, { once: true });
+    vid.addEventListener('playing', showVid, { once: true });
+    vid.addEventListener('loadedmetadata', () => { try { vid.playbackRate = spd; } catch(e){} });
+    vid.onerror = () => {
+      vidTry++;
+      if (vidTry < cands.length) { vid.src = cands[vidTry]; vid.play().catch(()=>{}); }
+      else vid.remove();
+    };
+    vid.onended = () => vid.remove();
+    el.appendChild(vid); vid.play().catch(() => {});
+    setTimeout(() => { if (vid.parentNode) vid.remove(); }, 1800 / spd);
   },
 
   healUnit(u, amount) {
@@ -2574,11 +2706,12 @@ const Battle = {
       target.shield -= absorbed; dmg -= absorbed;
     }
     target.hp = Math.max(0, target.hp - dmg);
+    const isHeavy = !!opts.crit || dmg > target.maxHp * 0.16;
     if (attacker && !opts.noReflect) this.spawnSlash(attacker, target, opts.color || (opts.crit ? '#fde047' : '#ff4d6d'), !!opts.crit);
-    else this.spawnBurst(target, opts.color || '#ff4d6d', 10);
-    this.spawnFloat(target, `-${dmg}`, opts.crit ? 'crit' : 'dmg');
-    const el = document.getElementById(`bc-${target.uid}`);
-    if (el) { const shk = opts.crit ? 'shake-heavy' : 'shake-light'; el.classList.add('hit-red', shk); setTimeout(() => el.classList.remove('hit-red', shk), 340); }
+    this.spawnBurst(target, opts.color || (opts.crit ? '#fde047' : '#ff4d6d'), isHeavy ? 14 : 8);
+    this.spawnFloat(target, opts.crit ? `CRIT -${dmg}!` : `-${dmg}`, opts.crit ? 'crit' : 'dmg');
+    this.triggerHitRed(target, isHeavy);
+    if (isHeavy) this.shakeArena();
     if (target.reflect && attacker && attacker.alive && !opts.noReflect) {
       const refDmg = Math.max(1, Math.round(dmg * target.reflect.pct));
       this.applyDamage(target, attacker, refDmg, { noReflect: true, ignoresDodge: true });
@@ -2589,7 +2722,10 @@ const Battle = {
         target.revived = true;
         target.hp = Math.round(target.maxHp * 0.45);
         SFX.heal();
+        this.playPowerVideoOnCard(target, 'phoenix_feather', 'card');
+        this.playPowerVideoOnCard(target, 'phoenix_feather', 'anim');
         this.spawnFloat(target, t().revive(target.hp), 'heal');
+        this.spawnBurst(target, '#fb923c', 16);
       } else {
         target.alive = false;
         SFX.death();
@@ -2614,7 +2750,7 @@ const Battle = {
 
     this.turn += 1;
     if (this.turn >= 120) {
-      this.endBattle(false, 'עברו 120 תורות — הקרב נגמר בהפסד אוטומטי!');
+      this.endBattle(false, t().turnLimitLose);
       return;
     }
     const isSudden = this.turn >= 60;
@@ -2764,7 +2900,7 @@ const Battle = {
     if (playerWon) {
       SFX.win();
       const cleared = this.stageNum;
-      const coinReward = Math.round((25 + cleared * 15 + Math.floor(cleared * cleared * 0.8)) * (this.isBoss ? 1.8 : 1));
+      const coinReward = getStageCoinReward(cleared, this.isBoss);
       state.coins = (state.coins || 0) + coinReward;
       if (cleared === state.stage) state.stage += 1;
       if (this.isBoss) { state.pendingBossPacks += 1; if (cleared >= 9) state.pendingPacks += 1; }
@@ -2846,6 +2982,7 @@ document.getElementById('nav-shop').addEventListener('click', () => { renderShop
 document.getElementById('tile-deck').addEventListener('click', () => switchView('deck'));
 document.getElementById('tile-levels').addEventListener('click', () => switchView('levels'));
 document.getElementById('tile-friends').addEventListener('click', () => switchView('friends'));
+document.getElementById('tile-shop').addEventListener('click', () => { renderShop(); switchView('shop'); });
 document.getElementById('nav-pack').addEventListener('click', openNextPendingPack);
 document.getElementById('btn-autofill').addEventListener('click', autofillDeck);
 document.getElementById('btn-start-battle').addEventListener('click', () => Battle.start({ mode: 'ai', stage: state.stage, isBoss: state.stage % 3 === 0 }));
@@ -2912,7 +3049,7 @@ document.getElementById('search-cards').addEventListener('input', (e) => { searc
 
 function onLoggedInReady() {
   applyLanguageUI();
-  ensureDailyEnergy(); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderLevels(); renderFriends(); renderShop();
+  ensureDailyEnergy(); ensureDailyCoins(true); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderLevels(); renderFriends(); renderShop();
   Cloud.subscribeBattles(handleIncomingBattleEvent);
   Cloud.fetchPendingBattleInvites().then(rows => { if (rows.length) handleIncomingBattleEvent(rows[0]); }).catch(()=>{});
   const params = new URLSearchParams(location.search);
@@ -2920,6 +3057,16 @@ function onLoggedInReady() {
   if (inviteCode) addFriendByCode(inviteCode).catch(()=>{});
   if (!state.starterClaimed) openPackModal('starter');
 }
+
+function checkMidnightResets() {
+  if (!currentUser) return;
+  const before = state.dailyCoinsDate;
+  ensureDailyEnergy();
+  ensureDailyCoins(true);
+  if (state.dailyCoinsDate !== before) { updateHUD(); renderHome(); renderShop(); }
+}
+window.addEventListener('focus', checkMidnightResets);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkMidnightResets(); });
 
 (async function initApp() {
   Cloud.init();
