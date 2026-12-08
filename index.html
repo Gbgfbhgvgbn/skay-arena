@@ -376,8 +376,8 @@
     box-shadow: 0 2px 3px rgba(0,0,0,0.68);
   }
   .tqfc-name {
-    font-size: clamp(6.2px, 1.15vw, 7.5px); font-weight: 900; color: #fffbeb; text-shadow: 0 1px 1px #000;
-    line-height: 1.05; white-space: normal; word-break: break-word; flex: 1; text-align: center;
+    font-size: clamp(5.8px, 1.05vw, 7.2px); font-weight: 900; color: #fffbeb; text-shadow: 0 1px 1px #000;
+    line-height: 1.08; white-space: normal; word-break: normal; overflow-wrap: normal; flex: 1; text-align: center;
   }
 
   .oc-deck-tag {
@@ -1765,27 +1765,34 @@ const Cloud = (function() {
 
   async function writeJsonRow(rowId, obj, perms) {
     const payload = { [COL_ID]: JSON.stringify(obj) };
-    try {
-      return await tablesDB.updateRow({
-        databaseId: DB_ID, tableId: TBL_ID, rowId,
-        data: payload,
-        permissions: perms
-      });
-    } catch (e) {
-      if (e && e.code === 404) {
-        return await tablesDB.createRow({
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        return await tablesDB.updateRow({
           databaseId: DB_ID, tableId: TBL_ID, rowId,
           data: payload,
           permissions: perms
         });
+      } catch (e) {
+        if (e && e.code === 404) {
+          return await tablesDB.createRow({
+            databaseId: DB_ID, tableId: TBL_ID, rowId,
+            data: payload,
+            permissions: perms
+          });
+        }
+        if (e && e.code === 400 && perms) {
+          return await tablesDB.updateRow({
+            databaseId: DB_ID, tableId: TBL_ID, rowId,
+            data: payload
+          });
+        }
+        const transient = e && (e.code === 503 || e.code === 502 || e.code === 500 || e.code === 429);
+        if (transient && attempt < 3) {
+          await new Promise(r => setTimeout(r, [500, 1200, 2400][attempt]));
+          continue;
+        }
+        throw e;
       }
-      if (e && e.code === 400 && perms) {
-        return await tablesDB.updateRow({
-          databaseId: DB_ID, tableId: TBL_ID, rowId,
-          data: payload
-        });
-      }
-      throw e;
     }
   }
 
@@ -1904,12 +1911,13 @@ const Cloud = (function() {
     try {
       st._rev = (st._rev || 0) + 1;
       const encryptedPlayer = await encryptSave(userId, playerObj, st._rev);
-      const tasks = [
-        writeJsonRow(playerRowId(userId), encryptedPlayer, privatePerms),
-        writeJsonRow(profileRowId(userId), profObj, publicReadOwnerWrite)
-      ];
-      if (st.friendCode) tasks.push(writeJsonRow(codeRowId(st.friendCode), profObj, publicReadOwnerWrite));
-      await Promise.all(tasks);
+      await writeJsonRow(playerRowId(userId), encryptedPlayer, privatePerms);
+      const profSig = JSON.stringify([profObj.username, profObj.friendCode, profObj.stage, profObj.arenaTrophies, profObj.power, profObj.deck, profObj.avatarData]);
+      if (Cloud._lastProfSig !== profSig) {
+        Cloud._lastProfSig = profSig;
+        await writeJsonRow(profileRowId(userId), profObj, publicReadOwnerWrite);
+        if (st.friendCode) await writeJsonRow(codeRowId(st.friendCode), profObj, publicReadOwnerWrite);
+      }
       try { localStorage.removeItem(emergencyBackupKey(userId)); localStorage.setItem(lastGoodBackupKey(userId), JSON.stringify(playerObj)); } catch (e) {}
       return true;
     } catch (e) {
@@ -3009,7 +3017,7 @@ function rollCardByPool(weights) {
   const r = Math.random() * 100;
   let acc = 0, rar = 'normal';
   for (const [k, w] of Object.entries(weights)) { acc += w; if (r <= acc) { rar = k; break; } }
-  const pool = GAME_DATA.cards.filter(c => c.rarity === rar);
+  const pool = GAME_DATA.cards.filter(c => !c._eventId && c.rarity === rar);
   return pool[Math.floor(Math.random() * pool.length)] || GAME_DATA.cards[0];
 }
 
