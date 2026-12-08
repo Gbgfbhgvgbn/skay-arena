@@ -358,8 +358,8 @@
   }
 
   .card-img {
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    object-fit: cover; display: block; z-index: 2; border-radius: 8px;
+    position: absolute; top: 17px; left: 3px; width: calc(100% - 6px); height: calc(100% - 36px);
+    object-fit: cover; display: block; z-index: 2; border-radius: 5px;
     font-size: 0; color: transparent;
   }
   .card-fallback {
@@ -373,25 +373,25 @@
     background: var(--card-ribbon, linear-gradient(180deg, #475569, #1e293b));
     border: 1.5px solid #120904; border-radius: 6px 6px 3px 3px;
     display: flex; align-items: center; justify-content: space-between; padding: 1px 3px; gap: 2px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.72);
+    box-shadow: 0 2px 3px rgba(0,0,0,0.68);
   }
   .tqfc-name {
-    font-size: clamp(6.3px, 1.2vw, 7.6px); font-weight: 900; color: #fffbeb; text-shadow: 0 1px 1px #000;
+    font-size: clamp(6.2px, 1.15vw, 7.5px); font-weight: 900; color: #fffbeb; text-shadow: 0 1px 1px #000;
     line-height: 1.05; white-space: normal; word-break: break-word; flex: 1; text-align: center;
   }
 
   .oc-deck-tag {
-    position: absolute; top: 22px; left: 3px; z-index: 6;
+    position: absolute; top: 21px; left: 3px; z-index: 6;
     background: #16a34a; border: 1.5px solid #120904; color: #fff; font-size: 6.8px; font-weight: 900; padding: 0px 4px; border-radius: 4px;
   }
   .oc-fuse-ready {
-    position: absolute; top: 22px; right: 3px; z-index: 7;
+    position: absolute; top: 21px; right: 3px; z-index: 7;
     background: linear-gradient(180deg, #a855f7, #6b21a8); border: 1.5px solid #120904;
     color: #fff; font-size: 6.8px; font-weight: 900; padding: 1px 4px; border-radius: 4px; cursor: pointer;
     box-shadow: 0 0 8px rgba(168,85,247,0.85);
   }
   .oc-info-btn {
-    position: absolute; top: 22px; right: 3px; z-index: 7;
+    position: absolute; top: 21px; right: 3px; z-index: 7;
     background: #27180c; border: 1.5px solid var(--card-frame, #fde047);
     color: #fde047; font-size: 8px; font-weight: 900; width: 15px; height: 15px;
     border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
@@ -400,13 +400,13 @@
 
   .oc-bottom {
     position: absolute; left: 2px; right: 2px; bottom: 2px; z-index: 4;
-    background: linear-gradient(180deg, rgba(20,12,6,0.82) 0%, rgba(16,9,4,0.96) 100%);
+    background: linear-gradient(180deg, rgba(24,14,8,0.88) 0%, #1a0f07 100%);
     border-top: 1.5px solid var(--card-frame, #94a3b8); border-radius: 4px 4px 7px 7px;
     padding: 2px 2.5px 2.5px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box;
   }
   .oc-meta-row { display: flex; align-items: center; justify-content: center; gap: 2px; width: 100%; }
   .oc-powers-inline { display: flex; align-items: center; justify-content: center; gap: 1.5px; flex-wrap: wrap; max-width: 100%; }
-  .oc-pw-item { display: inline-flex; align-items: center; gap: 1px; background: rgba(10,6,3,0.85); border: 1px solid rgba(255,255,255,0.2); border-radius: 3px; padding: 0.5px 2px; }
+  .oc-pw-item { display: inline-flex; align-items: center; gap: 1px; background: #0f0804; border: 1px solid rgba(255,255,255,0.18); border-radius: 3px; padding: 0.5px 2px; }
   .oc-pw-ico { width: 8.5px; height: 8.5px; object-fit: contain; display: block; }
   .oc-pw-svg-fb { width: 8.5px; height: 8.5px; display: none; }
   .oc-pw-qty { font-size: 6.2px; font-weight: 900; color: #fef3c7; line-height: 1; }
@@ -417,7 +417,7 @@
   }
   .oc-stats { display: flex; justify-content: space-between; align-items: center; font-size: clamp(6.4px, 1.3vw, 7.6px); font-weight: 900; gap: 2px; width: 100%; box-sizing: border-box; }
   .stat-hp, .stat-atk {
-    min-width: 0; max-width: 49%; overflow: hidden; white-space: nowrap; text-overflow: clip;
+    min-width: 0; max-width: 49%; overflow: hidden; white-space: nowrap;
     border: 1.5px solid #120904; border-radius: 999px; padding: 0 3.5px; height: 13px;
     display: inline-flex; align-items: center; justify-content: center; gap: 1.5px;
     text-shadow: 0 1px 1px #000; box-sizing: border-box; transition: transform 0.15s ease;
@@ -427,9 +427,10 @@
   .stat-hp .ico-sm, .stat-atk .ico-sm { width: 8px; height: 8px; }
 
   /* Compact Deck-Slots view so character art is clearly visible */
+  .deck-slot .card-img { top: 13px; height: calc(100% - 29px); }
   .deck-slot .oc-meta-row { display: none; }
-  .deck-slot .oc-bottom { padding: 1.5px 2px; background: rgba(16,9,4,0.82); }
-  .deck-slot .tqfc-top-ribbon { min-height: 13px; padding: 0.5px 2px; }
+  .deck-slot .oc-bottom { padding: 1.5px 2px; background: rgba(20,11,6,0.88); }
+  .deck-slot .tqfc-top-ribbon { min-height: 12px; padding: 0.5px 2px; }
   .deck-slot .tqfc-name { font-size: 6px; }
   .deck-slot .stat-hp, .deck-slot .stat-atk { height: 11px; font-size: 6px; padding: 0 2.5px; }
   .stat-buffed { color: #4ade80 !important; text-shadow: 0 0 6px rgba(74,222,128,0.8); }
@@ -1110,8 +1111,7 @@
           <button class="btn" id="btn-ev-music-toggle" style="height:21px;padding:0 6px;font-size:10px;">מוזיקה</button>
           <input type="range" id="ev-music-vol" min="0" max="100" value="26" style="width:68px;accent-color:#f59e0b;cursor:pointer;">
         </div>
-        <input type="file" id="event-file-input" accept=".event,.zip" style="display:none;">
-        <button class="btn btn-purple" id="btn-events-upload">טען קובץ .event</button>
+        <!-- Admin-only event testing moved to Admin Panel -->
         <button class="btn btn-gold" id="btn-events-refresh">רענן</button>
       </div>
     </div>
@@ -1128,6 +1128,8 @@
       <div style="display:flex;gap:6px;">
         <button class="btn active" id="admin-tab-users">משתמשים</button>
         <button class="btn" id="admin-tab-logs">לוגים ורשומות שרת</button>
+        <input type="file" id="event-file-input" accept=".event,.zip" style="display:none;">
+        <button class="btn btn-purple" id="btn-events-upload">בדוק קובץ .event</button>
         <button class="btn btn-danger" id="admin-logout-btn">התנתק</button>
       </div>
     </div>
@@ -1230,6 +1232,7 @@ const SVG_ICONS = {
   cake: '<rect x="4" y="11" width="16" height="9" rx="2" fill="#f472b6"/><path d="M4 13h16" stroke="#fef3c7" stroke-width="2"/><path d="M12 4v5" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>',
   beer: '<rect x="6" y="7" width="10" height="13" rx="2" fill="#f59e0b"/><path d="M16 10h2.5a1.5 1.5 0 0 1 0 3v3a1.5 1.5 0 0 1-1.5 1.5H16" stroke="#fde68a" stroke-width="2" fill="none"/><path d="M6 7c0-2 2-3 5-3s5 1 5 3" fill="#fef3c7"/>',
   ice: '<path d="M12 2v20M4.5 6.5l15 11M19.5 6.5l-15 11" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="2.5" fill="#bae6fd"/>',
+  snowflake: '<path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1M12 5l-2-2M12 5l2-2M12 19l-2 2M12 19l2 2M5 12l-2-2M5 12l-2 2M19 12l2-2M19 12l2 2" stroke="#7dd3fc" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#e0f2fe"/>',
   dynamite: '<rect x="8" y="8" width="8" height="13" rx="2" fill="#ef4444"/><path d="M12 8V4l3-2" stroke="#fde047" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="16" cy="3" r="1.5" fill="#fb923c"/>',
   venom_vial: '<path d="M9 3h6v3l4 7v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6l4-7V3z" fill="#84cc16"/><path d="M8 14h8" stroke="#1a2e05" stroke-width="1.5"/>',
   lightning_bolt: '<path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z" fill="#fde047"/>',
@@ -2534,7 +2537,9 @@ function updateHUD() {
       const ev = EventSystem.events[0];
       const prog = state.eventProgress?.[ev.id] || { currency: 0 };
       evCurEl.style.display = 'inline-flex';
-      evCurEl.innerHTML = `${svgIco(ev.currencyIcon || 'star', 'ico-sm')} ${prog.currency || 0} ${escapeHtml(ev.currencyName_he || ev.currencyName || '')}`;
+      evCurEl.style.background = 'linear-gradient(135deg, rgba(14,116,144,0.9), rgba(15,23,42,0.96))';
+      evCurEl.style.color = '#e0f2fe';
+      evCurEl.innerHTML = `${svgIco(ev.currencyIcon || 'snowflake', 'ico-sm')} <strong>${prog.currency || 0}</strong> <span>${escapeHtml(ev.currencyName_he || ev.currencyName || '')}</span>`;
       evCurEl.onclick = () => { renderEvents(); switchView('events'); };
     } else {
       evCurEl.style.display = 'none';
@@ -4658,12 +4663,15 @@ const EventSystem = {
       };
     }
     const tryStart = () => {
-      if (this.musicAudio && !this.musicMuted && (!this.musicHomeOnly || !Battle.running)) {
-        this.musicAudio.play().catch(()=>{});
-      }
+      if (!this.musicAudio || this.musicMuted || (this.musicHomeOnly && Battle.running)) return;
+      this.musicAudio.play().then(() => {
+        window.removeEventListener('pointerdown', tryStart);
+        window.removeEventListener('keydown', tryStart);
+      }).catch(() => {});
     };
     tryStart();
-    window.addEventListener('pointerdown', tryStart, { once: true, passive: true });
+    window.addEventListener('pointerdown', tryStart, { passive: true });
+    window.addEventListener('keydown', tryStart, { passive: true });
   },
   syncMusicForView(viewName) {
     if (!this.musicAudio) return;
@@ -4788,13 +4796,22 @@ function renderEvents() {
       const cost = Number(item.cost || 0);
       const canBuy = (prog.currency || 0) >= cost;
       const card = document.createElement('div');
+      const shopCardObj = item.rewardType === 'card' && item.cardId ? CARDS_BY_ID[item.cardId] : null;
+      const previewHtml = shopCardObj
+        ? `<div class="skay-card" data-rarity="${shopCardObj.rarity}" style="width:82px;height:122px;margin:2px auto 6px;">${cardInnerHTML(shopCardObj, getCardStats(shopCardObj, 1), { showInfo: true })}</div>`
+        : (item.rewardType === 'event_pack'
+          ? `<div style="margin:2px auto 6px;">${renderShopPackSvg({ id: 'evpk_' + item.id, c1: '#dc2626', c2: '#166534', stroke: '#bae6fd', emblem: 'snowflake' })}</div>`
+          : `<div style="margin:4px auto;">${svgIco('gift', 'ico-lg')}</div>`);
       card.className = 'shop-card medium';
       card.innerHTML = `
+        ${previewHtml}
         <div>
           <div style="font-size:13px;font-weight:900;color:var(--gold-bright);">${escapeHtml(item.title_he || item.title || item.id)}</div>
           <div style="font-size:10.5px;color:var(--text-muted);margin:4px 0;">${escapeHtml(item.desc_he || item.desc || '')}</div>
         </div>
-        <button class="btn ${canBuy ? 'btn-gold' : ''}" style="width:100%;" ${canBuy ? '' : 'disabled'}>${cost === 0 ? 'קח מתנה!' : `קנה ב-${cost}`}</button>`;
+        <button class="btn ${canBuy ? 'btn-gold' : ''}" style="width:100%;" ${canBuy ? '' : 'disabled'}>${cost === 0 ? 'קח מתנה!' : `${svgIco(ev.currencyIcon || 'snowflake', 'ico-sm')} קנה ב-${cost}`}</button>`;
+      const infoBtn = card.querySelector('.oc-info-btn');
+      if (infoBtn && shopCardObj) infoBtn.onclick = (e2) => { e2.stopPropagation(); showCardInspector(shopCardObj, { level: 1 }); };
       card.querySelector('button').onclick = () => {
         if ((prog.currency || 0) < cost) return;
         prog.currency -= cost;
