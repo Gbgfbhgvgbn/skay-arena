@@ -17,12 +17,12 @@
     --app-h: 100dvh;
     --battle-card-w: 92px;
     --battle-card-h: 138px;
-    --bg-wood-dark: #140d08;
-    --bg-panel: rgba(34, 23, 15, 0.94);
-    --border-gold: rgba(217, 160, 62, 0.55);
-    --border-warm: rgba(245, 222, 179, 0.22);
-    --text-cream: #fef3c7;
-    --text-muted: #d6c2a5;
+    --bg-wood-dark: #0e1b2e;
+    --bg-panel: linear-gradient(180deg, #2d5580 0%, #1c3857 100%);
+    --border-gold: #0b131e;
+    --border-warm: rgba(147, 197, 253, 0.38);
+    --text-cream: #f8fafc;
+    --text-muted: #bae6fd;
     --gold: #f59e0b;
     --gold-bright: #fde047;
     --speed-mult: 1;
@@ -45,7 +45,10 @@
 
   #app-shell {
     display: flex; flex-direction: column; width: 100%; height: 100%;
-    background: radial-gradient(circle at 50% 35%, #2e2016 0%, #120b07 85%);
+    background:
+      radial-gradient(circle at 50% 15%, rgba(147, 197, 253, 0.28) 0%, transparent 55%),
+      repeating-conic-gradient(from 0deg at 50% 45%, rgba(255,255,255,0.03) 0deg 10deg, transparent 10deg 20deg),
+      linear-gradient(180deg, #4b89c8 0%, #264d78 52%, #132840 100%);
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     overflow: hidden; position: relative;
     container-type: size;
@@ -66,8 +69,9 @@
   /* ================= TOP HUD ================= */
   .top-hud {
     height: 42px; min-height: 42px;
-    background: linear-gradient(180deg, #312115 0%, #1b120b 100%);
-    border-bottom: 1.5px solid var(--border-gold);
+    background: linear-gradient(180deg, #36699c 0%, #1c3a59 100%);
+    border-bottom: 2.5px solid #0b131e;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.45), inset 0 1.5px 0 rgba(255,255,255,0.28);
     display: flex; align-items: center; justify-content: space-between;
     padding: 0 8px; gap: 6px; z-index: 30;
   }
@@ -121,16 +125,17 @@
   }
 
   .btn {
-    border: 1px solid var(--border-gold);
-    background: linear-gradient(180deg, #432f1e 0%, #2a1c11 100%);
-    color: var(--text-cream); padding: 3px 8px; border-radius: 7px;
-    font-size: 11px; font-weight: 800; cursor: pointer;
+    border: 2px solid #0b131e;
+    background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%);
+    color: #0f172a; padding: 3px 8px; border-radius: 8px;
+    font-size: 11px; font-weight: 900; cursor: pointer;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.8), 0 2.5px 0 #0b131e;
     display: inline-flex; align-items: center; justify-content: center; gap: 4px;
     white-space: nowrap; height: 27px; transition: transform 0.1s ease, filter 0.15s ease;
   }
-  .btn:hover { filter: brightness(1.1); }
-  .btn:active { transform: scale(0.94); }
-  .btn.active { background: linear-gradient(180deg, #b45309 0%, #78350f 100%); border-color: var(--gold-bright); color: #fff; box-shadow: 0 0 8px rgba(245,158,11,0.4); }
+  .btn:hover { filter: brightness(1.07); }
+  .btn:active { transform: translateY(1.5px) scale(0.97); box-shadow: 0 1px 0 #0b131e; }
+  .btn.active { background: linear-gradient(180deg, #fde047 0%, #d97706 100%); border-color: #0b131e; color: #0f172a; box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.7), 0 2.5px 0 #0b131e; }
   .btn-play { background: linear-gradient(180deg, #16a34a 0%, #15803d 100%); border-color: #86efac; color: #fff; }
   .btn-play:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn-gold { background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%); border-color: #fde68a; color: #fff; }
@@ -164,11 +169,12 @@
     padding: clamp(4px, 1.2cqh, 10px) clamp(6px, 1.4cqw, 14px);
     gap: clamp(4px, 1cqh, 8px);
     overflow: hidden;
-    background: radial-gradient(circle at 50% 20%, rgba(180, 83, 9, 0.16), transparent 65%);
+    background: radial-gradient(circle at 50% 15%, rgba(96, 165, 250, 0.22), transparent 65%);
   }
   .home-hero {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    background: var(--bg-panel); border: 1.5px solid var(--border-gold); border-radius: 12px;
+    background: var(--bg-panel); border: 2.5px solid #0b131e; border-radius: 13px;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.28), 0 4px 0 #0b131e;
     padding: clamp(4px, 1cqh, 8px) clamp(8px, 1.4cqw, 12px); flex-wrap: nowrap; flex-shrink: 0;
   }
   #home-welcome { font-size: clamp(11.5px, 2.2cqh, 15px) !important; line-height: 1.15; }
@@ -189,26 +195,30 @@
     align-content: stretch;
   }
   .menu-tile {
-    background: linear-gradient(165deg, rgba(48, 32, 21, 0.96) 0%, rgba(22, 14, 9, 0.98) 100%);
-    border: 1.5px solid var(--border-gold); border-radius: clamp(9px, 2cqmin, 14px);
+    background: linear-gradient(180deg, #3b6ea1 0%, #1c3959 100%);
+    border: 2.5px solid #0b131e; border-radius: clamp(10px, 2cqmin, 15px);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.3), 0 5px 0 #0b131e, 0 8px 18px rgba(0,0,0,0.4);
     padding: clamp(4px, 1.2cqh, 10px) clamp(4px, 1cqw, 10px);
     display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: clamp(2px, 0.6cqh, 5px);
     text-align: center; cursor: pointer; position: relative; overflow: hidden;
     min-height: 0; height: 100%;
-    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
   }
-  .menu-tile:hover { transform: translateY(-2px); border-color: var(--gold-bright); box-shadow: 0 8px 24px rgba(245, 158, 11, 0.22); }
-  .menu-tile:active { transform: scale(0.97); }
+  .menu-tile:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 7px 0 #0b131e, 0 12px 24px rgba(56,189,248,0.28); }
+  .menu-tile:active { transform: translateY(2px) scale(0.98); box-shadow: 0 2px 0 #0b131e; }
   .menu-tile-glow {
     position: absolute; inset: 0; border-radius: inherit;
-    background: radial-gradient(circle at 50% 10%, rgba(253, 224, 71, 0.12) 0%, transparent 70%); pointer-events: none;
+    background: radial-gradient(circle at 50% 8%, rgba(255, 255, 255, 0.14) 0%, transparent 65%); pointer-events: none;
   }
   .menu-svg-wrap {
-    flex: 1 1 0; min-height: 22px; max-height: 96px; aspect-ratio: 1 / 1; width: auto;
+    flex: 1 1 0; min-height: 26px; max-height: 108px; aspect-ratio: 1 / 1; width: auto;
     display: flex; align-items: center; justify-content: center;
-    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.65));
+    position: relative; border-radius: 12px; overflow: hidden;
+    border: 2px solid #0b131e; box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+    background: #14283f;
   }
-  .menu-svg-wrap svg { width: 100%; height: 100%; max-height: 100%; }
+  .menu-svg-wrap svg { width: 80%; height: 80%; max-height: 100%; }
+  .menu-tile-img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .menu-tile h2 { margin: 0; font-size: clamp(10.5px, 2.3cqh, 16px); font-weight: 900; color: var(--gold-bright); line-height: 1.15; word-break: break-word; flex-shrink: 0; }
   .menu-tile p { margin: 1px 0 0; font-size: clamp(8.5px, 1.55cqh, 11px); color: var(--text-muted); line-height: 1.2; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .tile-badge {
@@ -357,27 +367,39 @@
     box-shadow: inset 0 0 0 2.5px #fde047, 0 0 0 2.5px #fde047, 0 0 14px rgba(253, 224, 71, 0.78);
   }
 
+  @keyframes cardShimmer {
+    0% { background-position: -120% 0; }
+    100% { background-position: 120% 0; }
+  }
   .card-img {
     position: absolute; top: 17px; left: 3px; width: calc(100% - 6px); height: calc(100% - 36px);
     object-fit: cover; display: block; z-index: 2; border-radius: 5px;
-    font-size: 0; color: transparent;
+    font-size: 0; color: transparent; opacity: 0; transition: opacity 0.22s ease;
   }
+  .card-img.loaded { opacity: 1; }
   .card-fallback {
     position: absolute; inset: 3px; z-index: 1; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; text-align: center; padding: 18px 4px 36px;
-    border: 1.5px dashed rgba(255,255,255,0.22); border-radius: 7px;
+    align-items: center; justify-content: center; text-align: center; padding: 18px 4px 32px;
+    border: 1.5px dashed rgba(255,255,255,0.22); border-radius: 7px; overflow: hidden;
+  }
+  .card-fallback.shimmer::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.14) 50%, transparent 70%);
+    background-size: 200% 100%; animation: cardShimmer 1.4s infinite linear;
   }
 
   .tqfc-top-ribbon {
-    position: absolute; top: 2px; left: 2px; right: 2px; z-index: 4; min-height: 15px;
+    position: absolute; top: 2px; left: 2px; right: 2px; z-index: 4;
+    height: 16px; min-height: 16px; max-height: 16px; overflow: hidden;
     background: var(--card-ribbon, linear-gradient(180deg, #475569, #1e293b));
     border: 1.5px solid #120904; border-radius: 6px 6px 3px 3px;
-    display: flex; align-items: center; justify-content: space-between; padding: 1px 3px; gap: 2px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 3px; gap: 2px;
     box-shadow: 0 2px 3px rgba(0,0,0,0.68);
   }
   .tqfc-name {
-    font-size: clamp(5.8px, 1.05vw, 7.2px); font-weight: 900; color: #fffbeb; text-shadow: 0 1px 1px #000;
-    line-height: 1.08; white-space: normal; word-break: normal; overflow-wrap: normal; flex: 1; text-align: center;
+    font-size: 6.8px; font-weight: 900; color: #fffbeb; text-shadow: 0 1px 1px #000;
+    line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    flex: 1; min-width: 0; text-align: center; letter-spacing: -0.15px;
   }
 
   .oc-deck-tag {
@@ -428,11 +450,13 @@
 
   /* Clean proportional Deck-Slots view: hide power row so character photo shines */
   .deck-slot { max-width: 104px; }
-  .deck-slot .card-img { top: 14px; height: calc(100% - 30px); }
+  .deck-slot .card-img { top: 15px; left: 3px; width: calc(100% - 6px); height: calc(100% - 31px); }
+  .deck-slot .card-fallback { padding: 15px 3px 16px; }
+  .deck-slot .card-fallback svg { width: 22px !important; height: 22px !important; }
   .deck-slot .oc-meta-row { display: none; }
-  .deck-slot .oc-bottom { padding: 1.5px 2px; background: rgba(20,11,6,0.85); }
-  .deck-slot .tqfc-top-ribbon { min-height: 13px; padding: 0.5px 2px; }
-  .deck-slot .tqfc-name { font-size: 6.3px; }
+  .deck-slot .oc-bottom { padding: 1.5px 2px; background: rgba(15,23,42,0.88); }
+  .deck-slot .tqfc-top-ribbon { height: 14px; min-height: 14px; max-height: 14px; padding: 0 2px; }
+  .deck-slot .tqfc-name { font-size: 5.8px; }
   .deck-slot .stat-hp, .deck-slot .stat-atk { height: 11px; font-size: 6px; padding: 0 2.5px; }
   .stat-buffed { color: #4ade80 !important; text-shadow: 0 0 6px rgba(74,222,128,0.8); }
   .stat-debuffed { color: #fb7185 !important; text-shadow: 0 0 6px rgba(251,113,133,0.8); }
@@ -902,7 +926,8 @@
     <div class="home-cards-grid">
       <div class="menu-tile" id="tile-deck">
         <div class="menu-tile-glow"></div>
-        <div class="menu-svg-wrap">
+        <div class="menu-svg-wrap" data-menu-key="deck">
+          <img class="menu-tile-img" id="menu-img-deck" src="assets/manu/deck.png" alt="deck" onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
           <svg viewBox="0 0 96 96" fill="none">
             <defs>
               <linearGradient id="gCard1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
@@ -922,7 +947,8 @@
 
       <div class="menu-tile" id="tile-levels">
         <div class="menu-tile-glow"></div>
-        <div class="menu-svg-wrap">
+        <div class="menu-svg-wrap" data-menu-key="levels">
+          <img class="menu-tile-img" id="menu-img-levels" src="assets/manu/levels.png" alt="levels" onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
           <svg viewBox="0 0 96 96" fill="none">
             <defs>
               <linearGradient id="gSword" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>
@@ -944,7 +970,8 @@
 
       <div class="menu-tile" id="tile-friends">
         <div class="menu-tile-glow"></div>
-        <div class="menu-svg-wrap">
+        <div class="menu-svg-wrap" data-menu-key="friends">
+          <img class="menu-tile-img" id="menu-img-friends" src="assets/manu/friends.png" alt="friends" onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
           <svg viewBox="0 0 96 96" fill="none">
             <defs>
               <linearGradient id="gFvf" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c084fc"/><stop offset="100%" stop-color="#6b21a8"/></linearGradient>
@@ -966,7 +993,8 @@
 
       <div class="menu-tile" id="tile-shop">
         <div class="menu-tile-glow"></div>
-        <div class="menu-svg-wrap">
+        <div class="menu-svg-wrap" data-menu-key="shop">
+          <img class="menu-tile-img" id="menu-img-shop" src="assets/manu/shop.png" alt="shop" onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
           <svg viewBox="0 0 96 96" fill="none">
             <defs>
               <linearGradient id="gShopPack" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#7c2d12"/></linearGradient>
@@ -989,7 +1017,8 @@
 
       <div class="menu-tile" id="tile-arena">
         <div class="menu-tile-glow"></div>
-        <div class="menu-svg-wrap">
+        <div class="menu-svg-wrap" data-menu-key="arena">
+          <img class="menu-tile-img" id="menu-img-arena" src="assets/manu/arena.png" alt="arena" onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
           <svg viewBox="0 0 96 96" fill="none">
             <defs>
               <linearGradient id="gTrophy" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
@@ -1009,7 +1038,8 @@
 
       <div class="menu-tile" id="tile-events">
         <div class="menu-tile-glow"></div>
-        <div class="menu-svg-wrap">
+        <div class="menu-svg-wrap" data-menu-key="events">
+          <img class="menu-tile-img" id="menu-img-events" src="assets/manu/events.png" alt="events" onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
           <svg viewBox="0 0 96 96" fill="none">
             <defs>
               <linearGradient id="gEv" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e879f9"/><stop offset="100%" stop-color="#6b21a8"/></linearGradient>
@@ -1480,44 +1510,115 @@ const AssetEngine = {
   }
 };
 
-function handleCardImgError(img, framedPath) {
-  const retries = Number(img.dataset.retries || '0');
-  if (AssetEngine.discoveredPrefix !== null && !AssetEngine.blobMap.size) {
-    if (retries < 4) {
-      img.dataset.retries = String(retries + 1);
-      const delay = [300, 800, 1600, 2800][retries] + Math.floor(Math.random() * 200);
-      const targetSrc = AssetEngine.discoveredPrefix + AssetEngine.normalizeRel(framedPath);
-      setTimeout(() => {
-        if (!img.isConnected) return;
-        img.removeAttribute('src');
-        img.src = targetSrc;
-      }, delay);
+AssetEngine.resolvedUrlCache = new Map();
+
+const CardImgLoader = {
+  queue: [],
+  active: 0,
+  maxConcurrent: 6,
+
+  enqueue(img, framedPath, priority = 2) {
+    if (!img || !framedPath) return;
+    const blobOrEvent = (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(framedPath))
+      ? EventSystem.globalAssetUrls.get(framedPath)
+      : (AssetEngine.resolvedUrlCache.get(framedPath) || null);
+    if (blobOrEvent) {
+      this.applyLoaded(img, blobOrEvent, framedPath);
       return;
     }
-    img.style.display = 'none';
-    return;
+    if (img.dataset.queuedPath === framedPath) return;
+    img.dataset.queuedPath = framedPath;
+    img.dataset.priority = String(priority);
+    this.queue.push({ img, framedPath, priority });
+    this.queue.sort((a, b) => a.priority - b.priority);
+    this.pump();
+  },
+
+  applyLoaded(img, url, framedPath) {
+    if (!img || !img.isConnected) return;
+    img.src = url;
+    img.style.display = 'block';
+    img.classList.add('loaded');
+    const fb = img.nextElementSibling;
+    if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
+    if (framedPath) AssetEngine.recordSuccess(framedPath, url);
+  },
+
+  pump() {
+    while (this.active < this.maxConcurrent && this.queue.length > 0) {
+      const job = this.queue.shift();
+      if (!job.img.isConnected) continue;
+      this.active++;
+      this.loadJob(job).finally(() => {
+        this.active--;
+        this.pump();
+      });
+    }
+  },
+
+  loadJob(job) {
+    return new Promise((resolve) => {
+      const { img, framedPath } = job;
+      const cands = AssetEngine.getFastCandidates(framedPath);
+      if (AssetEngine.discoveredPrefix !== null && !AssetEngine.blobMap.size) {
+        const direct = AssetEngine.discoveredPrefix + AssetEngine.normalizeRel(framedPath);
+        if (!cands.includes(direct)) cands.unshift(direct);
+        else { cands.splice(cands.indexOf(direct), 1); cands.unshift(direct); }
+      }
+      let idx = 0, retryPass = 0;
+      const tryNext = () => {
+        if (!img.isConnected) { resolve(); return; }
+        if (idx >= cands.length) {
+          if (retryPass < 1) {
+            retryPass++; idx = 0;
+            setTimeout(tryNext, 650);
+            return;
+          }
+          const fb = img.nextElementSibling;
+          if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
+          resolve();
+          return;
+        }
+        const candUrl = cands[idx++];
+        const probe = new Image();
+        probe.decoding = 'async';
+        probe.onload = () => {
+          AssetEngine.resolvedUrlCache.set(framedPath, candUrl);
+          this.applyLoaded(img, candUrl, framedPath);
+          resolve();
+        };
+        probe.onerror = () => {
+          setTimeout(tryNext, 60);
+        };
+        probe.src = candUrl;
+      };
+      tryNext();
+    });
+  },
+
+  scan(root = document) {
+    root.querySelectorAll('img.card-img[data-framed-path]').forEach(img => {
+      if (img.classList.contains('loaded')) return;
+      const fp = img.dataset.framedPath;
+      const prio = Number(img.dataset.priority || '2');
+      this.enqueue(img, fp, prio);
+    });
   }
-  const cands = AssetEngine.getFastCandidates(framedPath);
-  const currentAttr = img.getAttribute('src') || '';
-  let idx = Number(img.dataset.tryIdx || '0');
-  if (idx === 0 && cands[0] === currentAttr) idx = 1;
-  while (idx < cands.length && cands[idx] === currentAttr) idx++;
-  if (idx < cands.length) {
-    img.dataset.tryIdx = String(idx + 1);
-    setTimeout(() => {
-      if (!img.isConnected) return;
-      img.removeAttribute('src');
-      img.src = cands[idx];
-    }, 140 + Math.floor(Math.random() * 140));
-    return;
-  }
-  img.style.display = 'none';
+};
+
+function handleCardImgError(img, framedPath) {
+  CardImgLoader.enqueue(img, framedPath, Number(img.dataset.priority || '1'));
 }
 
 function handleCardImgLoad(img, framedPath) {
   img.style.display = 'block';
   img.classList.add('loaded');
-  if (framedPath) AssetEngine.recordSuccess(framedPath, img.src);
+  const fb = img.nextElementSibling;
+  if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
+  if (framedPath) {
+    AssetEngine.resolvedUrlCache.set(framedPath, img.src);
+    AssetEngine.recordSuccess(framedPath, img.src);
+  }
 }
 
 function handleIconError(img, iconPath) {
@@ -2535,20 +2636,27 @@ function powerDisplayDesc(pid) {
   return p ? (state.lang === 'en' ? p.desc : (p.desc_he || p.desc)) : '';
 }
 
-function renderCardVisualHtml(c, cls = '') {
-  const src = AssetEngine.resolve(c.framed_file);
+function fitCardNameSize(nameStr) {
+  const len = (nameStr || '').length;
+  if (len <= 11) return '6.9px';
+  if (len <= 15) return '6.1px';
+  if (len <= 20) return '5.5px';
+  return '5.0px';
+}
+
+function renderCardVisualHtml(c, cls = '', priority = 1) {
+  const cached = AssetEngine.resolvedUrlCache?.get(c.framed_file)
+    || ((typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(c.framed_file)) ? EventSystem.globalAssetUrls.get(c.framed_file) : '');
   const rCol = RARITY_COLOR[c.rarity] || '#64748b';
   const name = escapeHtml(cardDisplayName(c));
   return `
-    <img class="card-img ${cls}" src="${src}" alt="${name}" loading="eager" decoding="async"
-      onload="handleCardImgLoad(this,'${escapeAttr(c.framed_file)}')"
-      onerror="handleCardImgError(this,'${escapeAttr(c.framed_file)}')">
-    <div class="card-fallback" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #17100b 88%);">
-      <svg viewBox="0 0 64 64" style="width:36px;height:36px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));">
+    <img class="card-img ${cls} ${cached ? 'loaded' : ''}" ${cached ? `src="${cached}"` : ''} data-framed-path="${escapeAttr(c.framed_file)}" data-priority="${priority}" alt="${name}" loading="eager" decoding="async">
+    <div class="card-fallback ${cached ? '' : 'shimmer'}" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #142236 88%);">
+      <svg viewBox="0 0 64 64" style="width:32px;height:32px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));flex-shrink:0;">
         <circle cx="32" cy="32" r="28" fill="${rCol}22" stroke="${rCol}" stroke-width="2.5"/>
         <path d="M32 16l5 10 11 1.6-8 7.8 1.9 11-9.9-5.2-9.9 5.2 1.9-11-8-7.8 11-1.6 5-10z" fill="currentColor"/>
       </svg>
-      <div style="font-size:8.5px;font-weight:900;margin-top:4px;color:#fef3c7;">${name}</div>
+      <div style="font-size:7.5px;font-weight:900;margin-top:3px;color:#fef3c7;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${name}</div>
     </div>`;
 }
 
@@ -2559,25 +2667,28 @@ function cardInnerHTML(card, stats, opts = {}) {
     ...(card.powers || []).map(p => `<div class="oc-pw-item">${svgIco(p.power_id, 'oc-pw-ico')}<span class="oc-pw-qty">${p.quantity}</span></div>`),
     ...(card.legend_ability_id ? [`<div class="oc-pw-item">${svgIco('star', 'oc-pw-ico')}<span class="oc-pw-qty" style="color:var(--gold-bright);">L</span></div>`] : [])
   ].join('');
-  const imgSrc = AssetEngine.resolve(card.framed_file);
-  const name = escapeHtml(cardDisplayName(card));
+  const rawName = cardDisplayName(card);
+  const name = escapeHtml(rawName);
+  const nameFs = fitCardNameSize(rawName);
+  const prio = opts.priority || (opts.uid ? 1 : 2);
+  const cached = AssetEngine.resolvedUrlCache?.get(card.framed_file)
+    || ((typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(card.framed_file)) ? EventSystem.globalAssetUrls.get(card.framed_file) : '');
   return `
-    <img class="card-img" src="${imgSrc}" alt="${name}" loading="${opts.uid ? 'eager' : 'lazy'}" decoding="async"
-      onload="handleCardImgLoad(this, '${escapeAttr(card.framed_file)}')" onerror="handleCardImgError(this, '${escapeAttr(card.framed_file)}')">
-    <div class="card-fallback" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #17100b 88%);">
-      <svg viewBox="0 0 64 64" style="width:36px;height:36px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));">
+    <img class="card-img ${cached ? 'loaded' : ''}" ${cached ? `src="${cached}"` : ''} data-framed-path="${escapeAttr(card.framed_file)}" data-priority="${prio}" alt="${name}" loading="eager" decoding="async">
+    <div class="card-fallback ${cached ? '' : 'shimmer'}" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #142236 88%);">
+      <svg viewBox="0 0 64 64" style="width:32px;height:32px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));flex-shrink:0;">
         <circle cx="32" cy="32" r="28" fill="${rCol}22" stroke="${rCol}" stroke-width="2.5"/>
         <path d="M32 16l5 10 11 1.6-8 7.8 1.9 11-9.9-5.2-9.9 5.2 1.9-11-8-7.8 11-1.6 5-10z" fill="currentColor"/>
       </svg>
-      <div style="font-size:8.5px;font-weight:900;margin-top:4px;color:#fef3c7;">${name}</div>
+      <div style="font-size:7.5px;font-weight:900;margin-top:3px;color:#fef3c7;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${name}</div>
     </div>
     ${opts.inDeck ? `<span class="oc-deck-tag">${tr.inDeck}</span>` : ''}
     ${opts.fuseReady ? `<button class="oc-fuse-ready" data-fuse-info="${escapeAttr(opts.instUid || '')}">FUSE!</button>` : ''}
     ${opts.showInfo ? `<button class="oc-info-btn" data-info="${escapeAttr(card.id)}" style="${opts.fuseReady ? 'top:38px;' : ''}">i</button>` : ''}
     ${opts.uid ? `<div class="status-strip" data-status="${opts.uid}" style="top:19px;"></div>` : ''}
-    <div class="tqfc-top-ribbon">
+    <div class="tqfc-top-ribbon" title="${name}">
       <span class="rarity-badge rarity-bg-${card.rarity}">${card.rarity[0].toUpperCase()}</span>
-      <span class="tqfc-name">${name}</span>
+      <span class="tqfc-name" style="font-size:${nameFs};">${name}</span>
       <span class="oc-lvl-inline">Lv.${stats.level}</span>
     </div>
     <div class="oc-bottom">
@@ -2708,6 +2819,23 @@ function renderHome() {
     div.onclick = () => switchView('deck');
     strip.appendChild(div);
   }
+  CardImgLoader.scan(strip);
+  ['deck', 'levels', 'friends', 'shop', 'arena', 'events'].forEach(k => {
+    const imgEl = document.getElementById(`menu-img-${k}`);
+    if (!imgEl) return;
+    let targetSrc = AssetEngine.resolve(`assets/manu/${k}.png`);
+    if (typeof EventSystem !== 'undefined' && EventSystem.events.length) {
+      for (const ev of EventSystem.events) {
+        if (ev.overrides?.menuImages?.[k]) {
+          targetSrc = EventSystem.resolveAsset(ev, ev.overrides.menuImages[k]);
+          break;
+        }
+      }
+    }
+    if (imgEl.getAttribute('src') !== targetSrc) {
+      imgEl.src = targetSrc;
+    }
+  });
 }
 
 function renderDeck() {
@@ -2729,13 +2857,14 @@ function renderDeck() {
     div.className = `deck-slot ${c ? 'filled' : ''}`;
     if (c) {
       const st = getCardStats(c, de.level || 1);
-      div.innerHTML = `<div class="skay-card" data-rarity="${c.rarity}">${cardInnerHTML(c, st)}</div>`;
+      div.innerHTML = `<div class="skay-card" data-rarity="${c.rarity}">${cardInnerHTML(c, st, { priority: 1 })}</div>`;
       div.onclick = () => { state.deck.splice(i, 1); saveState(); updateHUD(); renderDeck(); renderCollection(); renderHome(); };
     } else {
       div.innerHTML = `<span style="font-size:10px;color:var(--text-muted);">${tr.slot(i + 1)}</span>`;
     }
     slots.appendChild(div);
   }
+  CardImgLoader.scan(slots);
 }
 
 function renderCollection() {
@@ -2774,6 +2903,7 @@ function renderCollection() {
     };
     grid.appendChild(card);
   });
+  CardImgLoader.scan(grid);
 }
 
 function showCardInspector(c, own, onCloseCb) {
@@ -3446,6 +3576,7 @@ function openPackModal(kind, serverGranted = null) {
         };
         row.appendChild(w);
       });
+      CardImgLoader.scan(row);
       btnAll.onclick = () => { row.querySelectorAll('.flip-card-wrap').forEach(x => x.classList.add('flipped')); SFX.pack(); };
       btnDone.onclick = () => { modal.classList.remove('open'); updateHUD(); renderHome(); renderDeck(); renderCollection(); if (state.pendingPacks > 0 || state.pendingBossPacks > 0) openNextPendingPack(); };
     }, 380);
@@ -3470,6 +3601,7 @@ function showDialog(title, bodyHtml, actions) {
     act.appendChild(b);
   });
   modal.classList.add('open');
+  CardImgLoader.scan(modal);
 }
 
 function showAuthModal(initialMode = 'login') {
@@ -3877,6 +4009,7 @@ const Battle = {
       (u.side === 'player' ? pRow : eRow).appendChild(div);
       this.updateUnitUI(u);
     });
+    CardImgLoader.scan(document.getElementById('view-battle'));
   },
 
   updateUnitUI(u) {
@@ -5009,6 +5142,7 @@ function renderEvents() {
       };
       bGrid.appendChild(card);
     });
+    CardImgLoader.scan(document.getElementById(`ev-shop-${ev.id}`));
 
     const sGrid = document.getElementById(`ev-shop-${ev.id}`);
     (ev.shop || []).forEach(item => {
@@ -5120,7 +5254,6 @@ window.addEventListener('message', (e) => {
   if (!ev) return;
   const prog = (state.eventProgress[ev.id] ||= { currency: 0, cleared: [], claimedGifts: [] });
   if (d.action === 'claimGift' && d.gift) EventSystem.claimGift(ev.id, d.gift);
-  else if (d.action === 'openPack' && d.packId) EventSystem.openCustomEventPack(ev.id, d.packId);
   else if (d.action === 'startBattle' && typeof d.battleIndex === 'number') {
     const b = (ev.battles || [])[d.battleIndex];
     if (!b) return;
@@ -5157,6 +5290,7 @@ document.getElementById('btn-link-folder').addEventListener('click', () => docum
 document.getElementById('folder-picker-input').addEventListener('change', (e) => {
   const count = AssetEngine.indexFileList(e.target.files || []);
   if (count > 0) {
+    AssetEngine.resolvedUrlCache.clear();
     showToast(`נטענו ${count} קבצי תמונה/אנימציה בהצלחה!`);
     renderHome(); renderDeck(); renderCollection();
     if (Battle.running) Battle.renderArenaCards();
