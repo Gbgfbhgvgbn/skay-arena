@@ -2883,14 +2883,14 @@ function showDialog(title, bodyHtml, actions) {
   modal.classList.add('open');
 }
 
-function showAuthModal() {
+function showAuthModal(initialMode = 'login') {
   const modal = document.getElementById('dialog-modal');
-  let mode = 'login';
+  let mode = initialMode || 'login';
   let pendingAvatar = '';
   let otpUserId = null;
 
   function renderAuthForm() {
-    document.getElementById('dialog-title').textContent = mode === 'login' ? 'התחברות לענן' : 'הרשמה חדשה (אימות אימייל)';
+    document.getElementById('dialog-title').textContent = mode === 'login' ? 'התחברות לענן' : mode === 'admin' ? 'כניסת מנהל מיוחדת' : 'הרשמה חדשה (אימות אימייל)';
     document.getElementById('dialog-body').innerHTML = `
       <div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;flex-wrap:wrap;">
         <button type="button" class="btn ${mode==='login'?'active':''}" id="tab-auth-login">התחברות</button>
@@ -2906,6 +2906,7 @@ function showAuthModal() {
           </div>
           <div class="pass-wrap">
             <input type="password" class="text-input" id="auth-admin-secret" placeholder="סיסמת מנהל מיוחדת (מאומתת בשרת)">
+            <button type="button" class="pass-eye" id="auth-sec-eye">${svgIco('eye', 'ico-sm')}</button>
           </div>
         ` : `
           <input type="text" class="text-input" id="auth-user" placeholder="${mode==='login' ? 'אימייל (לחדשים) או שם משתמש' : 'בחר שם משתמש'}">
@@ -2932,6 +2933,11 @@ function showAuthModal() {
     document.getElementById('tab-auth-admin').onclick = () => { mode = 'admin'; otpUserId = null; renderAuthForm(); };
     document.getElementById('auth-eye').onclick = () => {
       const inp = document.getElementById('auth-pass');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    };
+    const secEye = document.getElementById('auth-sec-eye');
+    if (secEye) secEye.onclick = () => {
+      const inp = document.getElementById('auth-admin-secret');
       inp.type = inp.type === 'password' ? 'text' : 'password';
     };
     const pickAv = document.getElementById('auth-pick-avatar');
@@ -3084,6 +3090,7 @@ function openSettingsModal() {
     </div>`, [
     { text: tr.langBtn, onClick: () => { state.lang = state.lang === 'he' ? 'en' : 'he'; applyLanguageUI(); saveState(); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderLevels(); } },
     { text: 'בדוק שרת וטבלאות', keepOpen: true, onClick: async () => { const ok = await Cloud.pingServer(); const rep = await Cloud.diagnoseTables(); showToast((ok ? 'שרת פעיל | ' : 'שרת לא זמין | ') + rep.join(' , ')); } },
+    { text: 'כניסת מנהל', onClick: async () => { await Cloud.logout(); currentUser = null; try { localStorage.removeItem(SESSION_USER_KEY); } catch(e){} showAuthModal('admin'); } },
     { text: tr.logoutBtn, danger: true, onClick: async () => { await Cloud.logout(); currentUser = null; try { localStorage.removeItem(SESSION_USER_KEY); } catch(e){} showAuthModal(); } },
     { text: tr.closeBtn, primary: true }
   ]);
