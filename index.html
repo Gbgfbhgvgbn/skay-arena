@@ -642,7 +642,10 @@
     background: rgba(15, 10, 6, 0.85); border: 1px solid rgba(245, 158, 11, 0.55);
     border-radius: 9px; padding: 5px 8px;
   }
+  #home-event-bar { display: none; gap: 6px; flex-wrap: wrap; align-items: center; background: rgba(45, 22, 58, 0.85); border: 1.5px solid var(--border-gold); border-radius: 10px; padding: 5px 10px; flex-shrink: 0; }
+  #home-event-bar.show { display: flex; }
 </style>
+<style id="event-dynamic-style"></style>
 </head>
 <body>
 
@@ -726,6 +729,7 @@
       </div>
       <div class="home-team-strip" id="home-team-strip"></div>
     </div>
+    <div id="home-event-bar"></div>
 
     <div class="home-cards-grid">
       <div class="menu-tile" id="tile-deck">
@@ -1198,6 +1202,9 @@ const AssetEngine = {
 
   resolve(relPath) {
     if (!relPath) return '';
+    if (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(relPath)) {
+      return EventSystem.globalAssetUrls.get(relPath);
+    }
     const file = relPath.split('/').pop().toLowerCase();
     if (this.blobMap.has(relPath.toLowerCase())) return this.blobMap.get(relPath.toLowerCase());
     if (this.blobMap.has(file)) return this.blobMap.get(file);
@@ -1303,7 +1310,14 @@ const Cloud = (function() {
     );
     return { aesKey, hmacKey };
   }
-  const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const toB64 = (buf) => {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 8192) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    return btoa(bin);
+  };
   const fromB64 = (b64) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
 
   async function encryptSave(uid, obj, rev) {
@@ -1413,6 +1427,30 @@ const Cloud = (function() {
     return await withNetRetry(() => account.updatePassword({ password: newPassword, oldPassword }));
   }
 
+  async function adminLoginWithSecret(adminSecret) {
+    if (!client && !init()) throw new Error('ספריית הענן לא נטענה');
+    let res = await execAuthority('admin_auth', { adminSecret });
+    if (!res && /execute|unauthorized|401/i.test(lastAuthErr || '')) {
+      try {
+        await account.createAnonymousSession();
+        const anon = await account.get();
+        userId = anon.$id;
+        res = await execAuthority('admin_auth', { adminSecret });
+      } catch (e) {}
+    }
+    if (!res || !res.isAdmin) {
+      throw new Error(lastAuthErr || 'סיסמת מנהל שגויה או חסרה הרשאת Execute בפונקציה');
+    }
+    if (res.secret && res.userId) {
+      try { await account.deleteSession({ sessionId: 'current' }); } catch (e) {}
+      await account.createSession({ userId: res.userId, secret: res.secret });
+    }
+    const me = await account.get();
+    userId = me.$id;
+    setOnline(true);
+    return me;
+  }
+
   async function login(identifier, password) {
     if (!client && !init()) throw new Error('ספריית הענן לא נטענה, בדוק חיבור אינטרנט');
     const raw = (identifier || '').trim();
@@ -1440,6 +1478,7 @@ const Cloud = (function() {
   }
 
   function emergencyBackupKey(uid) { return `skay_cloud_pending_${uid}`; }
+  function lastGoodBackupKey(uid) { return `skay_last_good_${uid}`; }
 
   function shortHash(str) {
     let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
@@ -1526,13 +1565,24 @@ const Cloud = (function() {
     try {
       const raw = await readJsonRow(playerRowId(userId));
       const doc = await decryptSave(userId, raw);
-      try { localStorage.removeItem(emergencyBackupKey(userId)); } catch (e) {}
-      return doc ? { status: 'ok', doc } : { status: 'new_user', doc: null };
+      if (doc) {
+        try {
+          localStorage.removeItem(emergencyBackupKey(userId));
+          localStorage.setItem(lastGoodBackupKey(userId), JSON.stringify(doc));
+        } catch (e) {}
+        return { status: 'ok', doc };
+      }
+      return { status: 'error', doc: null };
     } catch (e) {
       let cached = null;
-      try { cached = JSON.parse(localStorage.getItem(emergencyBackupKey(userId)) || 'null'); } catch (ex) {}
+      try {
+        cached = JSON.parse(localStorage.getItem(emergencyBackupKey(userId)) || 'null')
+              || JSON.parse(localStorage.getItem(lastGoodBackupKey(userId)) || 'null');
+      } catch (ex) {}
       if (cached) return { status: 'recovered_cache', doc: cached };
-      if (e && e.code === 404 && String(e.type || '').includes('row')) return { status: 'new_user', doc: null };
+      if (e && e.code === 404 && (String(e.type || '').includes('row') || String(e.message || '').toLowerCase().includes('row'))) {
+        return { status: 'new_user', doc: null };
+      }
       if (e && e.code === 404) return { status: 'missing_table', doc: null };
       return { status: 'error', doc: null };
     }
@@ -1585,7 +1635,7 @@ const Cloud = (function() {
       ];
       if (st.friendCode) tasks.push(writeJsonRow(codeRowId(st.friendCode), profObj, publicReadOwnerWrite));
       await Promise.all(tasks);
-      try { localStorage.removeItem(emergencyBackupKey(userId)); } catch (e) {}
+      try { localStorage.removeItem(emergencyBackupKey(userId)); localStorage.setItem(lastGoodBackupKey(userId), JSON.stringify(playerObj)); } catch (e) {}
       return true;
     } catch (e) {
       try { localStorage.setItem(emergencyBackupKey(userId), JSON.stringify(st)); } catch (ex) {}
@@ -1737,7 +1787,7 @@ const Cloud = (function() {
 
   let lastAuthErr = '';
   async function execAuthority(action, payload = {}) {
-    if (!functions || !userId) { lastAuthErr = 'functions_not_init'; return null; }
+    if (!functions || (!userId && action !== 'admin_auth')) { lastAuthErr = 'functions_not_init'; return null; }
     try {
       const exec = await functions.createExecution({
         functionId: AUTHORITY_FN_ID,
@@ -1756,7 +1806,7 @@ const Cloud = (function() {
   }
 
   return {
-    init, pingServer, sendRegisterEmailCode, verifyRegisterEmailCode, changePassword, login, getActiveSessionUser, logout, execAuthority, getLastAuthErr: () => lastAuthErr, isAuthorityActive: () => authorityActive,
+    init, pingServer, sendRegisterEmailCode, verifyRegisterEmailCode, changePassword, login, adminLoginWithSecret, getActiveSessionUser, logout, execAuthority, getLastAuthErr: () => lastAuthErr, isAuthorityActive: () => authorityActive,
     loadPlayerDoc, savePlayerDoc, findProfileByCode, getProfileById,
     loadMessages, sendMessage, subscribeChat, subscribeGlobalChat, createBattleInvite, updateBattleStatus, subscribeBattles,
     diagnoseTables, fetchPendingBattleInvites, fetchArenaProfiles,
@@ -1773,7 +1823,10 @@ const RARITY_COLOR = { normal: '#64748b', rare: '#3b82f6', special: '#ec4899', m
 const I18N = {
   he: {
     dir: 'rtl', stage: (s) => `שלב ${s}`,
-    navHome: 'ראשי', navDeck: 'קלפים', navLevels: 'שלבים', navFriends: 'חברים FvF', navShop: 'חנות',
+    navHome: 'ראשי', navDeck: 'קלפים', navLevels: 'שלבים', navArena: 'ארנה', navEvents: 'איבנטים', navFriends: 'חברים FvF', navShop: 'חנות',
+    tileArenaT: 'ארנה תחרותית', tileArenaD: '10 רמות גביעים מול שחקנים, פרסים ודירוג אינסופי',
+    tileEvT: 'איבנטים', tileEvD: 'קרבות מיוחדים, חנות איבנט ופרסים זמניים',
+    arenaFightBtn: 'מצא יריב והילחם!', eventsHdrT: 'איבנטים מיוחדים', eventsRefresh: 'רענן', wheelOdds: 'סיכוי ללגנד היומי: 0.3%',
     homeSub: 'הרכב דק של 5 קלפים, כבוש שלבים עם גלי זירה כל 3 תורות, והתחרה מול חברים!',
     tileDeckT: 'קלפים והדק', tileDeckD: 'נהל את 5 הלוחמים שלך, מזג כפילויות ופתח חבילות',
     tileLvlT: 'שלבים רגילים', tileLvlD: 'קרבות AI מתקדמים, בוסים וגל זירה כל 3 תורות!',
@@ -1806,7 +1859,10 @@ const I18N = {
   },
   en: {
     dir: 'ltr', stage: (s) => `Stage ${s}`,
-    navHome: 'Home', navDeck: 'Cards', navLevels: 'Levels', navFriends: 'Friends FvF', navShop: 'Shop',
+    navHome: 'Home', navDeck: 'Cards', navLevels: 'Levels', navArena: 'Arena', navEvents: 'Events', navFriends: 'Friends FvF', navShop: 'Shop',
+    tileArenaT: 'Competitive Arena', tileArenaD: '10 trophy ranks vs players, milestone rewards & endless tiers',
+    tileEvT: 'Events', tileEvD: 'Special event battles, event shop & limited rewards',
+    arenaFightBtn: 'Find Opponent & Fight!', eventsHdrT: 'Special Events', eventsRefresh: 'Refresh', wheelOdds: 'Daily Legend odds: 0.3%',
     homeSub: 'Build a 5-card team, conquer stages with Arena Surges every 3 turns, and battle friends!',
     tileDeckT: 'Cards & Deck', tileDeckD: 'Manage your 5 fighters, merge duplicates, and open packs',
     tileLvlT: 'Campaign Levels', tileLvlD: 'Progressive AI battles, Boss stages, and Arena Surges!',
@@ -2153,6 +2209,16 @@ function applyLanguageUI() {
   document.getElementById('lbl-nav-levels').textContent = tr.navLevels;
   document.getElementById('lbl-nav-friends').textContent = tr.navFriends;
   document.getElementById('lbl-nav-shop').textContent = tr.navShop;
+  document.getElementById('lbl-nav-arena').textContent = tr.navArena;
+  document.getElementById('lbl-nav-events').textContent = tr.navEvents;
+  document.getElementById('tile-arena-title').textContent = tr.tileArenaT;
+  document.getElementById('tile-arena-desc').textContent = tr.tileArenaD;
+  document.getElementById('tile-events-title').textContent = tr.tileEvT;
+  document.getElementById('tile-events-desc').textContent = tr.tileEvD;
+  document.getElementById('btn-arena-fight').textContent = tr.arenaFightBtn;
+  document.getElementById('events-header-title').textContent = tr.eventsHdrT;
+  document.getElementById('btn-events-refresh').textContent = tr.eventsRefresh;
+  document.getElementById('wheel-odds-note').textContent = tr.wheelOdds;
   document.getElementById('home-sub').textContent = tr.homeSub;
   document.getElementById('tile-deck-title').textContent = tr.tileDeckT;
   document.getElementById('tile-deck-desc').textContent = tr.tileDeckD;
@@ -2545,7 +2611,7 @@ function renderShop() {
         <div class="odds-strip" style="margin-bottom:6px;">${p.pills.map(x => `<span class="odds-pill">${x}</span>`).join('')}</div>
       </div>
       <button class="btn ${canBuy ? 'btn-gold' : ''}" style="width:100%;justify-content:center;" ${canBuy ? '' : 'disabled'}>
-        ${svgIco('coin', 'ico-sm')} קנה ב-${p.price.toLocaleString()}
+        ${svgIco('coin', 'ico-sm')} ${state.lang === 'en' ? 'Buy' : 'קנה ב-'}${p.price.toLocaleString()}
       </button>`;
     div.querySelector('button').onclick = () => buyShopPack(p.id);
     grid.appendChild(div);
@@ -2628,12 +2694,12 @@ function renderLuckyWheel() {
   if (freeAvail) {
     btn.className = 'btn btn-play';
     btn.disabled = wheelSpinning;
-    btn.innerHTML = `${svgIco('gift', 'ico-sm')} סובב בחינם! (1/1 יומי)`;
+    btn.innerHTML = `${svgIco('gift', 'ico-sm')} ${state.lang === 'en' ? 'Free Spin! (1/1 Daily)' : 'סובב בחינם! (1/1 יומי)'}`;
   } else {
     const canAfford = (state.coins || 0) >= WHEEL_SPIN_COST;
     btn.className = `btn ${canAfford ? 'btn-gold' : ''}`;
     btn.disabled = wheelSpinning || !canAfford;
-    btn.innerHTML = `${svgIco('coin', 'ico-sm')} סובב ב-${WHEEL_SPIN_COST}`;
+    btn.innerHTML = `${svgIco('coin', 'ico-sm')} ${state.lang === 'en' ? 'Spin for' : 'סובב ב-'}${WHEEL_SPIN_COST}`;
   }
   btn.onclick = spinLuckyWheel;
 }
@@ -2899,13 +2965,9 @@ function showAuthModal(initialMode = 'login') {
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
         ${mode === 'admin' ? `
-          <input type="text" class="text-input" id="auth-user" value="ADMIN" placeholder="שם משתמש / אימייל של המנהל">
+          <div style="font-size:11px;color:var(--text-muted);">הזן את סיסמת המנהל בלבד (מאומתת ומוצפנת בשרת):</div>
           <div class="pass-wrap">
-            <input type="password" class="text-input" id="auth-pass" placeholder="סיסמת החשבון ב-Appwrite (8+ תווים)">
-            <button type="button" class="pass-eye" id="auth-eye">${svgIco('eye', 'ico-sm')}</button>
-          </div>
-          <div class="pass-wrap">
-            <input type="password" class="text-input" id="auth-admin-secret" placeholder="סיסמת מנהל מיוחדת (מאומתת בשרת)">
+            <input type="password" class="text-input" id="auth-admin-secret" placeholder="סיסמת מנהל">
             <button type="button" class="pass-eye" id="auth-sec-eye">${svgIco('eye', 'ico-sm')}</button>
           </div>
         ` : `
@@ -2931,9 +2993,10 @@ function showAuthModal(initialMode = 'login') {
     document.getElementById('tab-auth-login').onclick = () => { mode = 'login'; otpUserId = null; renderAuthForm(); };
     document.getElementById('tab-auth-reg').onclick = () => { mode = 'register'; otpUserId = null; renderAuthForm(); };
     document.getElementById('tab-auth-admin').onclick = () => { mode = 'admin'; otpUserId = null; renderAuthForm(); };
-    document.getElementById('auth-eye').onclick = () => {
+    const authEye = document.getElementById('auth-eye');
+    if (authEye) authEye.onclick = () => {
       const inp = document.getElementById('auth-pass');
-      inp.type = inp.type === 'password' ? 'text' : 'password';
+      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
     };
     const secEye = document.getElementById('auth-sec-eye');
     if (secEye) secEye.onclick = () => {
@@ -2980,10 +3043,13 @@ function showAuthModal(initialMode = 'login') {
           }
           const res = await Cloud.loadPlayerDoc();
           if (res.doc) applyDocToState(res.doc);
-          else {
+          else if (res.status === 'new_user') {
             const leg = loadLocalLegacyState(currentUser);
             if (leg) applyDocToState(leg); else state = createDefaultState();
             await Cloud.savePlayerDoc(state, currentUser);
+          } else {
+            state = createDefaultState();
+            showToast('שגיאה זמנית בטעינת השמירה מהענן — הנתונים בענן נשמרו');
           }
           modal.classList.remove('open');
           onLoggedInReady();
@@ -2994,21 +3060,13 @@ function showAuthModal(initialMode = 'login') {
       const btnAdminLogin = document.createElement('button');
       btnAdminLogin.className = 'btn btn-gold'; btnAdminLogin.textContent = 'היכנס כמנהל';
       btnAdminLogin.onclick = async () => {
-        const u = document.getElementById('auth-user').value.trim();
-        const p = document.getElementById('auth-pass').value;
-        const sec = document.getElementById('auth-admin-secret').value;
+        const sec = document.getElementById('auth-admin-secret').value.trim();
         const err = document.getElementById('auth-err');
-        if (!u || p.length < 8 || !sec) { err.textContent = 'הזן משתמש, סיסמת חשבון וסיסמת מנהל מיוחדת'; return; }
-        err.textContent = 'מאמת מול השרת...';
+        if (!sec) { err.textContent = 'הזן סיסמת מנהל'; return; }
+        err.textContent = 'מאמת סיסמת מנהל מול השרת...';
         try {
-          const me = await Cloud.login(u, p);
-          const srv = await Cloud.execAuthority('admin_auth', { adminSecret: sec });
-          if (!srv || !srv.isAdmin) {
-            await Cloud.logout();
-            err.textContent = Cloud.getLastAuthErr() || 'אימות מנהל נכשל בשרת';
-            return;
-          }
-          currentUser = me.name || u;
+          const me = await Cloud.adminLoginWithSecret(sec);
+          currentUser = me.name || 'ADMIN';
           modal.classList.remove('open');
           enterAdminMode(me);
         } catch (e) { err.textContent = e?.message || 'שגיאה בהתחברות מנהל'; }
@@ -3088,7 +3146,7 @@ function openSettingsModal() {
       <button class="btn btn-gold" id="set-change-pass-btn">עדכן סיסמה</button>
       <div id="set-pass-msg" style="font-size:11px;min-height:14px;"></div>
     </div>`, [
-    { text: tr.langBtn, onClick: () => { state.lang = state.lang === 'he' ? 'en' : 'he'; applyLanguageUI(); saveState(); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderLevels(); } },
+    { text: tr.langBtn, onClick: () => { state.lang = state.lang === 'he' ? 'en' : 'he'; applyLanguageUI(); saveState(); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderLevels(); renderArena(); renderEvents(); renderShop(); } },
     { text: 'בדוק שרת וטבלאות', keepOpen: true, onClick: async () => { const ok = await Cloud.pingServer(); const rep = await Cloud.diagnoseTables(); showToast((ok ? 'שרת פעיל | ' : 'שרת לא זמין | ') + rep.join(' , ')); } },
     { text: 'כניסת מנהל', onClick: async () => { await Cloud.logout(); currentUser = null; try { localStorage.removeItem(SESSION_USER_KEY); } catch(e){} showAuthModal('admin'); } },
     { text: tr.logoutBtn, danger: true, onClick: async () => { await Cloud.logout(); currentUser = null; try { localStorage.removeItem(SESSION_USER_KEY); } catch(e){} showAuthModal(); } },
@@ -3484,7 +3542,7 @@ const Battle = {
     // Arena Surge every 3 turns (no healing after turn 25 so battles never stall)
     if (this.turn % 3 === 0) {
       const wave = isSudden ? 0 : (this.turn / 3) % 4;
-      const msg = wave === 1 ? 'גל זירה: ריפוי +12% לכולם!' : wave === 2 ? 'גל זירה: מגן +15% לכולם!' : wave === 3 ? 'גל זירה: האצת תקיפה!' : 'גל זירה: זעם התקפה +18%!';
+      const msg = state.lang === 'en' ? (wave === 1 ? 'Arena Surge: +12% Heal All!' : wave === 2 ? 'Arena Surge: +15% Shield All!' : wave === 3 ? 'Arena Surge: Speed Boost!' : 'Arena Surge: +18% Attack Fury!') : (wave === 1 ? 'גל זירה: ריפוי +12% לכולם!' : wave === 2 ? 'גל זירה: מגן +15% לכולם!' : wave === 3 ? 'גל זירה: האצת תקיפה!' : 'גל זירה: זעם התקפה +18%!');
       document.getElementById('battle-ticker').textContent = msg;
       SFX.aura();
       this.units.filter(u => u.alive).forEach(u => {
@@ -3705,17 +3763,17 @@ function getArenaRankInfo(trophies) {
   const tr = Math.max(0, trophies || 0);
   if (tr >= 10000) {
     const endlessTier = Math.floor((tr - 10000) / 1000) + 1;
-    return { rank: 10, endlessTier, label: `דירוג אינסופי #${endlessTier}`, progressPct: ((tr % 1000) / 1000) * 100, nextAt: 10000 + endlessTier * 1000 };
+    return { rank: 10, endlessTier, label: state.lang === 'en' ? `Endless #${endlessTier}` : `דירוג אינסופי #${endlessTier}`, progressPct: ((tr % 1000) / 1000) * 100, nextAt: 10000 + endlessTier * 1000 };
   }
   const rank = Math.min(10, Math.floor(tr / 1000) + 1);
-  return { rank, endlessTier: 0, label: `רמה ${rank}`, progressPct: rank >= 10 ? ((tr - 9000) / 1000) * 100 : ((tr % 1000) / 1000) * 100, nextAt: rank * 1000 };
+  return { rank, endlessTier: 0, label: state.lang === 'en' ? `Rank ${rank}` : `רמה ${rank}`, progressPct: rank >= 10 ? ((tr - 9000) / 1000) * 100 : ((tr % 1000) / 1000) * 100, nextAt: rank * 1000 };
 }
 
 function renderArena() {
   const tr = state.arenaTrophies || 0;
   const info = getArenaRankInfo(tr);
-  document.getElementById('arena-rank-title').textContent = `ארנה תחרותית — ${info.label}`;
-  document.getElementById('arena-stats-line').textContent = `גביעים: ${tr.toLocaleString()} / ${info.nextAt.toLocaleString()} | ניצחונות: ${state.arenaWins || 0} | הפסדים: ${state.arenaLosses || 0}`;
+  document.getElementById('arena-rank-title').textContent = `${state.lang === 'en' ? 'Competitive Arena' : 'ארנה תחרותית'} — ${info.label}`;
+  document.getElementById('arena-stats-line').textContent = state.lang === 'en' ? `Trophies: ${tr.toLocaleString()} / ${info.nextAt.toLocaleString()} | Wins: ${state.arenaWins || 0} | Losses: ${state.arenaLosses || 0}` : `גביעים: ${tr.toLocaleString()} / ${info.nextAt.toLocaleString()} | ניצחונות: ${state.arenaWins || 0} | הפסדים: ${state.arenaLosses || 0}`;
   document.getElementById('arena-progress-fill').style.width = `${Math.min(100, Math.max(0, info.progressPct))}%`;
 
   const grid = document.getElementById('arena-ranks-grid');
@@ -3858,13 +3916,22 @@ function handleArenaBattleEnd(won, turns, units, meta) {
   }]);
 }
 
-// ==================== AUTOMATIC .event (ZIP) EVENTS SYSTEM ON GITHUB PAGES ====================
+// ==================== FULL MODULAR .event (ZIP) ENGINE ====================
 const EVENTS_INDEX_URL = './events/index.json';
+const BASE_CARD_IDS = new Set(GAME_DATA.cards.map(c => c.id));
+const BASE_RARITY_ORDER = { ...RARITY_ORDER };
+const BASE_RARITY_COLOR = { ...RARITY_COLOR };
+const BASE_SVG_ICONS = { ...SVG_ICONS };
+
 const EventSystem = {
   events: [],
   loadedScripts: new Set(),
   customHooks: {},
   zipAssetUrls: new Map(),
+  globalAssetUrls: new Map(),
+  cleanupFns: [],
+  tempCardIds: new Set(),
+  eventPacks: {},
 
   isEventActiveNow(ev) {
     if (!ev || ev.enabled === false) return false;
@@ -3903,13 +3970,97 @@ const EventSystem = {
 
   resolveAsset(ev, rel) {
     if (!rel) return '';
-    const k = `${ev?.id}:${rel.replace(/^\.\//, '')}`;
-    if (this.zipAssetUrls.has(k)) return this.zipAssetUrls.get(k);
+    if (/^(https?:|blob:|data:)/i.test(rel)) return rel;
+    const clean = rel.replace(/^\.\//, '');
+    if (ev && this.zipAssetUrls.has(`${ev.id}:${clean}`)) return this.zipAssetUrls.get(`${ev.id}:${clean}`);
+    if (this.globalAssetUrls.has(clean)) return this.globalAssetUrls.get(clean);
     return AssetEngine.resolve(rel);
+  },
+
+  resetAllOverrides() {
+    while (this.cleanupFns.length) {
+      try { this.cleanupFns.pop()(); } catch (e) {}
+    }
+    // Restore base cards (keep permanent event cards only if owned, or keep permanent registered)
+    for (const tid of this.tempCardIds) {
+      delete CARDS_BY_ID[tid];
+    }
+    this.tempCardIds.clear();
+    GAME_DATA.cards = GAME_DATA.cards.filter(c => BASE_CARD_IDS.has(c.id) || c._permanentEventCard);
+    for (const k of Object.keys(RARITY_ORDER)) { if (!(k in BASE_RARITY_ORDER)) delete RARITY_ORDER[k]; }
+    for (const k of Object.keys(RARITY_COLOR)) { if (!(k in BASE_RARITY_COLOR)) delete RARITY_COLOR[k]; }
+    for (const k of Object.keys(SVG_ICONS)) delete SVG_ICONS[k];
+    Object.assign(SVG_ICONS, BASE_SVG_ICONS);
+    const dynStyle = document.getElementById('event-dynamic-style');
+    if (dynStyle) dynStyle.textContent = '';
+    this.eventPacks = {};
+  },
+
+  applyEventOverrides(ev) {
+    let cssText = '';
+    // 1. Custom Rarities (דרגות חדשות!)
+    if (ev.rarities && typeof ev.rarities === 'object') {
+      for (const [key, r] of Object.entries(ev.rarities)) {
+        RARITY_ORDER[key] = Number(r.order || 6);
+        RARITY_COLOR[key] = r.color || '#06b6d4';
+        cssText += `.rarity-bg-${key}{background:${r.color || '#06b6d4'};border:1px solid #fff;}\n`;
+      }
+    }
+    // 2. Custom Cards (זמניות או קבועות)
+    if (Array.isArray(ev.cards)) {
+      for (const c of ev.cards) {
+        if (!c || !c.id) continue;
+        const cloned = { ...c, _eventId: ev.id, _permanentEventCard: !!c.permanent };
+        if (cloned.framed_file) {
+          const resolved = this.resolveAsset(ev, cloned.framed_file);
+          this.globalAssetUrls.set(cloned.framed_file, resolved);
+        }
+        if (!CARDS_BY_ID[cloned.id]) {
+          GAME_DATA.cards.push(cloned);
+          CARDS_BY_ID[cloned.id] = cloned;
+          if (!c.permanent) this.tempCardIds.add(cloned.id);
+        }
+      }
+    }
+    // 3. Visual Overrides: Home BG, Battle BG, App BG, CSS Vars, Icons
+    const ov = ev.overrides || {};
+    if (ov.homeBg) {
+      const bg = ov.homeBg.includes('(') || ov.homeBg.startsWith('#') ? ov.homeBg : `url('${this.resolveAsset(ev, ov.homeBg)}') center/cover no-repeat`;
+      cssText += `#view-home{background:${bg} !important;}\n`;
+    }
+    if (ov.battleBg) {
+      const bg = ov.battleBg.includes('(') || ov.battleBg.startsWith('#') ? ov.battleBg : `url('${this.resolveAsset(ev, ov.battleBg)}') center/cover no-repeat`;
+      cssText += `#view-battle{background:${bg} !important;}\n`;
+    }
+    if (ov.appBg) {
+      const bg = ov.appBg.includes('(') || ov.appBg.startsWith('#') ? ov.appBg : `url('${this.resolveAsset(ev, ov.appBg)}') center/cover no-repeat`;
+      cssText += `#app-shell{background:${bg} !important;}\n`;
+    }
+    if (ov.cssVars && typeof ov.cssVars === 'object') {
+      const vars = Object.entries(ov.cssVars).map(([k, v]) => `${k}:${v};`).join('');
+      cssText += `:root{${vars}}\n`;
+    }
+    if (ov.customCss) cssText += ov.customCss + '\n';
+    if (ov.icons && typeof ov.icons === 'object') {
+      for (const [k, v] of Object.entries(ov.icons)) {
+        SVG_ICONS[k] = String(v);
+      }
+    }
+    // 4. Custom Event Packs
+    if (Array.isArray(ev.packs)) {
+      for (const p of ev.packs) {
+        if (p && p.id) this.eventPacks[`${ev.id}:${p.id}`] = { ...p, _ev: ev };
+      }
+    }
+    if (cssText) {
+      const dynStyle = document.getElementById('event-dynamic-style');
+      if (dynStyle) dynStyle.textContent += cssText;
+    }
   },
 
   async load(silent = true) {
     const subEl = document.getElementById('events-header-sub');
+    this.resetAllOverrides();
     try {
       const res = await fetch(EVENTS_INDEX_URL, { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -3934,8 +4085,12 @@ const EventSystem = {
           for (const [entryName, entry] of Object.entries(zip.files)) {
             if (entry.dir || /event\.json$/i.test(entryName)) continue;
             const blob = await entry.async('blob');
-            this.zipAssetUrls.set(`${ev.id}:${entryName.replace(/^\.\//, '')}`, URL.createObjectURL(blob));
+            const bUrl = URL.createObjectURL(blob);
+            const cleanName = entryName.replace(/^\.\//, '');
+            this.zipAssetUrls.set(`${ev.id}:${cleanName}`, bUrl);
+            this.globalAssetUrls.set(cleanName, bUrl);
           }
+          this.applyEventOverrides(ev);
           if (ev.script && !this.loadedScripts.has(ev.id)) {
             const sUrl = this.zipAssetUrls.get(`${ev.id}:${ev.script.replace(/^\.\//, '')}`);
             if (sUrl) { this.loadedScripts.add(ev.id); this.injectScript(sUrl, ev); }
@@ -3944,27 +4099,114 @@ const EventSystem = {
         } catch (err) {}
       }
       this.events = loaded;
-      if (subEl) subEl.textContent = this.events.length ? `פעילים כרגע: ${this.events.length} איבנטים` : 'אין איבנטים פעילים כרגע';
+      if (subEl) subEl.textContent = this.events.length ? (state.lang === 'en' ? `Active now: ${this.events.length}` : `פעילים כרגע: ${this.events.length} איבנטים`) : (state.lang === 'en' ? 'No active events right now' : 'אין איבנטים פעילים כרגע');
     } catch (e) {
       this.events = [];
-      if (subEl) subEl.textContent = 'אין איבנטים פעילים כרגע';
+      if (subEl) subEl.textContent = state.lang === 'en' ? 'No active events right now' : 'אין איבנטים פעילים כרגע';
       if (!silent) showToast('לא נמצאו קבצי .event פעילים בתיקיית events');
     }
+    // Remove temporary event cards from deck if their event ended
+    state.deck = (state.deck || []).filter(id => !!CARDS_BY_ID[id]);
     renderEvents();
     renderHome();
+    renderDeck();
+    renderCollection();
+  },
+
+  openCustomEventPack(evId, packId) {
+    const pk = this.eventPacks[`${evId}:${packId}`];
+    if (!pk) return;
+    const count = Number(pk.count || 3);
+    const weights = pk.weights || { normal: 40, rare: 40, special: 15, mythical: 4, legend: 1 };
+    const grants = [];
+    for (let i = 0; i < count; i++) {
+      let card = null;
+      if (Array.isArray(pk.cardPool) && pk.cardPool.length) {
+        const cid = pk.cardPool[Math.floor(Math.random() * pk.cardPool.length)];
+        card = CARDS_BY_ID[cid];
+      }
+      if (!card) card = rollCardByPool(weights);
+      const isNew = !state.owned[card.id];
+      if (isNew) state.owned[card.id] = { level: 1, copies: 0 };
+      else state.owned[card.id].copies += 1;
+      grants.push({ cardId: card.id, bonus: false, isNew });
+    }
+    saveState(true); updateHUD(); renderCollection(); renderHome();
+    openPackModal('regular', grants);
+  },
+
+  claimGift(evId, gift) {
+    const prog = (state.eventProgress[evId] ||= { currency: 0, cleared: [], claimedGifts: [] });
+    prog.claimedGifts = prog.claimedGifts || [];
+    const key = gift.daily ? `${gift.id}_${todayKey()}` : gift.id;
+    if (prog.claimedGifts.includes(key)) { showToast('מתנה זו כבר נאספה!'); return; }
+    prog.claimedGifts.push(key);
+    if (gift.coins) state.coins = (state.coins || 0) + Number(gift.coins);
+    if (gift.energy) state.energy = (state.energy ?? 30) + Number(gift.energy);
+    if (gift.currency) prog.currency = (prog.currency || 0) + Number(gift.currency);
+    if (gift.packs) state.pendingPacks = (state.pendingPacks || 0) + Number(gift.packs);
+    if (gift.bossPacks) state.pendingBossPacks = (state.pendingBossPacks || 0) + Number(gift.bossPacks);
+    if (gift.cardId && CARDS_BY_ID[gift.cardId]) {
+      if (!state.owned[gift.cardId]) state.owned[gift.cardId] = { level: 1, copies: 0 };
+      else state.owned[gift.cardId].copies += 1;
+    }
+    saveState(true); updateHUD(); renderHome(); renderEvents(); renderCollection();
+    if (gift.eventPackId) this.openCustomEventPack(evId, gift.eventPackId);
+    else showToast(gift.claimMsg || 'מתנת האיבנט נאספה בהצלחה!');
+  },
+
+  renderHomeBar() {
+    const bar = document.getElementById('home-event-bar');
+    if (!bar) return;
+    bar.innerHTML = '';
+    let hasItems = false;
+    this.events.forEach(ev => {
+      const prog = (state.eventProgress[ev.id] ||= { currency: 0, cleared: [], claimedGifts: [] });
+      (ev.homeGifts || []).forEach(g => {
+        const key = g.daily ? `${g.id}_${todayKey()}` : g.id;
+        const claimed = (prog.claimedGifts || []).includes(key);
+        if (claimed && g.hideAfterClaim) return;
+        hasItems = true;
+        const btn = document.createElement('button');
+        btn.className = `btn ${claimed ? '' : 'btn-gold'}`;
+        btn.disabled = claimed;
+        btn.innerHTML = `${svgIco(g.icon || 'gift', 'ico-sm')} ${escapeHtml(g.label_he || g.label || 'מתנת איבנט')}${claimed ? ' (נאסף)' : ''}`;
+        btn.onclick = () => this.claimGift(ev.id, g);
+        bar.appendChild(btn);
+      });
+      (ev.homeButtons || []).forEach(hb => {
+        hasItems = true;
+        const btn = document.createElement('button');
+        btn.className = `btn ${hb.style === 'play' ? 'btn-play' : hb.style === 'purple' ? 'btn-purple' : 'btn-gold'}`;
+        btn.innerHTML = `${svgIco(hb.icon || 'star', 'ico-sm')} ${escapeHtml(hb.label_he || hb.label || 'איבנט')}`;
+        btn.onclick = () => {
+          if (hb.action === 'openEvents') { renderEvents(); switchView('events'); }
+          else if (hb.action === 'openPack' && hb.packId) this.openCustomEventPack(ev.id, hb.packId);
+          else if (hb.action === 'custom' && typeof this.customHooks[`btn:${ev.id}:${hb.id}`] === 'function') {
+            this.customHooks[`btn:${ev.id}:${hb.id}`](ev, prog);
+          }
+        };
+        bar.appendChild(btn);
+      });
+    });
+    bar.classList.toggle('show', hasItems);
   },
 
   injectScript(src, ev) {
     window.SkayEventAPI = {
+      GAME_DATA, CARDS_BY_ID, SVG_ICONS, RARITY_ORDER, RARITY_COLOR, Battle,
       getState: () => state,
-      getEventProgress: (id) => (state.eventProgress[id] ||= { currency: 0, cleared: [] }),
+      getEventProgress: (id) => (state.eventProgress[id] ||= { currency: 0, cleared: [], claimedGifts: [] }),
       grantEventCurrency: (id, amt) => {
-        const p = (state.eventProgress[id] ||= { currency: 0, cleared: [] });
+        const p = (state.eventProgress[id] ||= { currency: 0, cleared: [], claimedGifts: [] });
         p.currency += Number(amt || 0);
         saveState(true); renderEvents();
       },
       registerCustomUI: (id, fn) => { this.customHooks[id] = fn; renderEvents(); },
-      showToast
+      registerButtonHandler: (evId, btnId, fn) => { this.customHooks[`btn:${evId}:${btnId}`] = fn; },
+      onCleanup: (fn) => { if (typeof fn === 'function') this.cleanupFns.push(fn); },
+      openCustomEventPack: (evId, packId) => this.openCustomEventPack(evId, packId),
+      renderHome, renderDeck, renderCollection, updateHUD, saveState, showDialog, showToast
     };
     const s = document.createElement('script');
     s.src = src; s.async = true;
@@ -3973,8 +4215,9 @@ const EventSystem = {
 };
 
 function renderEvents() {
+  EventSystem.renderHomeBar();
   const badge = document.getElementById('tile-events-badge');
-  if (badge) badge.textContent = EventSystem.events.length ? `פעיל (${EventSystem.events.length})` : 'אין איבנט פעיל';
+  if (badge) badge.textContent = EventSystem.events.length ? (state.lang === 'en' ? `Active (${EventSystem.events.length})` : `פעיל (${EventSystem.events.length})`) : (state.lang === 'en' ? 'No active event' : 'אין איבנט פעיל');
   const container = document.getElementById('events-content');
   if (!container) return;
   container.innerHTML = '';
@@ -3984,13 +4227,13 @@ function renderEvents() {
       <div class="arena-rank-card" style="margin:auto;max-width:420px;padding:20px;">
         <div style="margin-bottom:6px;">${svgIco('star', 'ico-lg')}</div>
         <div style="font-size:15px;font-weight:900;color:var(--gold-bright);">אין איבנט פעיל כרגע</div>
-        <div style="font-size:11.5px;color:var(--text-muted);">כאשר יעלה איבנט חדש לענן / GitHub Pages הוא יופיע כאן אוטומטית עם קרבות, חנות ופרסים מיוחדים.</div>
+        <div style="font-size:11.5px;color:var(--text-muted);">כאשר יעלה קובץ .event לתיקיית events ב-GitHub Pages הוא יופיע כאן אוטומטית.</div>
       </div>`;
     return;
   }
 
   EventSystem.events.forEach(ev => {
-    const prog = (state.eventProgress[ev.id] ||= { currency: 0, cleared: [] });
+    const prog = (state.eventProgress[ev.id] ||= { currency: 0, cleared: [], claimedGifts: [] });
     const wrap = document.createElement('div');
     wrap.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
     const bannerStyle = ev.theme?.bannerBg ? `background:${ev.theme.bannerBg};` : '';
@@ -4007,7 +4250,7 @@ function renderEvents() {
       <div id="ev-custom-${ev.id}"></div>
       <div style="font-size:12.5px;font-weight:900;color:var(--gold-bright);">קרבות האיבנט</div>
       <div class="event-section-grid" id="ev-battles-${ev.id}"></div>
-      <div style="font-size:12.5px;font-weight:900;color:var(--gold-bright);">חנות האיבנט</div>
+      <div style="font-size:12.5px;font-weight:900;color:var(--gold-bright);">חנות ומתנות האיבנט</div>
       <div class="event-section-grid" id="ev-shop-${ev.id}"></div>`;
     container.appendChild(wrap);
 
@@ -4048,13 +4291,18 @@ function renderEvents() {
           <div style="font-size:13px;font-weight:900;color:var(--gold-bright);">${escapeHtml(item.title_he || item.title || item.id)}</div>
           <div style="font-size:10.5px;color:var(--text-muted);margin:4px 0;">${escapeHtml(item.desc_he || item.desc || '')}</div>
         </div>
-        <button class="btn ${canBuy ? 'btn-gold' : ''}" style="width:100%;" ${canBuy ? '' : 'disabled'}>קנה ב-${cost}</button>`;
+        <button class="btn ${canBuy ? 'btn-gold' : ''}" style="width:100%;" ${canBuy ? '' : 'disabled'}>${cost === 0 ? 'קח מתנה!' : `קנה ב-${cost}`}</button>`;
       card.querySelector('button').onclick = () => {
         if ((prog.currency || 0) < cost) return;
         prog.currency -= cost;
         if (item.rewardType === 'coins') state.coins += Number(item.amount || 0);
         else if (item.rewardType === 'pack') state.pendingPacks += Number(item.amount || 1);
         else if (item.rewardType === 'boss_pack') state.pendingBossPacks += Number(item.amount || 1);
+        else if (item.rewardType === 'event_pack' && item.packId) {
+          saveState(true); updateHUD(); renderEvents();
+          EventSystem.openCustomEventPack(ev.id, item.packId);
+          return;
+        }
         else if (item.rewardType === 'card' && CARDS_BY_ID[item.cardId]) {
           if (!state.owned[item.cardId]) state.owned[item.cardId] = { level: 1, copies: 0 };
           else state.owned[item.cardId].copies += 1;
@@ -4070,7 +4318,7 @@ function renderEvents() {
 function handleEventBattleEnd(won, turns, meta) {
   if (won && meta?.ev && meta?.battle) {
     SFX.win();
-    const prog = (state.eventProgress[meta.ev.id] ||= { currency: 0, cleared: [] });
+    const prog = (state.eventProgress[meta.ev.id] ||= { currency: 0, cleared: [], claimedGifts: [] });
     prog.currency = (prog.currency || 0) + Number(meta.battle.rewardCurrency || 0);
     state.coins = (state.coins || 0) + Number(meta.battle.rewardCoins || 0);
     if (meta.battle.rewardPack) state.pendingPacks = (state.pendingPacks || 0) + Number(meta.battle.rewardPack);
@@ -4470,7 +4718,8 @@ document.getElementById('admin-refresh-logs').addEventListener('click', async ()
     }
     const res = await Cloud.loadPlayerDoc();
     if (res.doc) applyDocToState(res.doc);
-    else { state = createDefaultState(); await Cloud.savePlayerDoc(state, currentUser); }
+    else if (res.status === 'new_user') { state = createDefaultState(); await Cloud.savePlayerDoc(state, currentUser); }
+    else { state = createDefaultState(); showToast('שגיאה בטעינת השמירה מהענן — לא אופס בענן'); }
     onLoggedInReady();
   } else {
     showAuthModal();
