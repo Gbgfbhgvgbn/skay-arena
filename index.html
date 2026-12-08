@@ -1429,6 +1429,7 @@ const Cloud = (function() {
 
   async function adminLoginWithSecret(adminSecret) {
     if (!client && !init()) throw new Error('ספריית הענן לא נטענה');
+    try { await account.deleteSession({ sessionId: 'current' }); userId = null; } catch (e) {}
     let res = await execAuthority('admin_auth', { adminSecret });
     if (!res && /execute|unauthorized|401/i.test(lastAuthErr || '')) {
       try {
@@ -3148,8 +3149,8 @@ function openSettingsModal() {
     </div>`, [
     { text: tr.langBtn, onClick: () => { state.lang = state.lang === 'he' ? 'en' : 'he'; applyLanguageUI(); saveState(); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderLevels(); renderArena(); renderEvents(); renderShop(); } },
     { text: 'בדוק שרת וטבלאות', keepOpen: true, onClick: async () => { const ok = await Cloud.pingServer(); const rep = await Cloud.diagnoseTables(); showToast((ok ? 'שרת פעיל | ' : 'שרת לא זמין | ') + rep.join(' , ')); } },
-    { text: 'כניסת מנהל', onClick: async () => { await Cloud.logout(); currentUser = null; try { localStorage.removeItem(SESSION_USER_KEY); } catch(e){} showAuthModal('admin'); } },
-    { text: tr.logoutBtn, danger: true, onClick: async () => { await Cloud.logout(); currentUser = null; try { localStorage.removeItem(SESSION_USER_KEY); } catch(e){} showAuthModal(); } },
+    { text: 'כניסת מנהל', onClick: async () => { document.body.classList.remove('is-admin'); await Cloud.logout(); currentUser = null; try { localStorage.removeItem(SESSION_USER_KEY); } catch(e){} showAuthModal('admin'); } },
+    { text: tr.logoutBtn, danger: true, onClick: async () => { document.body.classList.remove('is-admin'); await Cloud.logout(); currentUser = null; try { localStorage.removeItem(SESSION_USER_KEY); } catch(e){} showAuthModal(); } },
     { text: tr.closeBtn, primary: true }
   ]);
   const chgBtn = document.getElementById('set-change-pass-btn');
@@ -4470,6 +4471,8 @@ document.querySelectorAll('.filter-bar .chip').forEach(ch => {
 document.getElementById('search-cards').addEventListener('input', (e) => { searchQuery = e.target.value || ''; renderCollection(); });
 
 function onLoggedInReady() {
+  document.body.classList.remove('is-admin');
+  switchView('home');
   applyLanguageUI();
   ensureDailyEnergy(); ensureDailyCoins(true); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderLevels(); renderFriends(); renderShop();
   Cloud.execAuthority('syncDaily').then(srv => {
