@@ -110,7 +110,7 @@
   #view-admin { flex-direction: column; padding: 10px 14px; gap: 10px; overflow-y: auto; }
   .admin-grid { display: grid; grid-template-columns: 320px 1fr; gap: 10px; flex: 1; min-height: 0; }
   @media (max-width: 760px) { .admin-grid { grid-template-columns: 1fr; } }
-  .admin-panel { background: var(--bg-panel); border: 1.5px solid var(--border-gold); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
+  .admin-panel { background: var(--bg-panel); border: 1.5px solid var(--border-gold); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 220px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .admin-user-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border-warm); background: rgba(20,13,8,0.85); cursor: pointer; }
   .admin-user-row.selected { border-color: var(--gold-bright); background: rgba(180,83,9,0.25); }
   .admin-log-box { background: #0c0805; border: 1px solid var(--border-warm); border-radius: 8px; padding: 8px; font-family: monospace; font-size: 11px; color: #cbd5e1; max-height: 340px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; direction: ltr; text-align: left; }
@@ -426,14 +426,14 @@
   .stat-atk { background: linear-gradient(180deg, #d97706, #78350f); color: #fef3c7; }
   .stat-hp .ico-sm, .stat-atk .ico-sm { width: 8px; height: 8px; }
 
-  /* Clean proportional Deck-Slots view */
+  /* Clean proportional Deck-Slots view: hide power row so character photo shines */
   .deck-slot { max-width: 104px; }
-  .deck-slot .card-img { top: 15px; height: calc(100% - 33px); }
-  .deck-slot .tqfc-top-ribbon { min-height: 14px; padding: 1px 2px; }
-  .deck-slot .tqfc-name { font-size: 6.6px; }
-  .deck-slot .oc-pw-ico { width: 7.5px; height: 7.5px; }
-  .deck-slot .oc-pw-qty { font-size: 5.8px; }
-  .deck-slot .stat-hp, .deck-slot .stat-atk { height: 12px; font-size: 6.4px; padding: 0 3px; }
+  .deck-slot .card-img { top: 14px; height: calc(100% - 30px); }
+  .deck-slot .oc-meta-row { display: none; }
+  .deck-slot .oc-bottom { padding: 1.5px 2px; background: rgba(20,11,6,0.85); }
+  .deck-slot .tqfc-top-ribbon { min-height: 13px; padding: 0.5px 2px; }
+  .deck-slot .tqfc-name { font-size: 6.3px; }
+  .deck-slot .stat-hp, .deck-slot .stat-atk { height: 11px; font-size: 6px; padding: 0 2.5px; }
   .stat-buffed { color: #4ade80 !important; text-shadow: 0 0 6px rgba(74,222,128,0.8); }
   .stat-debuffed { color: #fb7185 !important; text-shadow: 0 0 6px rgba(251,113,133,0.8); }
 
@@ -550,7 +550,7 @@
   }
   .admin-cards-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
-    gap: 8px; max-height: 280px; overflow-y: auto; padding: 4px;
+    gap: 8px; overflow: visible; padding: 4px;
     background: rgba(10, 6, 4, 0.55); border-radius: 8px; border: 1px solid var(--border-warm);
   }
   .admin-card-item {
@@ -766,13 +766,30 @@
   }
   .arena-progress-bar { width: 100%; height: 8px; background: #140d08; border-radius: 999px; overflow: hidden; border: 1px solid var(--border-gold); }
   .arena-progress-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #fde047); transition: width 0.3s ease; }
-  .arena-ranks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; flex: 1 0 auto; align-content: start; padding-bottom: 10px; }
-  .arena-rank-card {
-    background: rgba(28, 18, 11, 0.94); border: 1.5px solid var(--border-warm); border-radius: 11px;
-    padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; text-align: center;
+  .arena-ranks-grid {
+    display: flex; align-items: stretch; gap: 14px; overflow-x: auto; overflow-y: hidden;
+    padding: 22px 14px 14px; position: relative; flex: 1; min-height: 170px;
+    background: linear-gradient(180deg, rgba(20,13,8,0.65), rgba(14,9,5,0.9));
+    border: 1.5px solid var(--border-gold); border-radius: 14px;
   }
-  .arena-rank-card.unlocked { border-color: #4ade80; background: rgba(22, 52, 34, 0.35); }
-  .arena-rank-card.current { border-color: #fde047; box-shadow: 0 0 12px rgba(253,224,71,0.3); }
+  .arena-ranks-grid::before {
+    content: ''; position: absolute; top: 54px; left: 24px; right: 24px; height: 6px;
+    background: linear-gradient(90deg, #78350f, #f59e0b, #a855f7); border-radius: 999px; z-index: 1;
+    opacity: 0.45;
+  }
+  .arena-rank-card {
+    min-width: 148px; max-width: 148px; flex-shrink: 0; position: relative; z-index: 2;
+    background: rgba(28, 18, 11, 0.95); border: 2px solid var(--border-warm); border-radius: 13px;
+    padding: 10px 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; text-align: center;
+  }
+  .arena-rank-card.unlocked { border-color: #4ade80; background: linear-gradient(170deg, rgba(22, 62, 38, 0.88), rgba(15, 28, 20, 0.96)); }
+  .arena-rank-card.current { border-color: #fde047; box-shadow: 0 0 18px rgba(253,224,71,0.45); transform: translateY(-4px); }
+  .trophy-node-dot {
+    width: 24px; height: 24px; border-radius: 50%; background: #2a1c11; border: 2.5px solid #94a3b8;
+    display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #fff;
+  }
+  .arena-rank-card.unlocked .trophy-node-dot { background: #16a34a; border-color: #86efac; }
+  .arena-rank-card.current .trophy-node-dot { background: #f59e0b; border-color: #fef08a; box-shadow: 0 0 10px #fde047; }
   .event-banner {
     flex-shrink: 0; background: linear-gradient(135deg, rgba(64, 28, 76, 0.92), rgba(24, 14, 10, 0.96));
     border: 1.5px solid var(--border-gold); border-radius: 12px; padding: 12px 14px;
@@ -1464,6 +1481,22 @@ const AssetEngine = {
 };
 
 function handleCardImgError(img, framedPath) {
+  const retries = Number(img.dataset.retries || '0');
+  if (AssetEngine.discoveredPrefix !== null && !AssetEngine.blobMap.size) {
+    if (retries < 4) {
+      img.dataset.retries = String(retries + 1);
+      const delay = [300, 800, 1600, 2800][retries] + Math.floor(Math.random() * 200);
+      const targetSrc = AssetEngine.discoveredPrefix + AssetEngine.normalizeRel(framedPath);
+      setTimeout(() => {
+        if (!img.isConnected) return;
+        img.removeAttribute('src');
+        img.src = targetSrc;
+      }, delay);
+      return;
+    }
+    img.style.display = 'none';
+    return;
+  }
   const cands = AssetEngine.getFastCandidates(framedPath);
   const currentAttr = img.getAttribute('src') || '';
   let idx = Number(img.dataset.tryIdx || '0');
@@ -1475,7 +1508,7 @@ function handleCardImgError(img, framedPath) {
       if (!img.isConnected) return;
       img.removeAttribute('src');
       img.src = cands[idx];
-    }, 100 + Math.floor(Math.random() * 100));
+    }, 140 + Math.floor(Math.random() * 140));
     return;
   }
   img.style.display = 'none';
@@ -2521,7 +2554,7 @@ function cardInnerHTML(card, stats, opts = {}) {
   const imgSrc = AssetEngine.resolve(card.framed_file);
   const name = escapeHtml(cardDisplayName(card));
   return `
-    <img class="card-img" src="${imgSrc}" alt="${name}" loading="eager" decoding="async"
+    <img class="card-img" src="${imgSrc}" alt="${name}" loading="${opts.uid ? 'eager' : 'lazy'}" decoding="async"
       onload="handleCardImgLoad(this, '${escapeAttr(card.framed_file)}')" onerror="handleCardImgError(this, '${escapeAttr(card.framed_file)}')">
     <div class="card-fallback" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #17100b 88%);">
       <svg viewBox="0 0 64 64" style="width:36px;height:36px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));">
@@ -3030,18 +3063,27 @@ function renderShopPackSvg(p) {
   const inner = SVG_ICONS[p.emblem] || SVG_ICONS.star;
   return `
     <div class="shop-pack-svg">
-      <svg viewBox="0 0 84 110" fill="none">
+      <svg viewBox="0 0 90 120" fill="none">
         <defs>
           <linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="${p.c1}"/>
-            <stop offset="100%" stop-color="${p.c2}"/>
+            <stop offset="48%" stop-color="${p.c2}"/>
+            <stop offset="100%" stop-color="${p.c1}"/>
+          </linearGradient>
+          <linearGradient id="foil_${p.id}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35"/>
+            <stop offset="50%" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.25"/>
           </linearGradient>
         </defs>
-        <rect x="8" y="6" width="68" height="98" rx="10" fill="url(#${gid})" stroke="${p.stroke}" stroke-width="2.5"/>
-        <path d="M8 16h68M8 94h68" stroke="${p.stroke}" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.75"/>
-        <path d="M18 6 L54 104 L68 104 L32 6 Z" fill="#ffffff" opacity="0.1"/>
-        <circle cx="42" cy="54" r="19" fill="rgba(0,0,0,0.45)" stroke="${p.stroke}" stroke-width="2"/>
-        <g transform="translate(30, 42)" style="color:${p.stroke};">${inner}</g>
+        <rect x="10" y="6" width="70" height="108" rx="7" fill="url(#${gid})" stroke="#0f0804" stroke-width="3"/>
+        <rect x="12" y="8" width="66" height="104" rx="5" fill="none" stroke="${p.stroke}" stroke-width="1.6"/>
+        <path d="M10 17h70M10 103h70" stroke="${p.stroke}" stroke-width="2" stroke-dasharray="3 2"/>
+        <path d="M10 11h70M10 14h70M10 106h70M10 109h70" stroke="#000" stroke-width="1" opacity="0.35"/>
+        <path d="M18 8 L60 112 L74 112 L32 8 Z" fill="url(#foil_${p.id})"/>
+        <circle cx="45" cy="60" r="22" fill="rgba(10,6,3,0.72)" stroke="${p.stroke}" stroke-width="2.4"/>
+        <circle cx="45" cy="60" r="18" fill="none" stroke="${p.stroke}" stroke-width="1" stroke-dasharray="2 2" opacity="0.7"/>
+        <g transform="translate(33, 48)" style="color:${p.stroke};">${inner}</g>
       </svg>
     </div>`;
 }
@@ -4321,9 +4363,10 @@ function renderArena() {
     const card = document.createElement('div');
     card.className = `arena-rank-card ${unlocked ? 'unlocked' : ''} ${isCur ? 'current' : ''}`;
     card.innerHTML = `
+      <div class="trophy-node-dot">${r}</div>
       <div style="font-size:13px;font-weight:900;color:var(--gold-bright);">${r === 10 ? svgIco('crown', 'ico-sm') : svgIco('trophy', 'ico-sm')} רמה ${r}</div>
-      <div style="font-size:10px;color:var(--text-muted);">${minT.toLocaleString()}+ גביעים</div>
-      <div style="font-size:10px;color:${claimed ? '#4ade80' : '#fde68a'};min-height:24px;">${rw ? (claimed ? 'התקבל: ' + rw.label : rw.label) : 'רמת פתיחה'}</div>`;
+      <div style="font-size:10px;font-weight:800;color:#bae6fd;">${minT.toLocaleString()} גביעים</div>
+      <div style="font-size:10px;color:${claimed ? '#4ade80' : '#fde68a'};line-height:1.25;">${rw ? (claimed ? 'הושג: ' + rw.label : rw.label) : 'תחילת הדרך'}</div>`;
     grid.appendChild(card);
   }
   const endCard = document.createElement('div');
@@ -5058,7 +5101,10 @@ window.addEventListener('message', (e) => {
   const d = e.data;
   if (d && d.type === 'skay-event-resize' && d.height) {
     const ifr = document.getElementById(`ev-inner-iframe-${d.eventId}`);
-    if (ifr) ifr.style.height = Math.max(240, Number(d.height)) + 'px';
+    const nextH = Math.min(2000, Math.max(220, Number(d.height)));
+    if (ifr && Math.abs((parseInt(ifr.style.height, 10) || 0) - nextH) > 4) {
+      ifr.style.height = nextH + 'px';
+    }
     return;
   }
   if (!d || d.type !== 'skay-event-action') return;
@@ -5283,11 +5329,43 @@ function checkMidnightResets() {
     updateHUD(); renderHome(); renderShop();
   }
 }
-window.addEventListener('focus', checkMidnightResets);
-window.addEventListener('pagehide', () => { if (currentUser && _saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; saveState(true); } });
+function pauseAllAudioForBackground() {
+  try {
+    if (typeof EventSystem !== 'undefined' && EventSystem.musicAudio) EventSystem.musicAudio.pause();
+  } catch (e) {}
+  try {
+    SFX.stopBattleSounds();
+    if (SFX.ctx && SFX.ctx.state === 'running') SFX.ctx.suspend().catch(()=>{});
+  } catch (e) {}
+}
+function resumeAudioOnForeground() {
+  try {
+    if (SFX.ctx && SFX.ctx.state === 'suspended' && !SFX.muted) SFX.ctx.resume().catch(()=>{});
+  } catch (e) {}
+  try {
+    if (typeof EventSystem !== 'undefined' && EventSystem.musicAudio && !EventSystem.musicMuted && (!EventSystem.musicHomeOnly || !Battle.running)) {
+      EventSystem.musicAudio.volume = EventSystem.musicVolume;
+      EventSystem.musicAudio.play().catch(()=>{});
+    }
+  } catch (e) {}
+}
+
+window.addEventListener('focus', () => { checkMidnightResets(); resumeAudioOnForeground(); });
+window.addEventListener('blur', pauseAllAudioForBackground);
+window.addEventListener('pagehide', () => {
+  pauseAllAudioForBackground();
+  if (currentUser && _saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; saveState(true); }
+});
+window.addEventListener('beforeunload', pauseAllAudioForBackground);
+document.addEventListener('freeze', pauseAllAudioForBackground);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (currentUser && _saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; saveState(true); } }
-  else checkMidnightResets();
+  if (document.hidden) {
+    pauseAllAudioForBackground();
+    if (currentUser && _saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; saveState(true); }
+  } else {
+    checkMidnightResets();
+    resumeAudioOnForeground();
+  }
 });
 
 // ==================== ADMIN MODE (SERVER-VERIFIED VIA APPWRITE) ====================
@@ -5436,8 +5514,9 @@ async function selectAdminUser(uid) {
           <div style="font-size:9.5px;color:var(--text-muted);">Lv.${info.level} • ${info.count} עותקים</div>
           <div class="admin-card-btns">
             <button class="btn btn-play" data-adm-add="${cid}" title="תן עותק">+1</button>
+            <button class="btn" data-adm-sub="${cid}" title="קח עותק אחד">-1</button>
             <button class="btn btn-gold" data-adm-lvl="${cid}" data-cur-lvl="${info.level}" title="העלה רמה">Lv+</button>
-            <button class="btn btn-danger" data-adm-rem="${cid}" title="הסר מהשחקן">הסר</button>
+            <button class="btn btn-danger" data-adm-rem="${cid}" title="הסר לגמרי">הסר</button>
           </div>
         </div>`;
       }).join('') || '<span style="font-size:11px;color:var(--text-muted);padding:8px;">אין קלפים</span>'}
@@ -5449,6 +5528,14 @@ async function selectAdminUser(uid) {
       const cid = b.dataset.admAdd;
       const r = await Cloud.execAuthority('admin_modify_card', { targetUserId: uid, cardId: cid, op: 'set', level: 1, copies: 1 });
       if (r?.ok) { showToast('ניתן עותק נוסף לשחקן!'); selectAdminUser(uid); } else { b.disabled = false; showToast('שגיאה במתן קלף'); }
+    };
+  });
+  det.querySelectorAll('[data-adm-sub]').forEach(b => {
+    b.onclick = async () => {
+      b.disabled = true;
+      const cid = b.dataset.admSub;
+      const r = await Cloud.execAuthority('admin_modify_card', { targetUserId: uid, cardId: cid, op: 'remove_one' });
+      if (r?.ok) { showToast('נלקח עותק אחד מהשחקן!'); selectAdminUser(uid); } else { b.disabled = false; showToast('שגיאה בלקיחת קלף'); }
     };
   });
   det.querySelectorAll('[data-adm-lvl]').forEach(b => {
