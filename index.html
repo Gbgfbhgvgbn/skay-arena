@@ -1292,7 +1292,7 @@ const Cloud = (function() {
   const AUTHORITY_FN_ID = 'skay_authority';
   let client = null, account = null, tablesDB = null, realtime = null, functions = null;
   let online = false, userId = null, unsubMain = null, authorityActive = false;
-  let chatCb = null, chatFriendId = null, battleCb = null, globalChatCb = null;
+  let chatCb = null, chatFriendId = null, battleCb = null, globalChatCb = null, grantCb = null;
 
   // Web Crypto AES-GCM-256 + HMAC-SHA256 Envelope for Cloud Saves
   const _appSalt = 'SkayArena_v2_Integrity_9f8a7c3d';
@@ -1553,6 +1553,9 @@ const Cloud = (function() {
             }
           }
         }
+        if (rid === `g_${userId}`.slice(0, 36) && obj?.grants && grantCb) {
+          grantCb(obj.grants);
+        }
         if ((rid.startsWith('b_') || rid.startsWith('r_')) && battleCb) {
           if (obj.hostId === userId || obj.guestId === userId) battleCb(obj);
         }
@@ -1616,7 +1619,7 @@ const Cloud = (function() {
       arenaTrophies: st.arenaTrophies || 0, arenaWins: st.arenaWins || 0, arenaLosses: st.arenaLosses || 0,
       arenaClaimedRanks: st.arenaClaimedRanks || [], arenaEndlessClaimed: st.arenaEndlessClaimed || 0,
       mutedFriends: st.mutedFriends || [], muteAllChats: !!st.muteAllChats,
-      eventsUrl: st.eventsUrl || '', eventProgress: st.eventProgress || {},
+      eventsUrl: st.eventsUrl || '', eventProgress: st.eventProgress || {}, appliedGrants: (st.appliedGrants || []).slice(-60),
       speed: st.speed || 1, friendCode: st.friendCode, avatarData: st.avatarData || '',
       owned: st.owned || {}, deck: st.deck || [], friends: st.friends || []
     };
@@ -1785,6 +1788,11 @@ const Cloud = (function() {
     } catch (e) { return []; }
   }
   function subscribeGlobalChat(cb) { globalChatCb = cb; return ensureRealtime(); }
+  function subscribeGrants(cb) { grantCb = cb; return ensureRealtime(); }
+  async function fetchAdminGrants() {
+    if (!tablesDB || !userId) return [];
+    try { const d = await readJsonRow(`g_${userId}`.slice(0, 36)); return d?.grants || []; } catch { return []; }
+  }
 
   let lastAuthErr = '';
   async function execAuthority(action, payload = {}) {
@@ -1810,7 +1818,7 @@ const Cloud = (function() {
     init, pingServer, sendRegisterEmailCode, verifyRegisterEmailCode, changePassword, login, adminLoginWithSecret, getActiveSessionUser, logout, execAuthority, getLastAuthErr: () => lastAuthErr, isAuthorityActive: () => authorityActive,
     loadPlayerDoc, savePlayerDoc, findProfileByCode, getProfileById,
     loadMessages, sendMessage, subscribeChat, subscribeGlobalChat, createBattleInvite, updateBattleStatus, subscribeBattles,
-    diagnoseTables, fetchPendingBattleInvites, fetchArenaProfiles,
+    diagnoseTables, fetchPendingBattleInvites, fetchArenaProfiles, subscribeGrants, fetchAdminGrants,
     isOnline: () => online, getUserId: () => userId
   };
 })();
@@ -2002,7 +2010,7 @@ function createDefaultState() {
     lang: 'he', stage: 1, starterClaimed: false, pendingPacks: 0, pendingBossPacks: 0,
     coins: 0, dailyCoinsDate: '', wheelFreeDate: '', energy: 30, energyDate: todayKey(),
     arenaTrophies: 0, arenaWins: 0, arenaLosses: 0, arenaClaimedRanks: [], arenaEndlessClaimed: 0,
-    mutedFriends: [], muteAllChats: false, eventsUrl: '', eventProgress: {},
+    mutedFriends: [], muteAllChats: false, eventsUrl: '', eventProgress: {}, appliedGrants: [],
     speed: 1, friendCode: genFriendCode(), avatarData: '', owned: {}, deck: [], friends: []
   };
 }
@@ -2070,6 +2078,7 @@ function applyDocToState(doc) {
     muteAllChats: !!doc?.muteAllChats,
     eventsUrl: doc?.eventsUrl || '',
     eventProgress: doc?.eventProgress || {},
+    appliedGrants: Array.isArray(doc?.appliedGrants) ? doc.appliedGrants : [],
     owned: doc?.owned || {},
     deck: Array.isArray(doc?.deck) ? doc.deck.slice(0, 5) : [],
     friends: Array.isArray(doc?.friends) ? doc.friends : []
@@ -4470,6 +4479,34 @@ document.querySelectorAll('.filter-bar .chip').forEach(ch => {
 });
 document.getElementById('search-cards').addEventListener('input', (e) => { searchQuery = e.target.value || ''; renderCollection(); });
 
+function applyAdminGrantsList(grants) {
+  if (!Array.isArray(grants) || !grants.length) return;
+  state.appliedGrants = state.appliedGrants || [];
+  let changed = false;
+  for (const g of grants) {
+    if (!g || !g.id || state.appliedGrants.includes(g.id)) continue;
+    state.appliedGrants.push(g.id);
+    if (g.type === 'coins') {
+      state.coins = Math.max(0, Number(state.coins || 0) + Number(g.delta || 0));
+      changed = true;
+    } else if (g.type === 'card_set' && g.cardId) {
+      const cur = state.owned[g.cardId] || { level: Number(g.level || 1), copies: 0 };
+      cur.level = Math.max(1, Math.min(30, Number(g.level || cur.level || 1)));
+      cur.copies = Number(cur.copies || 0) + Math.max(0, Number(g.copies || 0));
+      state.owned[g.cardId] = cur;
+      changed = true;
+    } else if (g.type === 'card_remove' && g.cardId) {
+      delete state.owned[g.cardId];
+      state.deck = (state.deck || []).filter(id => id !== g.cardId);
+      changed = true;
+    }
+  }
+  if (changed) {
+    saveState(true); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderShop();
+    showToast('התקבל עדכון מתנה/קלפים מהמנהל!');
+  }
+}
+
 function onLoggedInReady() {
   document.body.classList.remove('is-admin');
   switchView('home');
@@ -4484,6 +4521,8 @@ function onLoggedInReady() {
   }).catch(()=>{});
   Cloud.subscribeBattles(handleIncomingBattleEvent);
   Cloud.subscribeGlobalChat(onGlobalFriendMessage);
+  Cloud.subscribeGrants(applyAdminGrantsList);
+  Cloud.fetchAdminGrants().then(applyAdminGrantsList).catch(()=>{});
   renderArena();
   EventSystem.load(true);
   Cloud.fetchPendingBattleInvites().then(rows => { if (rows.length) handleIncomingBattleEvent(rows[0]); }).catch(()=>{});
@@ -4656,10 +4695,13 @@ async function selectAdminUser(uid) {
     if (r?.ok) { showToast('הסיסמה אופסה בהצלחה!'); document.getElementById('adm-new-pass').value = ''; } else showToast('שגיאה באיפוס סיסמה');
   };
   document.getElementById('adm-give-card').onclick = async () => {
+    const btn = document.getElementById('adm-give-card');
+    btn.disabled = true;
     const cid = document.getElementById('adm-card-select').value;
     const lvl = Number(document.getElementById('adm-card-lvl').value || 1);
     const r = await Cloud.execAuthority('admin_modify_card', { targetUserId: uid, cardId: cid, op: 'set', level: lvl });
-    if (r?.ok) { showToast('קלף עודכן!'); selectAdminUser(uid); } else showToast('שגיאה בעדכון קלף');
+    btn.disabled = false;
+    if (r?.ok) { showToast('הקלף ניתן ועודכן בהצלחה!'); selectAdminUser(uid); } else showToast('שגיאה בעדכון קלף: ' + (Cloud.getLastAuthErr() || ''));
   };
   document.getElementById('adm-take-card').onclick = async () => {
     const cid = document.getElementById('adm-card-select').value;
