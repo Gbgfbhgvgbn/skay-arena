@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1a120b">
-<title>Skay Arena</title>
+<title>Skay: The Game</title>
 <link rel="manifest" id="pwa-manifest">
 <script src="https://cdn.jsdelivr.net/npm/appwrite@29.5.0"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -327,65 +327,111 @@
   .chat-bubble.me { background: #78350f; border-color: var(--border-gold); align-self: flex-end; }
   .chat-input-row { display: flex; gap: 5px; align-items: center; }
 
-  /* ================= UNBREAKABLE CARD ================= */
+  /* ================= AT: TQfC / CARD WARS STYLE CARD ================= */
   .skay-card {
     position: relative; width: 100%; height: 100%;
-    border-radius: 8px; overflow: hidden; cursor: pointer; background: #1a110b;
-    transition: transform 0.14s ease, filter 0.15s ease;
+    border-radius: 11px; overflow: hidden; cursor: pointer;
+    background: #1b1108;
+    border: 2.5px solid #120904;
+    box-shadow: inset 0 0 0 2.5px var(--card-frame, #94a3b8), 0 4px 0 rgba(12,6,3,0.88), 0 6px 12px rgba(0,0,0,0.55);
+    transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.15s ease;
+  }
+  .skay-card[data-rarity="normal"] { --card-frame: #94a3b8; --card-ribbon: linear-gradient(180deg, #475569, #1e293b); }
+  .skay-card[data-rarity="rare"] { --card-frame: #38bdf8; --card-ribbon: linear-gradient(180deg, #2563eb, #1e3a8a); }
+  .skay-card[data-rarity="special"] { --card-frame: #f472b6; --card-ribbon: linear-gradient(180deg, #db2777, #831843); }
+  .skay-card[data-rarity="mythical"] { --card-frame: #c084fc; --card-ribbon: linear-gradient(180deg, #9333ea, #4c1d95); }
+  .skay-card[data-rarity="legend"] { --card-frame: #fde047; --card-ribbon: linear-gradient(180deg, #f59e0b, #92400e); }
+  .skay-card[data-rarity="cosmic"] { --card-frame: #22d3ee; --card-ribbon: linear-gradient(180deg, #0891b2, #164e63); }
+  .skay-card[data-rarity="ho_ho_ho"] { --card-frame: #ef4444; --card-ribbon: linear-gradient(90deg, #b91c1c 0%, #15803d 50%, #b91c1c 100%); }
+
+  .skay-card[data-rarity="mythical"]::after,
+  .skay-card[data-rarity="legend"]::after,
+  .skay-card[data-rarity="cosmic"]::after,
+  .skay-card[data-rarity="ho_ho_ho"]::after {
+    content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: linear-gradient(125deg, transparent 30%, rgba(255,255,255,0.22) 48%, transparent 65%);
+    mix-blend-mode: overlay;
   }
   .skay-card:active { transform: scale(0.95); }
-  .skay-card.selected { box-shadow: 0 0 0 2px #fde047, 0 0 12px rgba(253, 224, 71, 0.65); }
+  .skay-card.selected {
+    box-shadow: inset 0 0 0 2.5px #fde047, 0 0 0 2.5px #fde047, 0 0 14px rgba(253, 224, 71, 0.78);
+  }
 
   .card-img {
     position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    object-fit: cover; display: block; z-index: 2;
+    object-fit: cover; display: block; z-index: 2; border-radius: 8px;
     font-size: 0; color: transparent;
   }
   .card-fallback {
-    position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; text-align: center; padding: 4px 4px 28px;
-    border: 2px solid var(--border-gold); border-radius: 8px;
+    position: absolute; inset: 3px; z-index: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 18px 4px 36px;
+    border: 1.5px dashed rgba(255,255,255,0.22); border-radius: 7px;
+  }
+
+  .tqfc-top-ribbon {
+    position: absolute; top: 2px; left: 2px; right: 2px; z-index: 4; min-height: 15px;
+    background: var(--card-ribbon, linear-gradient(180deg, #475569, #1e293b));
+    border: 1.5px solid #120904; border-radius: 6px 6px 3px 3px;
+    display: flex; align-items: center; justify-content: space-between; padding: 1px 3px; gap: 2px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.72);
+  }
+  .tqfc-name {
+    font-size: clamp(6.3px, 1.2vw, 7.6px); font-weight: 900; color: #fffbeb; text-shadow: 0 1px 1px #000;
+    line-height: 1.05; white-space: normal; word-break: break-word; flex: 1; text-align: center;
   }
 
   .oc-deck-tag {
-    position: absolute; top: 2px; left: 2px; z-index: 5;
-    background: #16a34a; color: #fff; font-size: 7.5px; font-weight: 900; padding: 1px 4px; border-radius: 4px;
+    position: absolute; top: 22px; left: 3px; z-index: 6;
+    background: #16a34a; border: 1.5px solid #120904; color: #fff; font-size: 6.8px; font-weight: 900; padding: 0px 4px; border-radius: 4px;
   }
-  .oc-merge-btn {
-    position: absolute; top: 2px; right: 2px; z-index: 6;
-    background: linear-gradient(180deg, #f59e0b, #b45309); border: 1px solid #fde047;
-    color: #fff; font-size: 7.5px; font-weight: 900; padding: 1px 4px; border-radius: 4px; cursor: pointer;
-    box-shadow: 0 0 8px rgba(245,158,11,0.85); display: inline-flex; align-items: center; gap: 2px;
+  .oc-fuse-ready {
+    position: absolute; top: 22px; right: 3px; z-index: 7;
+    background: linear-gradient(180deg, #a855f7, #6b21a8); border: 1.5px solid #120904;
+    color: #fff; font-size: 6.8px; font-weight: 900; padding: 1px 4px; border-radius: 4px; cursor: pointer;
+    box-shadow: 0 0 8px rgba(168,85,247,0.85);
   }
   .oc-info-btn {
-    position: absolute; top: 2px; right: 2px; z-index: 6;
-    background: rgba(15, 10, 6, 0.8); border: 1px solid var(--border-gold);
-    color: var(--gold-bright); font-size: 8px; font-weight: 900; width: 15px; height: 15px;
+    position: absolute; top: 22px; right: 3px; z-index: 7;
+    background: #27180c; border: 1.5px solid var(--card-frame, #fde047);
+    color: #fde047; font-size: 8px; font-weight: 900; width: 15px; height: 15px;
     border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    box-shadow: 0 1px 3px #000;
   }
 
   .oc-bottom {
-    position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
-    background: linear-gradient(180deg, rgba(12,8,5,0) 0%, rgba(12,8,5,0.88) 28%, rgba(12,8,5,0.98) 100%);
-    padding: 6px 3px 2px; display: flex; flex-direction: column; gap: 1.5px;
+    position: absolute; left: 2px; right: 2px; bottom: 2px; z-index: 4;
+    background: linear-gradient(180deg, rgba(20,12,6,0.82) 0%, rgba(16,9,4,0.96) 100%);
+    border-top: 1.5px solid var(--card-frame, #94a3b8); border-radius: 4px 4px 7px 7px;
+    padding: 2px 2.5px 2.5px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box;
   }
-  .oc-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
-  .oc-powers-inline { display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; overflow: hidden; }
-  .oc-pw-item { display: inline-flex; align-items: center; gap: 1px; background: rgba(0,0,0,0.68); border-radius: 3px; padding: 1px 2px; }
-  .oc-pw-ico { width: 10px; height: 10px; object-fit: contain; display: block; }
-  .oc-pw-svg-fb { width: 10px; height: 10px; display: none; }
-  .oc-pw-qty { font-size: 7px; font-weight: 900; color: #fef3c7; line-height: 1; }
+  .oc-meta-row { display: flex; align-items: center; justify-content: center; gap: 2px; width: 100%; }
+  .oc-powers-inline { display: flex; align-items: center; justify-content: center; gap: 1.5px; flex-wrap: wrap; max-width: 100%; }
+  .oc-pw-item { display: inline-flex; align-items: center; gap: 1px; background: rgba(10,6,3,0.85); border: 1px solid rgba(255,255,255,0.2); border-radius: 3px; padding: 0.5px 2px; }
+  .oc-pw-ico { width: 8.5px; height: 8.5px; object-fit: contain; display: block; }
+  .oc-pw-svg-fb { width: 8.5px; height: 8.5px; display: none; }
+  .oc-pw-qty { font-size: 6.2px; font-weight: 900; color: #fef3c7; line-height: 1; }
   .oc-lvl-inline {
-    font-size: 7px; font-weight: 900; color: var(--gold-bright);
-    background: rgba(180,83,9,0.6); padding: 0 3px; border-radius: 3px; white-space: nowrap;
+    font-size: 6.5px; font-weight: 900; color: #120904;
+    background: linear-gradient(180deg, #fde047, #f59e0b); border: 1px solid #120904;
+    padding: 0 3px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
   }
-  .oc-name {
-    font-size: 8px; font-weight: 800; text-align: center;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-cream);
+  .oc-stats { display: flex; justify-content: space-between; align-items: center; font-size: clamp(6.4px, 1.3vw, 7.6px); font-weight: 900; gap: 2px; width: 100%; box-sizing: border-box; }
+  .stat-hp, .stat-atk {
+    min-width: 0; max-width: 49%; overflow: hidden; white-space: nowrap; text-overflow: clip;
+    border: 1.5px solid #120904; border-radius: 999px; padding: 0 3.5px; height: 13px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 1.5px;
+    text-shadow: 0 1px 1px #000; box-sizing: border-box; transition: transform 0.15s ease;
   }
-  .oc-stats { display: flex; justify-content: space-between; align-items: center; font-size: 8.5px; font-weight: 900; padding: 0 1px; }
-  .stat-hp { color: #fca5a5; display: inline-flex; align-items: center; gap: 2px; transition: color 0.2s ease; }
-  .stat-atk { color: #fde68a; display: inline-flex; align-items: center; gap: 2px; transition: color 0.2s ease; }
+  .stat-hp { background: linear-gradient(180deg, #dc2626, #7f1d1d); color: #fff; }
+  .stat-atk { background: linear-gradient(180deg, #d97706, #78350f); color: #fef3c7; }
+  .stat-hp .ico-sm, .stat-atk .ico-sm { width: 8px; height: 8px; }
+
+  /* Compact Deck-Slots view so character art is clearly visible */
+  .deck-slot .oc-meta-row { display: none; }
+  .deck-slot .oc-bottom { padding: 1.5px 2px; background: rgba(16,9,4,0.82); }
+  .deck-slot .tqfc-top-ribbon { min-height: 13px; padding: 0.5px 2px; }
+  .deck-slot .tqfc-name { font-size: 6px; }
+  .deck-slot .stat-hp, .deck-slot .stat-atk { height: 11px; font-size: 6px; padding: 0 2.5px; }
   .stat-buffed { color: #4ade80 !important; text-shadow: 0 0 6px rgba(74,222,128,0.8); }
   .stat-debuffed { color: #fb7185 !important; text-shadow: 0 0 6px rgba(251,113,133,0.8); }
 
@@ -512,6 +558,44 @@
   .admin-card-thumb { width: 72px; height: 106px; position: relative; border-radius: 6px; overflow: hidden; }
   .admin-card-btns { display: flex; gap: 3px; width: 100%; justify-content: center; flex-wrap: wrap; }
   .admin-card-btns .btn { height: 20px; padding: 0 5px; font-size: 9.5px; border-radius: 5px; }
+
+  /* FUSE STRETCH-MERGE ANIMATION */
+  .fuse-stage { position: relative; width: 320px; height: 190px; display: flex; align-items: center; justify-content: center; margin: 4px auto; }
+  .fuse-card-slot { width: 92px; height: 138px; position: absolute; transition: transform 0.55s cubic-bezier(0.5, 0, 0.25, 1), opacity 0.25s ease; }
+  .fuse-card-slot.left { left: 26px; }
+  .fuse-card-slot.right { right: 26px; }
+  .fuse-stage.stretching .fuse-card-slot.left { transform: translateX(88px) scaleX(1.42) scaleY(0.82); opacity: 0.9; }
+  .fuse-stage.stretching .fuse-card-slot.right { transform: translateX(-88px) scaleX(1.42) scaleY(0.82); opacity: 0.9; }
+  .fuse-stage.merged .fuse-card-slot.left, .fuse-stage.merged .fuse-card-slot.right { opacity: 0; pointer-events: none; }
+  .fuse-core-burst {
+    width: 36px; height: 36px; border-radius: 50%; z-index: 8; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle, #fff 0%, #fde047 40%, #a855f7 75%, transparent 100%);
+    transition: transform 0.35s ease, opacity 0.35s ease;
+  }
+  .fuse-stage.stretching .fuse-core-burst { opacity: 0.85; transform: scale(2.4); }
+  .fuse-stage.merged .fuse-core-burst { opacity: 0; transform: scale(4.2); }
+  .fuse-result-slot {
+    width: 102px; height: 153px; position: relative; z-index: 10;
+    opacity: 0; transform: scale(0.45);
+    transition: transform 0.42s cubic-bezier(0.18, 1.35, 0.4, 1), opacity 0.28s ease;
+  }
+  .fuse-stage.merged .fuse-result-slot { opacity: 1; transform: scale(1); }
+
+  /* LUXURY HO HO HO TEMPORARY RARITY */
+  .skay-card[data-rarity="ho_ho_ho"] {
+    border: 2.5px solid #bae6fd;
+    box-shadow: inset 0 0 0 2px #16a34a, inset 0 0 12px rgba(186, 230, 253, 0.75), 0 0 14px rgba(239, 68, 68, 0.65), 0 0 20px rgba(56, 189, 248, 0.45);
+  }
+  .rarity-bg-ho_ho_ho { background: linear-gradient(90deg, #dc2626, #16a34a); border: 1px solid #bae6fd; color: #fff; }
+  .ev-music-bar {
+    display: none; align-items: center; gap: 6px; background: rgba(15, 10, 6, 0.85);
+    border: 1px solid var(--border-gold); border-radius: 999px; padding: 3px 9px; font-size: 10.5px;
+  }
+  .ev-music-bar.show { display: inline-flex; }
+  .ev-inner-frame {
+    width: 100%; min-height: 310px; border: 1.5px solid var(--border-gold);
+    border-radius: 12px; background: #0b1826;
+  }
   .lunge-up { transform: translateY(-12px) scale(1.06) !important; }
   .lunge-down { transform: translateY(12px) scale(1.06) !important; }
 
@@ -685,6 +769,7 @@
       <div class="hud-pill" id="hud-stage">שלב 1</div>
       <div class="hud-pill hud-menu-pills" id="hud-coins" title="מטבעות">0</div>
       <div class="hud-pill hud-menu-pills" id="hud-energy" title="אנרגיה יומית">30/30</div>
+      <div class="hud-pill hud-menu-pills" id="hud-event-currency" title="מטבע איבנט" style="display:none;cursor:pointer;border-color:#38bdf8;"></div>
       <div class="hud-pill hud-menu-pills" id="hud-collection">0/136</div>
       <div class="hud-pill hud-menu-pills" id="hud-power">0</div>
     </div>
@@ -1005,7 +1090,10 @@
         <div style="font-size:11px;color:var(--text-muted);" id="arena-stats-line">גביעים: 0 | ניצחונות: 0 | הפסדים: 0</div>
         <div class="arena-progress-bar"><div class="arena-progress-fill" id="arena-progress-fill" style="width:0%;"></div></div>
       </div>
-      <button class="btn btn-play" id="btn-arena-fight" style="height:34px;padding:0 16px;font-size:12.5px;">מצא יריב והילחם!</button>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="hud-pill" id="arena-energy-pill" style="font-size:12px;padding:4px 10px;border-color:#38bdf8;">20/20</div>
+        <button class="btn btn-play" id="btn-arena-fight" style="height:34px;padding:0 16px;font-size:12.5px;">מצא יריב והילחם!</button>
+      </div>
     </div>
     <div class="arena-ranks-grid" id="arena-ranks-grid"></div>
   </section>
@@ -1017,7 +1105,11 @@
         <div style="font-size:14px;font-weight:900;color:var(--gold-bright);" id="events-header-title">איבנטים מיוחדים</div>
         <div style="font-size:10.5px;color:var(--text-muted);" id="events-header-sub">טוען נתוני איבנטים מהענן / GitHub Pages...</div>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <div class="ev-music-bar" id="ev-music-bar">
+          <button class="btn" id="btn-ev-music-toggle" style="height:21px;padding:0 6px;font-size:10px;">מוזיקה</button>
+          <input type="range" id="ev-music-vol" min="0" max="100" value="26" style="width:68px;accent-color:#f59e0b;cursor:pointer;">
+        </div>
         <input type="file" id="event-file-input" accept=".event,.zip" style="display:none;">
         <button class="btn btn-purple" id="btn-events-upload">טען קובץ .event</button>
         <button class="btn btn-gold" id="btn-events-refresh">רענן</button>
@@ -1097,6 +1189,23 @@
     </div>
   </div>
 
+  <!-- FUSE STRETCH-MERGE MODAL -->
+  <div class="modal-overlay" id="fuse-modal">
+    <div class="dialog-box" style="max-width:400px;">
+      <h3 id="fuse-modal-title">חיבור קלפים!</h3>
+      <div class="fuse-stage" id="fuse-stage">
+        <div class="fuse-card-slot left" id="fuse-slot-left"></div>
+        <div class="fuse-card-slot right" id="fuse-slot-right"></div>
+        <div class="fuse-core-burst"></div>
+        <div class="fuse-result-slot" id="fuse-slot-result"></div>
+      </div>
+      <p id="fuse-modal-sub" style="font-size:12px;font-weight:800;color:var(--gold-bright);">מאחד עוצמות...</p>
+      <div class="dialog-actions">
+        <button class="btn btn-play" id="btn-fuse-done" style="display:none;">מעולה!</button>
+      </div>
+    </div>
+  </div>
+
   <!-- DIALOG MODAL -->
   <div class="modal-overlay" id="dialog-modal">
     <div class="dialog-box">
@@ -1159,7 +1268,7 @@ function svgIco(name, cls='ico') {
 (function setupPWA() {
   try {
     const manifest = {
-      name: 'Skay Arena', short_name: 'Skay Arena', start_url: './',
+      name: 'Skay: The Game', short_name: 'Skay: The Game', start_url: './',
       display: 'standalone', orientation: 'landscape',
       background_color: '#17100b', theme_color: '#1a120b'
     };
@@ -1183,8 +1292,8 @@ let fsAttempted = false;
 window.addEventListener('resize', () => { if (Battle.running) Battle.layoutArena(); });
 window.addEventListener('pointerdown', () => { if (!fsAttempted) { fsAttempted = true; enterFullscreenLandscape(); } }, { passive: true });
 
-window.addEventListener('error', (ev) => { console.warn('Skay Arena recovered error:', ev.message); });
-window.addEventListener('unhandledrejection', (ev) => { console.warn('Skay Arena recovered promise:', ev.reason); });
+window.addEventListener('error', (ev) => { console.warn('Skay: The Game recovered error:', ev.message); });
+window.addEventListener('unhandledrejection', (ev) => { console.warn('Skay: The Game recovered promise:', ev.reason); });
 
 function showToast(msg) {
   const el = document.getElementById('toast-banner');
@@ -1660,6 +1769,7 @@ const Cloud = (function() {
       pendingPacks: st.pendingPacks || 0, pendingBossPacks: st.pendingBossPacks || 0,
       coins: st.coins || 0, dailyCoinsDate: st.dailyCoinsDate || '', wheelFreeDate: st.wheelFreeDate || '',
       energy: (st.energy ?? 30), energyDate: st.energyDate || '',
+      arenaEnergy: (st.arenaEnergy ?? 20), arenaEnergyDate: st.arenaEnergyDate || '',
       arenaTrophies: st.arenaTrophies || 0, arenaWins: st.arenaWins || 0, arenaLosses: st.arenaLosses || 0,
       arenaClaimedRanks: st.arenaClaimedRanks || [], arenaEndlessClaimed: st.arenaEndlessClaimed || 0,
       mutedFriends: st.mutedFriends || [], muteAllChats: !!st.muteAllChats,
@@ -2034,11 +2144,18 @@ function todayKey() {
 }
 function ensureDailyEnergy() {
   const today = todayKey();
+  let changed = false;
   if (state.energyDate !== today) {
     state.energy = 30;
     state.energyDate = today;
-    if (currentUser) saveState(true);
+    changed = true;
   }
+  if (state.arenaEnergyDate !== today) {
+    state.arenaEnergy = 20;
+    state.arenaEnergyDate = today;
+    changed = true;
+  }
+  if (changed && currentUser) saveState(true);
 }
 function ensureDailyCoins(notify = false) {
   const today = todayKey();
@@ -2057,6 +2174,7 @@ function createDefaultState() {
   return {
     lang: 'he', stage: 1, starterClaimed: false, pendingPacks: 0, pendingBossPacks: 0,
     coins: 0, dailyCoinsDate: '', wheelFreeDate: '', energy: 30, energyDate: todayKey(),
+    arenaEnergy: 20, arenaEnergyDate: todayKey(),
     arenaTrophies: 0, arenaWins: 0, arenaLosses: 0, arenaClaimedRanks: [], arenaEndlessClaimed: 0,
     mutedFriends: [], muteAllChats: false, eventsUrl: '', eventProgress: {}, appliedGrants: [],
     speed: 1, friendCode: genFriendCode(), avatarData: '', owned: {}, cardInstances: [], deck: [], friends: []
@@ -2205,6 +2323,8 @@ function applyDocToState(doc) {
     wheelFreeDate: doc?.wheelFreeDate || '',
     energy: doc?.energy !== undefined ? Number(doc.energy) : 30,
     energyDate: doc?.energyDate || todayKey(),
+    arenaEnergy: doc?.arenaEnergy !== undefined ? Number(doc.arenaEnergy) : 20,
+    arenaEnergyDate: doc?.arenaEnergyDate || todayKey(),
     speed: Number(doc?.speed || 1),
     friendCode: doc?.friendCode || def.friendCode,
     avatarData: /^data:image\/(png|jpeg|webp);base64,/.test(doc?.avatarData || '') ? doc.avatarData : '',
@@ -2328,15 +2448,17 @@ function cardInnerHTML(card, stats, opts = {}) {
     </div>
     ${opts.inDeck ? `<span class="oc-deck-tag">${tr.inDeck}</span>` : ''}
     ${opts.fuseReady ? `<button class="oc-fuse-ready" data-fuse-info="${escapeAttr(opts.instUid || '')}">FUSE!</button>` : ''}
-    ${opts.showInfo ? `<button class="oc-info-btn" data-info="${escapeAttr(card.id)}" style="${opts.fuseReady ? 'top:20px;' : ''}">i</button>` : ''}
-    ${opts.uid ? `<div class="status-strip" data-status="${opts.uid}"></div>` : ''}
+    ${opts.showInfo ? `<button class="oc-info-btn" data-info="${escapeAttr(card.id)}" style="${opts.fuseReady ? 'top:38px;' : ''}">i</button>` : ''}
+    ${opts.uid ? `<div class="status-strip" data-status="${opts.uid}" style="top:19px;"></div>` : ''}
+    <div class="tqfc-top-ribbon">
+      <span class="rarity-badge rarity-bg-${card.rarity}">${card.rarity[0].toUpperCase()}</span>
+      <span class="tqfc-name">${name}</span>
+      <span class="oc-lvl-inline">Lv.${stats.level}</span>
+    </div>
     <div class="oc-bottom">
       <div class="oc-meta-row">
         <div class="oc-powers-inline">${pwHTML}</div>
-        <span class="rarity-badge rarity-bg-${card.rarity}">${card.rarity[0].toUpperCase()}</span>
-        <span class="oc-lvl-inline">Lv.${stats.level}</span>
       </div>
-      <div class="oc-name">${name}</div>
       ${opts.uid ? `
         <div class="hp-bar-track">
           <div class="hp-bar-fill ${opts.team === 'enemy' ? 'enemy' : ''}" data-hp-fill="${opts.uid}" style="width:100%"></div>
@@ -2406,6 +2528,18 @@ function updateHUD() {
   document.getElementById('hud-stage').textContent = tr.stage(state.stage);
   document.getElementById('hud-coins').innerHTML = `${svgIco('coin', 'ico-sm')} ${state.coins || 0}`;
   document.getElementById('hud-energy').innerHTML = `${svgIco('bolt', 'ico-sm')} ${state.energy ?? 30}/30`;
+  const evCurEl = document.getElementById('hud-event-currency');
+  if (evCurEl) {
+    if (typeof EventSystem !== 'undefined' && EventSystem.events.length > 0) {
+      const ev = EventSystem.events[0];
+      const prog = state.eventProgress?.[ev.id] || { currency: 0 };
+      evCurEl.style.display = 'inline-flex';
+      evCurEl.innerHTML = `${svgIco(ev.currencyIcon || 'star', 'ico-sm')} ${prog.currency || 0} ${escapeHtml(ev.currencyName_he || ev.currencyName || '')}`;
+      evCurEl.onclick = () => { renderEvents(); switchView('events'); };
+    } else {
+      evCurEl.style.display = 'none';
+    }
+  }
   const shopBal = document.getElementById('shop-balance');
   if (shopBal) shopBal.innerHTML = `${svgIco('coin', 'ico-sm')} ${state.coins || 0}`;
   const ownedCount = Object.keys(state.owned).length;
@@ -2468,7 +2602,7 @@ function renderDeck() {
     div.className = `deck-slot ${c ? 'filled' : ''}`;
     if (c) {
       const st = getCardStats(c, de.level || 1);
-      div.innerHTML = `<div class="skay-card">${cardInnerHTML(c, st)}</div>`;
+      div.innerHTML = `<div class="skay-card" data-rarity="${c.rarity}">${cardInnerHTML(c, st)}</div>`;
       div.onclick = () => { state.deck.splice(i, 1); saveState(); updateHUD(); renderDeck(); renderCollection(); renderHome(); };
     } else {
       div.innerHTML = `<span style="font-size:10px;color:var(--text-muted);">${tr.slot(i + 1)}</span>`;
@@ -2495,7 +2629,7 @@ function renderCollection() {
     const sameLvlCount = (state.cardInstances || []).filter(x => x.id === c.id && x.level === inst.level).length;
     const fuseReady = sameLvlCount >= 2 && inst.level < (c.max_level || 30);
     const card = document.createElement('div');
-    card.className = `skay-card ${inDeck ? 'selected' : ''}`;
+    card.className = `skay-card ${inDeck ? 'selected' : ''}`; card.dataset.rarity = c.rarity;
     card.innerHTML = cardInnerHTML(c, st, { inDeck, fuseReady, instUid: inst.uid, showInfo: true });
     const infoBtn = card.querySelector('.oc-info-btn');
     if (infoBtn) infoBtn.onclick = (ev) => { ev.stopPropagation(); showCardInspector(c, inst); };
@@ -2551,18 +2685,7 @@ function showCardInspector(c, own, onCloseCb) {
       keepOpen: !canFuse,
       onClick: () => {
         if (!canFuse || !partner) { showToast(`צריך עוד עותק אחד של ${cardDisplayName(c)} ברמה ${own.level}!`); return; }
-        state.cardInstances = state.cardInstances.filter(x => x.uid !== partner.uid);
-        if (state.deck.includes(partner.uid) && !state.deck.includes(own.uid)) {
-          state.deck = state.deck.map(d => d === partner.uid ? own.uid : d);
-        } else {
-          state.deck = state.deck.filter(d => d !== partner.uid);
-        }
-        own.level += 1;
-        syncOwnedFromInstances();
-        sanitizeDeck();
-        SFX.pack();
-        saveState(true); updateHUD(); renderDeck(); renderCollection(); renderHome();
-        showToast(`${cardDisplayName(c)} חובר בהצלחה ועלה לרמה ${own.level}!`);
+        playFuseStretchAnimation(c, own, partner);
       }
     });
   }
@@ -2577,6 +2700,52 @@ function showCardInspector(c, own, onCloseCb) {
         ${pws}${leg}${fuseHtml}
       </div>
     </div>`, actions);
+}
+
+function playFuseStretchAnimation(c, own, partner) {
+  const modal = document.getElementById('fuse-modal');
+  const stage = document.getElementById('fuse-stage');
+  const leftEl = document.getElementById('fuse-slot-left');
+  const rightEl = document.getElementById('fuse-slot-right');
+  const resEl = document.getElementById('fuse-slot-result');
+  const subEl = document.getElementById('fuse-modal-sub');
+  const doneBtn = document.getElementById('btn-fuse-done');
+
+  const oldStats = getCardStats(c, own.level);
+  const newLevel = own.level + 1;
+  const newStats = getCardStats(c, newLevel);
+
+  stage.classList.remove('stretching', 'merged');
+  doneBtn.style.display = 'none';
+  subEl.textContent = `${cardDisplayName(c)} (Lv.${own.level} + Lv.${own.level}) מתמזגים...`;
+  leftEl.innerHTML = `<div class="skay-card" data-rarity="${c.rarity}">${cardInnerHTML(c, oldStats)}</div>`;
+  rightEl.innerHTML = `<div class="skay-card" data-rarity="${c.rarity}">${cardInnerHTML(c, oldStats)}</div>`;
+  resEl.innerHTML = `<div class="skay-card" data-rarity="${c.rarity}">${cardInnerHTML(c, newStats)}</div>`;
+
+  // Apply actual state upgrade
+  state.cardInstances = state.cardInstances.filter(x => x.uid !== partner.uid);
+  if (state.deck.includes(partner.uid) && !state.deck.includes(own.uid)) {
+    state.deck = state.deck.map(d => d === partner.uid ? own.uid : d);
+  } else {
+    state.deck = state.deck.filter(d => d !== partner.uid);
+  }
+  own.level = newLevel;
+  syncOwnedFromInstances();
+  sanitizeDeck();
+  saveState(true); updateHUD(); renderDeck(); renderCollection(); renderHome();
+
+  modal.classList.add('open');
+  SFX.aura();
+  requestAnimationFrame(() => {
+    setTimeout(() => stage.classList.add('stretching'), 80);
+    setTimeout(() => {
+      stage.classList.add('merged');
+      SFX.pack();
+      subEl.textContent = `${cardDisplayName(c)} עלה לרמה ${newLevel}!`;
+      doneBtn.style.display = 'inline-flex';
+      doneBtn.onclick = () => modal.classList.remove('open');
+    }, 640);
+  });
 }
 
 function autofillDeck() {
@@ -3103,7 +3272,7 @@ function openPackModal(kind, serverGranted = null) {
               <div style="font-size:10px;font-weight:900;color:var(--gold-bright);margin-top:4px;">${tr.tapReveal}</div>
             </div>
             <div class="flip-front">
-              <div class="skay-card">
+              <div class="skay-card" data-rarity="${g.card.rarity}">
                 <div class="reward-tag ${g.bonus ? 'bonus' : ''}">${g.isNew ? tr.newTag : tr.copyTag}${g.bonus ? ' ' + tr.bonusTag : ''}</div>
                 ${cardInnerHTML(g.card, st)}
               </div>
@@ -3499,7 +3668,7 @@ const Battle = {
     pRow.innerHTML = ''; eRow.innerHTML = '';
     this.units.forEach(u => {
       const div = document.createElement('div');
-      div.className = `skay-card battle-card ${u.side === 'enemy' ? 'enemy' : ''} ${u.alive ? '' : 'dead'}`;
+      div.className = `skay-card battle-card ${u.side === 'enemy' ? 'enemy' : ''} ${u.alive ? '' : 'dead'}`; div.dataset.rarity = u.card.rarity;
       div.id = `bc-${u.uid}`;
       div.innerHTML = cardInnerHTML(u.card, { hp: u.hp, atk: u.baseAttack, level: u.level }, { uid: u.uid, team: u.side });
       div.onclick = () => {
@@ -3990,6 +4159,8 @@ function renderArena() {
   document.getElementById('arena-rank-title').textContent = `${state.lang === 'en' ? 'Competitive Arena' : 'ארנה תחרותית'} — ${info.label}`;
   document.getElementById('arena-stats-line').textContent = state.lang === 'en' ? `Trophies: ${tr.toLocaleString()} / ${info.nextAt.toLocaleString()} | Wins: ${state.arenaWins || 0} | Losses: ${state.arenaLosses || 0}` : `גביעים: ${tr.toLocaleString()} / ${info.nextAt.toLocaleString()} | ניצחונות: ${state.arenaWins || 0} | הפסדים: ${state.arenaLosses || 0}`;
   document.getElementById('arena-progress-fill').style.width = `${Math.min(100, Math.max(0, info.progressPct))}%`;
+  const aep = document.getElementById('arena-energy-pill');
+  if (aep) aep.innerHTML = `${svgIco('bolt', 'ico-sm')} ${state.arenaEnergy ?? 20}/20`;
 
   const grid = document.getElementById('arena-ranks-grid');
   grid.innerHTML = '';
@@ -4018,6 +4189,13 @@ function renderArena() {
 
 async function startArenaMatch() {
   if (state.deck.length !== 5) { showToast('בחר 5 קלפים בדק קודם!'); switchView('deck'); return; }
+  ensureDailyEnergy();
+  if ((state.arenaEnergy ?? 20) <= 0) {
+    showDialog('נגמרה אנרגיית הארנה להיום!', '<p>ניצלת את כל 20 קרבות הארנה שלך להיום (0/20). אנרגיית הארנה תתאפס בחצות (00:00).</p>', [{ text: 'הבנתי', primary: true }]);
+    return;
+  }
+  state.arenaEnergy = Math.max(0, (state.arenaEnergy ?? 20) - 1);
+  saveState(true); updateHUD(); renderArena();
   const myTrophies = state.arenaTrophies || 0;
   const info = getArenaRankInfo(myTrophies);
   const myEntries = state.deck.map(id => ({ id, level: state.owned[id]?.level || 1 }));
@@ -4147,6 +4325,11 @@ const EventSystem = {
   cleanupFns: [],
   tempCardIds: new Set(),
   eventPacks: {},
+  musicAudio: null,
+  musicVolume: 0.26,
+  musicMuted: false,
+  musicHomeOnly: true,
+  innerHtmlMap: new Map(),
 
   isEventActiveNow(ev) {
     if (!ev || ev.enabled === false) return false;
@@ -4197,6 +4380,8 @@ const EventSystem = {
       try { this.cleanupFns.pop()(); } catch (e) {}
     }
     this.loadedScripts.clear();
+    this.innerHtmlMap.clear();
+    this.stopMusic();
     document.querySelectorAll('script[data-event-script]').forEach(s => s.remove());
     // Restore base cards (keep permanent event cards only if owned, or keep permanent registered)
     for (const tid of this.tempCardIds) {
@@ -4266,6 +4451,7 @@ const EventSystem = {
       const vars = Object.entries(ov.cssVars).map(([k, v]) => `${k.replace(/[^a-zA-Z0-9_-]/g,'')}:${sanitizeCss(v)};`).join('');
       cssText += `:root{${vars}}\n`;
     }
+    if (ov.eventScreenCss) cssText += sanitizeCss(ov.eventScreenCss) + '\n';
     if (ov.customCss) cssText += sanitizeCss(ov.customCss) + '\n';
     if (ov.icons && typeof ov.icons === 'object') {
       for (const [k, v] of Object.entries(ov.icons)) {
@@ -4319,6 +4505,7 @@ const EventSystem = {
     }
     // Remove temporary event cards from deck if their event ended
     state.deck = (state.deck || []).filter(id => !!CARDS_BY_ID[id]);
+    updateHUD();
     renderEvents();
     renderHome();
     renderDeck();
@@ -4340,7 +4527,13 @@ const EventSystem = {
       this.zipAssetUrls.set(`${ev.id}:${cleanName}`, bUrl);
       this.globalAssetUrls.set(cleanName, bUrl);
     }
+    if (ev.innerHtml && typeof ev.innerHtml === 'string') {
+      const entry = zip.file(ev.innerHtml.replace(/^\.\//, ''));
+      if (entry) this.innerHtmlMap.set(ev.id, await entry.async('string'));
+      else if (ev.innerHtml.trim().startsWith('<')) this.innerHtmlMap.set(ev.id, ev.innerHtml);
+    }
     this.applyEventOverrides(ev);
+    if (ev.music) this.setupMusic(ev);
     if (ev.script && !this.loadedScripts.has(ev.id)) {
       const sUrl = this.zipAssetUrls.get(`${ev.id}:${ev.script.replace(/^\.\//, '')}`);
       if (sUrl && sUrl.startsWith('blob:')) { this.loadedScripts.add(ev.id); this.injectScript(sUrl, ev); }
@@ -4422,10 +4615,69 @@ const EventSystem = {
     bar.classList.toggle('show', hasItems);
   },
 
+  stopMusic() {
+    if (this.musicAudio) { try { this.musicAudio.pause(); } catch (e) {} this.musicAudio = null; }
+    const bar = document.getElementById('ev-music-bar');
+    if (bar) bar.classList.remove('show');
+  },
+  setupMusic(ev) {
+    this.stopMusic();
+    const cfg = typeof ev.music === 'string' ? { file: ev.music } : (ev.music || {});
+    const primarySrc = cfg.url ? cfg.url : (cfg.file ? this.resolveAsset(ev, cfg.file) : '');
+    const fallbackSrc = cfg.fallbackFile ? this.resolveAsset(ev, cfg.fallbackFile) : '';
+    const src = primarySrc || fallbackSrc;
+    if (!src) return;
+    this.musicVolume = Math.max(0, Math.min(1, Number(cfg.volume ?? 0.26)));
+    this.musicHomeOnly = cfg.homeOnly !== false;
+    const a = new Audio(src);
+    a.loop = cfg.loop !== false;
+    a.volume = this.musicMuted ? 0 : this.musicVolume;
+    if (fallbackSrc && primarySrc !== fallbackSrc) {
+      a.addEventListener('error', () => { if (a.src !== fallbackSrc) { a.src = fallbackSrc; if (!this.musicMuted) a.play().catch(()=>{}); } }, { once: true });
+    }
+    this.musicAudio = a;
+    const bar = document.getElementById('ev-music-bar');
+    const sl = document.getElementById('ev-music-vol');
+    const tog = document.getElementById('btn-ev-music-toggle');
+    if (bar && sl && tog) {
+      bar.classList.add('show');
+      sl.value = String(Math.round(this.musicVolume * 100));
+      tog.textContent = this.musicMuted ? 'מושתק' : 'מוזיקה פעילה';
+      sl.oninput = () => {
+        this.musicVolume = Number(sl.value) / 100;
+        if (this.musicAudio) this.musicAudio.volume = this.musicMuted ? 0 : this.musicVolume;
+      };
+      tog.onclick = () => {
+        this.musicMuted = !this.musicMuted;
+        tog.textContent = this.musicMuted ? 'מושתק' : 'מוזיקה פעילה';
+        if (this.musicAudio) {
+          this.musicAudio.volume = this.musicMuted ? 0 : this.musicVolume;
+          if (!this.musicMuted && !Battle.running) this.musicAudio.play().catch(()=>{});
+          else if (this.musicMuted) this.musicAudio.pause();
+        }
+      };
+    }
+    const tryStart = () => {
+      if (this.musicAudio && !this.musicMuted && (!this.musicHomeOnly || !Battle.running)) {
+        this.musicAudio.play().catch(()=>{});
+      }
+    };
+    tryStart();
+    window.addEventListener('pointerdown', tryStart, { once: true, passive: true });
+  },
+  syncMusicForView(viewName) {
+    if (!this.musicAudio) return;
+    if (viewName === 'battle' && this.musicHomeOnly) {
+      try { this.musicAudio.pause(); } catch (e) {}
+    } else if (!this.musicMuted) {
+      this.musicAudio.volume = this.musicVolume;
+      this.musicAudio.play().catch(()=>{});
+    }
+  },
   injectScript(src, ev) {
     window.SkayEventAPI = {
       GAME_DATA, CARDS_BY_ID, SVG_ICONS, RARITY_ORDER, RARITY_COLOR, Battle,
-      getState: () => state,
+      addCardInstance, getState: () => state,
       getEventProgress: (id) => (state.eventProgress[id] ||= { currency: 0, cleared: [], claimedGifts: [] }),
       grantEventCurrency: (id, amt) => {
         const p = (state.eventProgress[id] ||= { currency: 0, cleared: [], claimedGifts: [] });
@@ -4477,6 +4729,7 @@ function renderEvents() {
           ${svgIco('star', 'ico-sm')} ${escapeHtml(ev.currencyName_he || ev.currencyName || 'אסימוני איבנט')}: <strong>${prog.currency || 0}</strong>
         </div>
       </div>
+      <div id="ev-iframe-wrap-${ev.id}"></div>
       <div id="ev-custom-${ev.id}"></div>
       <div style="font-size:12.5px;font-weight:900;color:var(--gold-bright);">קרבות האיבנט</div>
       <div class="event-section-grid" id="ev-battles-${ev.id}"></div>
@@ -4484,6 +4737,26 @@ function renderEvents() {
       <div class="event-section-grid" id="ev-shop-${ev.id}"></div>`;
     container.appendChild(wrap);
 
+    const rawInner = EventSystem.innerHtmlMap.get(ev.id);
+    if (rawInner) {
+      const iw = document.getElementById(`ev-iframe-wrap-${ev.id}`);
+      const ifr = document.createElement('iframe');
+      ifr.className = 'ev-inner-frame';
+      ifr.sandbox = 'allow-scripts';
+      ifr.srcdoc = rawInner;
+      ifr.onload = () => {
+        try {
+          ifr.contentWindow.postMessage({
+            type: 'skay-event-state',
+            currency: prog.currency || 0,
+            claimedGifts: prog.claimedGifts || [],
+            cleared: prog.cleared || [],
+            battles: ev.battles || []
+          }, '*');
+        } catch (e) {}
+      };
+      iw.appendChild(ifr);
+    }
     if (EventSystem.customHooks[ev.id]) {
       try { EventSystem.customHooks[ev.id](document.getElementById(`ev-custom-${ev.id}`), ev, prog); } catch (e) {}
     }
@@ -4596,6 +4869,33 @@ function onGlobalFriendMessage(msg) {
   box._t = setTimeout(() => { box.style.display = 'none'; }, 4500);
 }
 
+window.addEventListener('message', (e) => {
+  const d = e.data;
+  if (!d || d.type !== 'skay-event-action') return;
+  const ev = EventSystem.events.find(x => x.id === d.eventId) || EventSystem.events[0];
+  if (!ev) return;
+  const prog = (state.eventProgress[ev.id] ||= { currency: 0, cleared: [], claimedGifts: [] });
+  if (d.action === 'claimGift' && d.gift) EventSystem.claimGift(ev.id, d.gift);
+  else if (d.action === 'openPack' && d.packId) EventSystem.openCustomEventPack(ev.id, d.packId);
+  else if (d.action === 'startBattle' && typeof d.battleIndex === 'number') {
+    const b = (ev.battles || [])[d.battleIndex];
+    if (!b) return;
+    if (state.deck.length !== 5) { showToast('בחר 5 קלפים בדק קודם!'); switchView('deck'); return; }
+    Battle.start({ mode: 'event', enemyEntries: b.enemies || [], isBoss: !!b.isBoss, eventMeta: { ev, battle: b, idx: d.battleIndex } });
+  }
+  if (e.source && typeof e.source.postMessage === 'function') {
+    try {
+      e.source.postMessage({
+        type: 'skay-event-state',
+        currency: prog.currency || 0,
+        claimedGifts: prog.claimedGifts || [],
+        cleared: prog.cleared || [],
+        battles: ev.battles || []
+      }, '*');
+    } catch (err) {}
+  }
+});
+
 function switchView(name) {
   document.body.classList.toggle('in-battle', name === 'battle');
   document.querySelectorAll('.view-screen').forEach(v => v.classList.remove('active'));
@@ -4604,6 +4904,7 @@ function switchView(name) {
     const btn = document.getElementById(`nav-${n}`);
     if (btn) btn.classList.toggle('active', n === name);
   });
+  if (typeof EventSystem !== 'undefined') EventSystem.syncMusicForView(name);
 }
 
 document.getElementById('hud-user-pill').addEventListener('click', openSettingsModal);
