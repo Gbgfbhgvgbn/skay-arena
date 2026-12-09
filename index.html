@@ -1509,6 +1509,10 @@ AssetEngine.resolvedUrlCache = new Map();
 
 const CardImgLoader = {
   io: null,
+  activeCount: 0,
+  maxConcurrent: 12,
+  pending: [],
+  scrollBound: false,
 
   getPrimaryUrl(framedPath) {
     if (!framedPath) return '';
@@ -1525,14 +1529,12 @@ const CardImgLoader = {
     if (!framedPath) return [];
     const norm = AssetEngine.normalizeRel(framedPath);
     const out = [];
-    // If we haven't confirmed assets/ prefix yet, try stripped & legacy paths
     if (AssetEngine.discoveredPrefix === null && !AssetEngine.blobMap.size) {
       const stripped = norm.replace(/^assets\//i, '');
       const legacy = stripped.replace(/^cards\//i, 'framed_cards/');
       if (stripped !== norm) out.push(stripped);
       if (legacy !== stripped && legacy !== norm) out.push(legacy);
     }
-    // Also allow jpg/webp fallback if png is missing
     const base = (AssetEngine.discoveredPrefix || '') + norm;
     if (/\.png$/i.test(base)) {
       out.push(base.replace(/\.png$/i, '.jpg'));
@@ -1544,34 +1546,101 @@ const CardImgLoader = {
   },
 
   ensureObserver() {
+    if (!this.scrollBound) {
+      this.scrollBound = true;
+      const grid = document.getElementById('collection-grid');
+      if (grid) {
+        let raf = 0;
+        grid.addEventListener('scroll', () => {
+          if (raf) return;
+          raf = requestAnimationFrame(() => {
+            raf = 0;
+            this.scanVisible(grid);
+          });
+        }, { passive: true });
+      }
+    }
     if (this.io || typeof IntersectionObserver === 'undefined') return;
     this.io = new IntersectionObserver((entries) => {
       for (const ent of entries) {
         if (!ent.isIntersecting) continue;
         const img = ent.target;
         this.io.unobserve(img);
-        this.activate(img);
+        this.enqueueDirect(img, Number(img.dataset.priority || '2'));
       }
-    }, { rootMargin: '280px 0px' });
+    }, { rootMargin: '320px 0px' });
   },
 
-  activate(img) {
+  isNearViewport(el) {
+    if (!el || !el.isConnected) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return false;
+    return r.bottom >= -150 && r.top <= (window.innerHeight || 900) + 320;
+  },
+
+  enqueueDirect(img, prio = 2) {
     if (!img || !img.isConnected) return;
     const fp = img.dataset.framedPath;
     if (!fp) return;
-    if (img.dataset.activated === fp) {
-      if (img.complete && img.naturalWidth > 0) handleCardImgLoad(img, fp);
+    if (img.classList.contains('loaded')) return;
+    if (img.complete && img.naturalWidth > 0 && img.getAttribute('src')) {
+      handleCardImgLoad(img, fp);
       return;
     }
+    if (img.dataset.activated === fp) return;
     img.dataset.activated = fp;
+    // Instant if cached/blob or priority <= 1
+    const isCached = AssetEngine.resolvedUrlCache?.has(fp)
+      || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp));
+    if (isCached || prio <= 1) {
+      this.startImg(img, fp, false);
+      return;
+    }
+    this.pending.push({ img, fp, prio });
+    this.pump();
+  },
+
+  startImg(img, fp, countSlot = true) {
+    if (!img || !img.isConnected) return;
     const url = this.getPrimaryUrl(fp);
     if (!url) return;
+    if (countSlot) {
+      this.activeCount++;
+      img.dataset.countedSlot = '1';
+    }
     if (img.getAttribute('src') !== url) {
       img.src = url;
     }
     if (img.complete && img.naturalWidth > 0) {
       handleCardImgLoad(img, fp);
     }
+  },
+
+  releaseSlot(img) {
+    if (img && img.dataset.countedSlot === '1') {
+      delete img.dataset.countedSlot;
+      this.activeCount = Math.max(0, this.activeCount - 1);
+      this.pump();
+    }
+  },
+
+  pump() {
+    while (this.activeCount < this.maxConcurrent && this.pending.length > 0) {
+      const job = this.pending.shift();
+      if (!job.img.isConnected || job.img.classList.contains('loaded')) continue;
+      this.startImg(job.img, job.fp, true);
+    }
+  },
+
+  scanVisible(root = document) {
+    if (!root) return;
+    root.querySelectorAll('img.card-img[data-framed-path]').forEach(img => {
+      if (img.classList.contains('loaded') || img.dataset.activated) return;
+      if (this.isNearViewport(img)) {
+        if (this.io) this.io.unobserve(img);
+        this.enqueueDirect(img, Number(img.dataset.priority || '2'));
+      }
+    });
   },
 
   scan(root = document) {
@@ -1583,9 +1652,11 @@ const CardImgLoader = {
       const fp = img.dataset.framedPath;
       if (!fp) return;
       const prio = Number(img.dataset.priority || '2');
-      // Priority 1 (deck, home, battle, pack, inspector) or cached: load immediately
-      if (prio <= 1 || AssetEngine.resolvedUrlCache?.has(fp) || !this.io) {
-        this.activate(img);
+      const isCached = AssetEngine.resolvedUrlCache?.has(fp)
+        || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp));
+      if (prio <= 1 || isCached || this.isNearViewport(img) || !this.io) {
+        if (this.io) this.io.unobserve(img);
+        this.enqueueDirect(img, prio);
       } else {
         this.io.observe(img);
       }
@@ -1602,12 +1673,25 @@ function handleCardImgError(img, framedPath) {
     img.src = fallbacks[idx];
     return;
   }
+  // 1 network-burst recovery retry on primary URL after 1s
+  if (!img.dataset.netRetried) {
+    img.dataset.netRetried = '1';
+    const primary = CardImgLoader.getPrimaryUrl(framedPath);
+    setTimeout(() => {
+      if (!img.isConnected || img.classList.contains('loaded')) { CardImgLoader.releaseSlot(img); return; }
+      img.removeAttribute('src');
+      img.src = primary;
+    }, 900);
+    return;
+  }
+  CardImgLoader.releaseSlot(img);
   const fb = img.nextElementSibling;
   if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
 }
 
 function handleCardImgLoad(img, framedPath) {
   if (!img) return;
+  CardImgLoader.releaseSlot(img);
   img.style.display = 'block';
   if (!img.classList.contains('loaded')) {
     requestAnimationFrame(() => {
@@ -5421,7 +5505,11 @@ function switchView(name) {
   });
   if (typeof EventSystem !== 'undefined') EventSystem.syncMusicForView(name);
   if (name === 'deck' || name === 'events' || name === 'home') {
-    requestAnimationFrame(() => CardImgLoader.scan(document.getElementById(`view-${name}`)));
+    requestAnimationFrame(() => {
+      const vEl = document.getElementById(`view-${name}`);
+      CardImgLoader.scan(vEl);
+      CardImgLoader.scanVisible(vEl);
+    });
   }
 }
 
@@ -5432,7 +5520,7 @@ document.getElementById('folder-picker-input').addEventListener('change', (e) =>
   const count = AssetEngine.indexFileList(e.target.files || []);
   if (count > 0) {
     AssetEngine.resolvedUrlCache.clear();
-    document.querySelectorAll('img.card-img').forEach(im => { delete im.dataset.activated; delete im.dataset.fbIdx; im.classList.remove('loaded'); });
+    document.querySelectorAll('img.card-img').forEach(im => { delete im.dataset.activated; delete im.dataset.fbIdx; delete im.dataset.netRetried; delete im.dataset.countedSlot; im.classList.remove('loaded'); });
     showToast(`נטענו ${count} קבצי תמונה/אנימציה בהצלחה!`);
     renderHome(); renderDeck(); renderCollection();
     if (Battle.running) Battle.renderArenaCards();
