@@ -1509,8 +1509,8 @@ AssetEngine.resolvedUrlCache = new Map();
 
 const CardImgLoader = {
   io: null,
-  activeCount: 0,
-  maxConcurrent: 12,
+  activeImgs: new Set(),
+  maxConcurrent: 14,
   pending: [],
   scrollBound: false,
 
@@ -1543,6 +1543,19 @@ const CardImgLoader = {
       out.push(base.replace(/\.jpe?g$/i, '.png'));
     }
     return [...new Set(out)];
+  },
+
+  pruneActive() {
+    for (const img of this.activeImgs) {
+      if (!img || !img.isConnected || img.classList.contains('loaded')) {
+        this.activeImgs.delete(img);
+      }
+    }
+  },
+
+  resetPending() {
+    this.pending = this.pending.filter(j => j.img && j.img.isConnected && !j.img.classList.contains('loaded'));
+    this.pruneActive();
   },
 
   ensureObserver() {
@@ -1589,7 +1602,6 @@ const CardImgLoader = {
     }
     if (img.dataset.activated === fp) return;
     img.dataset.activated = fp;
-    // Instant if cached/blob or priority <= 1
     const isCached = AssetEngine.resolvedUrlCache?.has(fp)
       || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp));
     if (isCached || prio <= 1) {
@@ -1600,13 +1612,18 @@ const CardImgLoader = {
     this.pump();
   },
 
-  startImg(img, fp, countSlot = true) {
+  startImg(img, fp, trackSlot = true) {
     if (!img || !img.isConnected) return;
     const url = this.getPrimaryUrl(fp);
     if (!url) return;
-    if (countSlot) {
-      this.activeCount++;
-      img.dataset.countedSlot = '1';
+    if (trackSlot) {
+      this.activeImgs.add(img);
+      setTimeout(() => {
+        if (this.activeImgs.has(img)) {
+          this.activeImgs.delete(img);
+          this.pump();
+        }
+      }, 4500);
     }
     if (img.getAttribute('src') !== url) {
       img.src = url;
@@ -1617,35 +1634,44 @@ const CardImgLoader = {
   },
 
   releaseSlot(img) {
-    if (img && img.dataset.countedSlot === '1') {
-      delete img.dataset.countedSlot;
-      this.activeCount = Math.max(0, this.activeCount - 1);
+    if (img && this.activeImgs.delete(img)) {
       this.pump();
     }
   },
 
   pump() {
-    while (this.activeCount < this.maxConcurrent && this.pending.length > 0) {
+    this.pruneActive();
+    while (this.activeImgs.size < this.maxConcurrent && this.pending.length > 0) {
       const job = this.pending.shift();
-      if (!job.img.isConnected || job.img.classList.contains('loaded')) continue;
+      if (!job.img || !job.img.isConnected || job.img.classList.contains('loaded')) continue;
       this.startImg(job.img, job.fp, true);
     }
   },
 
   scanVisible(root = document) {
     if (!root) return;
+    this.pruneActive();
     root.querySelectorAll('img.card-img[data-framed-path]').forEach(img => {
-      if (img.classList.contains('loaded') || img.dataset.activated) return;
+      if (img.classList.contains('loaded')) return;
+      const fp = img.dataset.framedPath;
+      if (!fp) return;
+      if (img.complete && img.naturalWidth > 0 && img.getAttribute('src')) {
+        handleCardImgLoad(img, fp);
+        return;
+      }
+      if (img.dataset.activated) return;
       if (this.isNearViewport(img)) {
         if (this.io) this.io.unobserve(img);
         this.enqueueDirect(img, Number(img.dataset.priority || '2'));
       }
     });
+    this.pump();
   },
 
   scan(root = document) {
     if (!root) return;
     this.ensureObserver();
+    this.resetPending();
     const imgs = root.querySelectorAll('img.card-img[data-framed-path]');
     imgs.forEach(img => {
       if (img.classList.contains('loaded')) return;
@@ -1673,7 +1699,6 @@ function handleCardImgError(img, framedPath) {
     img.src = fallbacks[idx];
     return;
   }
-  // 1 network-burst recovery retry on primary URL after 1s
   if (!img.dataset.netRetried) {
     img.dataset.netRetried = '1';
     const primary = CardImgLoader.getPrimaryUrl(framedPath);
@@ -1697,6 +1722,9 @@ function handleCardImgLoad(img, framedPath) {
     requestAnimationFrame(() => {
       if (img.isConnected) img.classList.add('loaded');
     });
+    setTimeout(() => {
+      if (img.isConnected && !img.classList.contains('loaded')) img.classList.add('loaded');
+    }, 80);
   }
   const fb = img.nextElementSibling;
   if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
@@ -5509,6 +5537,7 @@ function switchView(name) {
       const vEl = document.getElementById(`view-${name}`);
       CardImgLoader.scan(vEl);
       CardImgLoader.scanVisible(vEl);
+      setTimeout(() => CardImgLoader.scanVisible(vEl), 60);
     });
   }
 }
