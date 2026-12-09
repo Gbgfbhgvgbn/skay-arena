@@ -1591,13 +1591,15 @@ AssetEngine.resolvedUrlCache = new Map();
 
 const CardImgLoader = {
   bgStarted: false,
-  bgQueue: [],
-  bgActive: 0,
-  bgMaxConcurrent: 6,
-  domQueue: [],
-  domActive: 0,
-  domMaxConcurrent: 6,
+  queue: [],
+  queuedSet: new Set(),
+  inFlight: new Set(),
+  retryCounts: new Map(),
+  failedFinal: new Set(),
+  maxConcurrent: 6,
+  _scrollTimer: null,
   _io: null,
+  discoveredExt: null,
 
   getPrimaryUrl(framedPath) {
     if (!framedPath) return '';
@@ -1607,13 +1609,19 @@ const CardImgLoader = {
     if (AssetEngine.resolvedUrlCache?.has(framedPath)) {
       return AssetEngine.resolvedUrlCache.get(framedPath);
     }
-    return AssetEngine.resolve(framedPath);
+    let url = AssetEngine.resolve(framedPath);
+    if (this.discoveredExt && /\.(png|jpe?g|webp)$/i.test(url)) {
+      // Only swap if primary extension isn't already known to work
+    }
+    return url;
   },
 
-  getErrorFallbacks(framedPath) {
+  getCandidates(framedPath) {
     if (!framedPath) return [];
-    const norm = AssetEngine.normalizeRel(framedPath);
     const out = [];
+    const primary = this.getPrimaryUrl(framedPath);
+    if (primary) out.push(primary);
+    const norm = AssetEngine.normalizeRel(framedPath);
     if (AssetEngine.discoveredPrefix === null && !AssetEngine.blobMap.size) {
       const stripped = norm.replace(/^assets\//i, '');
       const legacy = stripped.replace(/^cards\//i, 'framed_cards/');
@@ -1622,193 +1630,208 @@ const CardImgLoader = {
     }
     const base = (AssetEngine.discoveredPrefix || '') + norm;
     if (/\.png$/i.test(base)) {
-      out.push(base.replace(/\.png$/i, '.jpg'));
-      out.push(base.replace(/\.png$/i, '.webp'));
+      if (this.discoveredExt === '.jpg') out.unshift(base.replace(/\.png$/i, '.jpg'));
+      else out.push(base.replace(/\.png$/i, '.jpg'));
+      if (this.discoveredExt === '.webp') out.unshift(base.replace(/\.png$/i, '.webp'));
+      else out.push(base.replace(/\.png$/i, '.webp'));
     } else if (/\.jpe?g$/i.test(base)) {
       out.push(base.replace(/\.jpe?g$/i, '.png'));
+      out.push(base.replace(/\.jpe?g$/i, '.webp'));
     }
-    return [...new Set(out)];
+    return [...new Set(out.filter(Boolean))];
   },
 
-  ensureObserver() {
-    if (this._io || typeof IntersectionObserver === 'undefined') return;
-    this._io = new IntersectionObserver((entries) => {
-      let added = false;
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        const img = entry.target;
-        this._io.unobserve(img);
-        if (!img.classList.contains('loaded') && !img.dataset.loadingNow) {
-          this.enqueueDomImg(img, true);
-          added = true;
-        }
+  getErrorFallbacks(framedPath) {
+    const cands = this.getCandidates(framedPath);
+    return cands.slice(1);
+  },
+
+  isResolved(fp) {
+    if (!fp) return false;
+    return AssetEngine.resolvedUrlCache.has(fp)
+      || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp));
+  },
+
+  applyResolvedToDom(fp, url) {
+    if (!fp || !url) return;
+    document.querySelectorAll('img.card-img[data-framed-path]').forEach(el => {
+      if (el.dataset.framedPath !== fp) return;
+      if (el.getAttribute('src') !== url) el.src = url;
+      if (!el.classList.contains('loaded')) {
+        el.style.display = 'block';
+        el.classList.add('loaded');
+        if (!el.dataset.noClimb) el.classList.add('climb-in');
       }
-      if (added) this.pumpDom();
-    }, { rootMargin: '500px 250px' });
+      const fb = el.nextElementSibling;
+      if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
+    });
   },
 
-  enqueueDomImg(img, front = false) {
-    if (!img || !img.isConnected || img.classList.contains('loaded')) return;
-    const fp = img.dataset.framedPath;
-    if (!fp) return;
-    if (AssetEngine.resolvedUrlCache.has(fp) || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp))) {
-      const target = this.getPrimaryUrl(fp);
-      if (target && img.getAttribute('src') !== target) img.src = target;
-      if (img.complete && img.naturalWidth > 0) handleCardImgLoad(img, fp, true);
+  enqueue(fp, front = false) {
+    if (!fp || this.isResolved(fp) || this.inFlight.has(fp)) {
+      if (front && this.queuedSet.has(fp)) {
+        const idx = this.queue.indexOf(fp);
+        if (idx > 0) { this.queue.splice(idx, 1); this.queue.unshift(fp); }
+      }
       return;
     }
-    if (img.dataset.loadingNow || img.dataset.queuedDom) {
+    if (this.queuedSet.has(fp)) {
       if (front) {
-        const idx = this.domQueue.indexOf(img);
-        if (idx > 0) { this.domQueue.splice(idx, 1); this.domQueue.unshift(img); }
+        const idx = this.queue.indexOf(fp);
+        if (idx > 0) { this.queue.splice(idx, 1); this.queue.unshift(fp); }
       }
       return;
     }
-    img.dataset.queuedDom = '1';
-    if (front) this.domQueue.unshift(img);
-    else this.domQueue.push(img);
+    this.queuedSet.add(fp);
+    if (front) this.queue.unshift(fp);
+    else this.queue.push(fp);
   },
 
-  pumpDom() {
-    while (this.domActive < this.domMaxConcurrent && this.domQueue.length > 0) {
-      const img = this.domQueue.shift();
-      if (!img || !img.isConnected || img.classList.contains('loaded')) {
-        if (img) delete img.dataset.queuedDom;
-        continue;
-      }
-      delete img.dataset.queuedDom;
-      const fp = img.dataset.framedPath;
-      if (!fp) continue;
-      const target = this.getPrimaryUrl(fp);
-      if (!target) continue;
-      img.dataset.loadingNow = '1';
-      this.domActive++;
-      img.src = target;
-      if (img.complete && img.naturalWidth > 0) {
-        handleCardImgLoad(img, fp, true);
-      }
+  probeLoad(fp) {
+    const cands = this.getCandidates(fp);
+    if (!cands.length) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      let idx = 0;
+      const tryNext = () => {
+        if (idx >= cands.length) { resolve(null); return; }
+        const url = cands[idx++];
+        const im = new Image();
+        im.decoding = 'async';
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          im.onload = im.onerror = null;
+          tryNext();
+        }, 5500);
+        im.onload = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (im.naturalWidth > 0) {
+            const m = url.match(/\.(png|jpe?g|webp)(?:\?|$)/i);
+            if (m && !this.discoveredExt) this.discoveredExt = '.' + m[1].toLowerCase().replace('jpeg', 'jpg');
+            resolve(url);
+          } else {
+            tryNext();
+          }
+        };
+        im.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          tryNext();
+        };
+        im.src = url;
+      };
+      tryNext();
+    });
+  },
+
+  pump() {
+    while (this.inFlight.size < this.maxConcurrent && this.queue.length > 0) {
+      const fp = this.queue.shift();
+      this.queuedSet.delete(fp);
+      if (!fp || this.isResolved(fp) || this.inFlight.has(fp)) continue;
+      this.inFlight.add(fp);
+      this.probeLoad(fp).then((loadedUrl) => {
+        this.inFlight.delete(fp);
+        if (loadedUrl) {
+          this.retryCounts.delete(fp);
+          this.failedFinal.delete(fp);
+          AssetEngine.resolvedUrlCache.set(fp, loadedUrl);
+          AssetEngine.recordSuccess(fp, loadedUrl);
+          this.applyResolvedToDom(fp, loadedUrl);
+        } else {
+          const tries = (this.retryCounts.get(fp) || 0) + 1;
+          this.retryCounts.set(fp, tries);
+          if (tries <= 3) {
+            setTimeout(() => {
+              if (!this.isResolved(fp)) {
+                this.enqueue(fp, false);
+                this.pump();
+              }
+            }, 1800 * tries);
+          } else {
+            this.failedFinal.add(fp);
+          }
+        }
+        setTimeout(() => this.pump(), 15);
+      });
     }
   },
 
-  releaseDomSlot(img) {
-    if (img && img.dataset.loadingNow) {
-      delete img.dataset.loadingNow;
-      this.domActive = Math.max(0, this.domActive - 1);
-      setTimeout(() => this.pumpDom(), 10);
-    }
+  ensureScrollListeners() {
+    if (this._scrollBound) return;
+    this._scrollBound = true;
+    const onScroll = () => {
+      clearTimeout(this._scrollTimer);
+      this._scrollTimer = setTimeout(() => this.prioritizeVisible(), 100);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
   },
 
-  scan(root = document) {
+  prioritizeVisible(root = document) {
     if (!root) return;
-    this.ensureObserver();
     const vw = window.innerWidth || 1200;
     const vh = window.innerHeight || 800;
+    const nearPaths = [];
+    const farPaths = [];
     root.querySelectorAll('img.card-img[data-framed-path]').forEach(img => {
       const fp = img.dataset.framedPath;
       if (!fp) return;
-      if (AssetEngine.resolvedUrlCache.has(fp) || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp))) {
-        const target = this.getPrimaryUrl(fp);
-        if (target && img.getAttribute('src') !== target) img.src = target;
-        if (img.complete && img.naturalWidth > 0) handleCardImgLoad(img, fp, true);
-        return;
-      }
-      if (img.getAttribute('src')) {
-        if (img.complete && img.naturalWidth > 0) handleCardImgLoad(img, fp, true);
+      if (this.isResolved(fp)) {
+        const url = this.getPrimaryUrl(fp);
+        this.applyResolvedToDom(fp, url);
         return;
       }
       const rect = img.getBoundingClientRect();
-      const near = rect.width > 0 && rect.bottom >= -200 && rect.top <= vh + 400 && rect.right >= -200 && rect.left <= vw + 400;
-      this.enqueueDomImg(img, near);
-      if (!near && this._io) this._io.observe(img);
+      const isNear = rect.width > 0 && rect.bottom >= -250 && rect.top <= vh + 450 && rect.right >= -250 && rect.left <= vw + 450;
+      if (isNear) nearPaths.push(fp);
+      else farPaths.push(fp);
     });
-    this.pumpDom();
+    // Push far first, then near to front (in reverse so first visible is at index 0)
+    farPaths.forEach(fp => this.enqueue(fp, false));
+    for (let i = nearPaths.length - 1; i >= 0; i--) {
+      this.enqueue(nearPaths[i], true);
+    }
+    this.pump();
+  },
+
+  scan(root = document) {
+    this.ensureScrollListeners();
+    this.prioritizeVisible(root);
   },
 
   scanVisible(root = document) {
-    this.scan(root);
+    this.prioritizeVisible(root);
   },
 
   prefetchOwnedCards() {
     if (this.bgStarted || typeof GAME_DATA === 'undefined') return;
     this.bgStarted = true;
-    const seen = new Set();
-    const pushPath = (fp) => {
-      if (!fp || seen.has(fp) || AssetEngine.resolvedUrlCache.has(fp)) return;
-      if (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp)) return;
-      seen.add(fp);
-      this.bgQueue.push(fp);
-    };
+    this.ensureScrollListeners();
     if (typeof getDeckEntriesFromState === 'function') {
-      getDeckEntriesFromState().forEach(e => { const c = CARDS_BY_ID[e.id]; if (c) pushPath(c.framed_file); });
+      getDeckEntriesFromState().forEach(e => { const c = CARDS_BY_ID[e.id]; if (c) this.enqueue(c.framed_file, true); });
     }
     if (typeof state !== 'undefined' && Array.isArray(state.cardInstances)) {
-      state.cardInstances.forEach(inst => { const c = CARDS_BY_ID[inst.id]; if (c) pushPath(c.framed_file); });
+      state.cardInstances.forEach(inst => { const c = CARDS_BY_ID[inst.id]; if (c) this.enqueue(c.framed_file, false); });
     }
-    (GAME_DATA.cards || []).forEach(c => pushPath(c.framed_file));
-    this.pumpBg();
-  },
-
-  pumpBg() {
-    while (this.bgActive < this.bgMaxConcurrent && this.bgQueue.length > 0) {
-      const fp = this.bgQueue.shift();
-      if (AssetEngine.resolvedUrlCache.has(fp)) continue;
-      this.bgActive++;
-      const url = this.getPrimaryUrl(fp);
-      const probe = new Image();
-      probe.decoding = 'async';
-      const done = () => {
-        this.bgActive = Math.max(0, this.bgActive - 1);
-        setTimeout(() => this.pumpBg(), 30);
-      };
-      probe.onload = () => {
-        AssetEngine.resolvedUrlCache.set(fp, url);
-        AssetEngine.recordSuccess(fp, url);
-        document.querySelectorAll(`img.card-img[data-framed-path="${CSS.escape(fp)}"]`).forEach(el => {
-          if (!el.classList.contains('loaded')) {
-            el.src = url;
-            if (el.complete && el.naturalWidth > 0) handleCardImgLoad(el, fp, false);
-          }
-        });
-        done();
-      };
-      probe.onerror = done;
-      probe.src = url;
-    }
+    (GAME_DATA.cards || []).forEach(c => this.enqueue(c.framed_file, false));
+    this.pump();
   }
 };
 
 function handleCardImgError(img, framedPath) {
   if (!img || !framedPath) return;
-  const fallbacks = CardImgLoader.getErrorFallbacks(framedPath);
-  const idx = Number(img.dataset.fbIdx || '0');
-  if (idx < fallbacks.length) {
-    img.dataset.fbIdx = String(idx + 1);
-    img.src = fallbacks[idx];
-    return;
+  if (!CardImgLoader.isResolved(framedPath)) {
+    CardImgLoader.enqueue(framedPath, true);
+    CardImgLoader.pump();
   }
-  const retries = Number(img.dataset.netRetried || '0');
-  if (retries < 2) {
-    img.dataset.netRetried = String(retries + 1);
-    const primary = CardImgLoader.getPrimaryUrl(framedPath);
-    CardImgLoader.releaseDomSlot(img);
-    setTimeout(() => {
-      if (!img.isConnected || img.classList.contains('loaded')) return;
-      img.dataset.fbIdx = '0';
-      img.removeAttribute('src');
-      CardImgLoader.enqueueDomImg(img, false);
-      CardImgLoader.pumpDom();
-    }, 1200 * (retries + 1));
-    return;
-  }
-  CardImgLoader.releaseDomSlot(img);
-  img.dataset.failed = '1';
-  const fb = img.nextElementSibling;
-  if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
 }
 
 function handleCardImgLoad(img, framedPath, fromSync = false) {
   if (!img) return;
-  CardImgLoader.releaseDomSlot(img);
   delete img.dataset.failed;
   img.style.display = 'block';
   if (!img.classList.contains('loaded')) {
@@ -1819,7 +1842,7 @@ function handleCardImgLoad(img, framedPath, fromSync = false) {
   }
   const fb = img.nextElementSibling;
   if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
-  if (framedPath && img.src) {
+  if (framedPath && img.src && img.naturalWidth > 0) {
     AssetEngine.resolvedUrlCache.set(framedPath, img.src);
     AssetEngine.recordSuccess(framedPath, img.src);
   }
