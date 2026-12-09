@@ -1590,7 +1590,26 @@ const CardImgLoader = {
           ? `Cards cached on device (${this.okCount}/${this.totalTarget})`
           : `הקלפים נשמרו במכשיר (${this.okCount}/${this.totalTarget})`;
         clearTimeout(this._hideT);
-        this._hideT = setTimeout(() => bar.classList.remove('active'), 2200);
+        if (this.okCount < this.totalTarget) {
+          txt.textContent = (typeof state !== 'undefined' && state.lang === 'en')
+            ? `Loaded ${this.okCount}/${this.totalTarget} cards`
+            : `נטענו ${this.okCount}/${this.totalTarget} קלפים`;
+          if (!document.getElementById('btn-card-cache-retry')) {
+            const rb = document.createElement('button');
+            rb.id = 'btn-card-cache-retry';
+            rb.className = 'btn';
+            rb.style.cssText = 'padding:2px 8px;font-size:10px;min-height:0;';
+            rb.textContent = (typeof state !== 'undefined' && state.lang === 'en') ? 'Retry' : 'נסה שוב';
+            rb.onclick = () => {
+              rb.remove();
+              this.retryFailed();
+            };
+            bar.appendChild(rb);
+          }
+        } else {
+          document.getElementById('btn-card-cache-retry')?.remove();
+          this._hideT = setTimeout(() => bar.classList.remove('active'), 2200);
+        }
       } else {
         bar.classList.remove('active');
       }
@@ -1666,7 +1685,7 @@ const CardImgLoader = {
       for (let pass = 0; pass < 2; pass++) {
         for (const cand of cands) {
           try {
-            const res = await fetch(cand, { cache: 'force-cache' });
+            const res = await fetch(cand, { cache: pass === 0 ? 'default' : 'no-cache' });
             if (!res.ok) continue;
             const ctype = (res.headers.get('content-type') || '').toLowerCase();
             if (ctype.includes('text/html')) continue;
@@ -1693,6 +1712,22 @@ const CardImgLoader = {
     } finally {
       this.inFlight.delete(framedPath);
     }
+  },
+
+  retryFailed() {
+    const failedPaths = [];
+    for (const fp of this.queuedPaths) {
+      if (!AssetEngine.resolvedUrlCache.has(fp) && !(typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp))) {
+        failedPaths.push(fp);
+      }
+    }
+    if (!failedPaths.length) return;
+    for (const fp of failedPaths) {
+      this.queuedPaths.delete(fp);
+      this.totalTarget = Math.max(0, this.totalTarget - 1);
+      this.doneCount = Math.max(0, this.doneCount - 1);
+    }
+    for (const fp of failedPaths) this.enqueue(fp, 1);
   },
 
   enqueue(framedPath, priority = 2) {
@@ -5780,7 +5815,7 @@ function onLoggedInReady() {
   document.body.classList.remove('is-admin');
   switchView('home');
   applyLanguageUI();
-  ensureDailyEnergy(); ensureDailyCoins(true); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderLevels(); renderFriends(); renderShop();
+  ensureDailyEnergy(); ensureDailyCoins(true); updateHUD(); renderHome(); renderDeck(); renderCollection(); renderLevels(); renderFriends(); renderShop(); CardImgLoader.prefetchOwnedCards();
   Cloud.execAuthority('syncDaily').then(srv => {
     if (srv && srv.state) {
       applyDocToState(srv.state);
