@@ -219,7 +219,7 @@
     position: relative; overflow: visible;
     border: none; box-shadow: none; background: transparent;
   }
-  .menu-svg-wrap svg { width: 72%; height: 72%; max-height: 100%; }
+  .menu-svg-wrap svg { width: 86%; height: 86%; max-height: 100%; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.55)); overflow: visible; }
   .menu-tile-img {
     width: 100%; height: 100%; object-fit: contain; display: block;
     filter: drop-shadow(0 5px 10px rgba(0,0,0,0.5));
@@ -980,15 +980,45 @@
       <div class="menu-tile" id="tile-deck">
         <div class="menu-tile-glow"></div>
         <div class="menu-svg-wrap" data-menu-key="deck">
-          <img class="menu-tile-img" id="menu-img-deck" src="assets/menu/deck.png" alt="deck" onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
-          <svg viewBox="0 0 96 96" fill="none">
+          <svg viewBox="0 0 120 100" fill="none">
             <defs>
-              <linearGradient id="gCard1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
-              <linearGradient id="gCard2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient>
+              <linearGradient id="mDeckGlow" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047" stop-opacity="0.35"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></linearGradient>
+              <linearGradient id="mDeckBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient>
+              <linearGradient id="mDeckEm" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="55%" stop-color="#059669"/><stop offset="100%" stop-color="#064e3b"/></linearGradient>
+              <linearGradient id="mDeckGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient>
+              <linearGradient id="mDeckCore" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#451a03"/><stop offset="100%" stop-color="#1c0d04"/></linearGradient>
+              <linearGradient id="mDeckGem" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f472b6"/><stop offset="50%" stop-color="#a855f7"/><stop offset="100%" stop-color="#3b0764"/></linearGradient>
             </defs>
-            <rect x="14" y="20" width="42" height="58" rx="7" transform="rotate(-12 35 49)" fill="url(#gCard2)" stroke="#bfdbfe" stroke-width="2.5"/>
-            <rect x="34" y="16" width="46" height="64" rx="8" transform="rotate(6 57 48)" fill="url(#gCard1)" stroke="#fef3c7" stroke-width="3"/>
-            <path d="M57 34l4.5 9.5 10.5 1.5-7.6 7.4 1.8 10.4L57 57.8l-9.2 5 1.8-10.4-7.6-7.4 10.5-1.5L57 34z" fill="#78350f"/>
+            <ellipse cx="60" cy="56" rx="46" ry="34" fill="url(#mDeckGlow)"/>
+            <!-- Left card -->
+            <g transform="rotate(-16 42 56)">
+              <rect x="16" y="20" width="44" height="62" rx="7" fill="url(#mDeckBlue)" stroke="#0b131e" stroke-width="3"/>
+              <rect x="20" y="24" width="36" height="54" rx="4.5" fill="#0f172a" stroke="#7dd3fc" stroke-width="1.5"/>
+              <path d="M38 35l6 10-6 10-6-10 6-10z" fill="#38bdf8" opacity="0.85"/>
+            </g>
+            <!-- Right card -->
+            <g transform="rotate(16 78 56)">
+              <rect x="60" y="20" width="44" height="62" rx="7" fill="url(#mDeckEm)" stroke="#0b131e" stroke-width="3"/>
+              <rect x="64" y="24" width="36" height="54" rx="4.5" fill="#062e24" stroke="#6ee7b7" stroke-width="1.5"/>
+              <circle cx="82" cy="46" r="9" fill="#34d399" opacity="0.85"/>
+            </g>
+            <!-- Center Hero Legend Card -->
+            <g>
+              <rect x="35" y="10" width="50" height="72" rx="8" fill="url(#mDeckGold)" stroke="#0b131e" stroke-width="3.2"/>
+              <rect x="39.5" y="14.5" width="41" height="63" rx="5" fill="url(#mDeckCore)" stroke="#fef08a" stroke-width="1.6"/>
+              <!-- Top Ribbon -->
+              <rect x="42" y="17" width="36" height="8" rx="3" fill="#b45309" stroke="#fde047" stroke-width="1"/>
+              <!-- Center Arcane Gem -->
+              <polygon points="60,29 73,43 60,57 47,43" fill="url(#mDeckGem)" stroke="#fde047" stroke-width="2"/>
+              <polygon points="60,33 68,43 60,53 52,43" fill="#f9a8d4" opacity="0.55"/>
+              <polygon points="60,29 66,38 54,38" fill="#ffffff" opacity="0.45"/>
+              <!-- Bottom Stat Pips -->
+              <rect x="43" y="63" width="14" height="8" rx="4" fill="#dc2626" stroke="#0b131e" stroke-width="1.4"/>
+              <rect x="63" y="63" width="14" height="8" rx="4" fill="#d97706" stroke="#0b131e" stroke-width="1.4"/>
+            </g>
+            <!-- Sparkles -->
+            <path d="M20 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5z" fill="#fef08a"/>
+            <path d="M99 18l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6 1.6-4z" fill="#7dd3fc"/>
           </svg>
         </div>
         <div>
@@ -1001,17 +1031,40 @@
       <div class="menu-tile" id="tile-levels">
         <div class="menu-tile-glow"></div>
         <div class="menu-svg-wrap" data-menu-key="levels">
-          <img class="menu-tile-img" id="menu-img-levels" src="assets/menu/levels.png" alt="levels" onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
-          <svg viewBox="0 0 96 96" fill="none">
+          <svg viewBox="0 0 120 100" fill="none">
             <defs>
-              <linearGradient id="gSword" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>
-              <linearGradient id="gShield" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#7c2d12"/></linearGradient>
+              <linearGradient id="mLvlBlade" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#475569"/></linearGradient>
+              <linearGradient id="mLvlShield" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ef4444"/><stop offset="55%" stop-color="#b91c1c"/><stop offset="100%" stop-color="#450a0a"/></linearGradient>
+              <linearGradient id="mLvlRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient>
+              <radialGradient id="mLvlAura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fb923c" stop-opacity="0.45"/><stop offset="100%" stop-color="#fb923c" stop-opacity="0"/></radialGradient>
             </defs>
-            <path d="M22 72L68 20l6 6-46 52-6-6z" fill="url(#gSword)" stroke="#cbd5e1" stroke-width="2"/>
-            <path d="M74 72L28 20l-6 6 46 52 6-6z" fill="url(#gSword)" stroke="#cbd5e1" stroke-width="2"/>
-            <path d="M48 22l22 9v18c0 14-9.5 24-22 29-12.5-5-22-15-22-29V31l22-9z" fill="url(#gShield)" stroke="#fde047" stroke-width="3"/>
-            <circle cx="48" cy="48" r="9" fill="#fde047"/>
-            <path d="M48 41v14M41 48h14" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="60" cy="50" r="42" fill="url(#mLvlAura)"/>
+            <!-- Left Sword -->
+            <g>
+              <path d="M24 16l10 2 52 52-7 7-52-52-3-9z" fill="url(#mLvlBlade)" stroke="#0b131e" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M26 18l48 48" stroke="#ffffff" stroke-width="1.5" opacity="0.65"/>
+              <path d="M72 72l12-12 4 4-12 12-4-4z" fill="url(#mLvlRim)" stroke="#0b131e" stroke-width="2"/>
+              <path d="M81 75l10 10-5 5-10-10 5-5z" fill="#78350f" stroke="#0b131e" stroke-width="2"/>
+              <circle cx="90" cy="84" r="4" fill="#fde047" stroke="#0b131e" stroke-width="2"/>
+            </g>
+            <!-- Right Sword -->
+            <g>
+              <path d="M96 16l-10 2-52 52 7 7 52-52 3-9z" fill="url(#mLvlBlade)" stroke="#0b131e" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M94 18L46 66" stroke="#ffffff" stroke-width="1.5" opacity="0.65"/>
+              <path d="M48 72L36 60l-4 4 12 12 4-4z" fill="url(#mLvlRim)" stroke="#0b131e" stroke-width="2"/>
+              <path d="M39 75L29 85l5 5 10-10-5-5z" fill="#78350f" stroke="#0b131e" stroke-width="2"/>
+              <circle cx="30" cy="84" r="4" fill="#fde047" stroke="#0b131e" stroke-width="2"/>
+            </g>
+            <!-- Royal Shield -->
+            <path d="M60 14l28 11v23c0 18-12 31-28 38-16-7-28-20-28-38V25l28-11z" fill="url(#mLvlRim)" stroke="#0b131e" stroke-width="3.2" stroke-linejoin="round"/>
+            <path d="M60 20l22 8.5v19c0 14-9.5 24.5-22 30.5-12.5-6-22-16.5-22-30.5v-19L60 20z" fill="url(#mLvlShield)" stroke="#0b131e" stroke-width="2"/>
+            <path d="M60 20v58" stroke="#7f1d1d" stroke-width="2" opacity="0.6"/>
+            <!-- Center Star Crest -->
+            <path d="M60 32l4.8 9.8 10.8 1.6-7.8 7.6 1.8 10.8L60 56.7l-9.6 5.1 1.8-10.8-7.8-7.6 10.8-1.6L60 32z" fill="url(#mLvlRim)" stroke="#0b131e" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="60" cy="48" r="4.5" fill="#fef08a"/>
+            <!-- Rivets -->
+            <circle cx="43" cy="31" r="1.8" fill="#fef08a"/><circle cx="77" cy="31" r="1.8" fill="#fef08a"/>
+            <circle cx="60" cy="73" r="1.8" fill="#fef08a"/>
           </svg>
         </div>
         <div>
@@ -1024,17 +1077,30 @@
       <div class="menu-tile" id="tile-friends">
         <div class="menu-tile-glow"></div>
         <div class="menu-svg-wrap" data-menu-key="friends">
-          <img class="menu-tile-img" id="menu-img-friends" src="assets/menu/friends.png" alt="friends" onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
-          <svg viewBox="0 0 96 96" fill="none">
+          <svg viewBox="0 0 120 100" fill="none">
             <defs>
-              <linearGradient id="gFvf" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c084fc"/><stop offset="100%" stop-color="#6b21a8"/></linearGradient>
+              <linearGradient id="mFrAura" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c084fc" stop-opacity="0.45"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.1"/></linearGradient>
+              <linearGradient id="mFrLeft" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient>
+              <linearGradient id="mFrRight" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f472b6"/><stop offset="100%" stop-color="#831843"/></linearGradient>
+              <linearGradient id="mFrBolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient>
             </defs>
-            <circle cx="48" cy="48" r="36" fill="url(#gFvf)" stroke="#f3e8ff" stroke-width="2.5" opacity=".92"/>
-            <circle cx="35" cy="39" r="8" fill="#fef3c7"/>
-            <path d="M22 61c0-7 5.5-12 13-12s13 5 13 12" fill="#fde047"/>
-            <circle cx="62" cy="39" r="8" fill="#fef3c7"/>
-            <path d="M49 61c0-7 5.5-12 13-12s13 5 13 12" fill="#86efac"/>
-            <path d="M42 25l12 0-6 9-6-9z" fill="#fde047"/>
+            <circle cx="60" cy="50" r="40" fill="url(#mFrAura)"/>
+            <!-- Left Player Crest -->
+            <circle cx="36" cy="52" r="24" fill="url(#mFrLeft)" stroke="#0b131e" stroke-width="3"/>
+            <circle cx="36" cy="52" r="20" fill="none" stroke="#bae6fd" stroke-width="1.5" opacity="0.7"/>
+            <circle cx="36" cy="44" r="8" fill="#fef3c7" stroke="#0b131e" stroke-width="2"/>
+            <path d="M22 66c1.5-8 6.5-12 14-12s12.5 4 14 12" fill="#38bdf8" stroke="#0b131e" stroke-width="2"/>
+            <!-- Right Player Crest -->
+            <circle cx="84" cy="52" r="24" fill="url(#mFrRight)" stroke="#0b131e" stroke-width="3"/>
+            <circle cx="84" cy="52" r="20" fill="none" stroke="#fbcfe8" stroke-width="1.5" opacity="0.7"/>
+            <circle cx="84" cy="44" r="8" fill="#fef3c7" stroke="#0b131e" stroke-width="2"/>
+            <path d="M70 66c1.5-8 6.5-12 14-12s12.5 4 14 12" fill="#f472b6" stroke="#0b131e" stroke-width="2"/>
+            <!-- Center VS Lightning Clash -->
+            <path d="M64 14L49 51h11l-5 35 19-40H62l2-32z" fill="url(#mFrBolt)" stroke="#0b131e" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M61 24l-7 22h7l-2 18" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>
+            <!-- Sparkles -->
+            <circle cx="48" cy="24" r="2.5" fill="#fde047"/>
+            <circle cx="74" cy="78" r="2.5" fill="#c084fc"/>
           </svg>
         </div>
         <div>
@@ -1047,18 +1113,31 @@
       <div class="menu-tile" id="tile-shop">
         <div class="menu-tile-glow"></div>
         <div class="menu-svg-wrap" data-menu-key="shop">
-          <img class="menu-tile-img" id="menu-img-shop" src="assets/menu/shop.png" alt="shop" onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
-          <svg viewBox="0 0 96 96" fill="none">
+          <svg viewBox="0 0 120 100" fill="none">
             <defs>
-              <linearGradient id="gShopPack" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#7c2d12"/></linearGradient>
-              <linearGradient id="gShopCoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+              <linearGradient id="mShPack" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="50%" stop-color="#b91c1c"/><stop offset="100%" stop-color="#581c87"/></linearGradient>
+              <linearGradient id="mShFoil" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0"/><stop offset="100%" stop-color="#fde047" stop-opacity="0.3"/></linearGradient>
+              <linearGradient id="mShCoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+              <linearGradient id="mShGem" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6ee7b7"/><stop offset="100%" stop-color="#047857"/></linearGradient>
             </defs>
-            <rect x="24" y="14" width="48" height="68" rx="8" fill="url(#gShopPack)" stroke="#fde047" stroke-width="3"/>
-            <path d="M24 23h48M24 73h48" stroke="#fde047" stroke-width="2" stroke-dasharray="4 3"/>
-            <circle cx="48" cy="48" r="15" fill="url(#gShopCoin)" stroke="#fef3c7" stroke-width="2.5"/>
-            <path d="M48 39v18M43 43.5h10M43 52.5h10" stroke="#78350f" stroke-width="2.6" stroke-linecap="round"/>
-            <circle cx="68" cy="68" r="11" fill="#16a34a" stroke="#bbf7d0" stroke-width="2"/>
-            <path d="M68 63v10M63 68h10" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Booster Pack -->
+            <g transform="rotate(-6 56 48)">
+              <rect x="30" y="10" width="52" height="76" rx="7" fill="url(#mShPack)" stroke="#0b131e" stroke-width="3.2"/>
+              <rect x="34" y="14" width="44" height="68" rx="4.5" fill="none" stroke="#fde047" stroke-width="1.6"/>
+              <path d="M30 20h52M30 76h52" stroke="#fde047" stroke-width="2" stroke-dasharray="4 2.5"/>
+              <path d="M38 14l26 68h12L50 14H38z" fill="url(#mShFoil)"/>
+              <circle cx="56" cy="48" r="15" fill="#1e0b2b" stroke="#fde047" stroke-width="2.4"/>
+              <path d="M56 37l3.3 6.8 7.5 1.1-5.4 5.2 1.3 7.4L56 54l-6.7 3.5 1.3-7.4-5.4-5.2 7.5-1.1L56 37z" fill="#fde047"/>
+            </g>
+            <!-- Gold Coins Stack -->
+            <circle cx="88" cy="68" r="15" fill="url(#mShCoin)" stroke="#0b131e" stroke-width="2.8"/>
+            <circle cx="88" cy="68" r="11" fill="none" stroke="#fef08a" stroke-width="1.5"/>
+            <path d="M88 61v14M84 64.5h8M84 71.5h8" stroke="#78350f" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="26" cy="72" r="12" fill="url(#mShCoin)" stroke="#0b131e" stroke-width="2.6"/>
+            <circle cx="26" cy="72" r="8.5" fill="none" stroke="#fef08a" stroke-width="1.2"/>
+            <!-- Emerald Gem -->
+            <polygon points="94,24 104,35 94,46 84,35" fill="url(#mShGem)" stroke="#0b131e" stroke-width="2.4"/>
+            <polygon points="94,27 100,35 94,43 88,35" fill="#a7f3d0" opacity="0.5"/>
           </svg>
         </div>
         <div>
@@ -1071,15 +1150,32 @@
       <div class="menu-tile" id="tile-arena">
         <div class="menu-tile-glow"></div>
         <div class="menu-svg-wrap" data-menu-key="arena">
-          <img class="menu-tile-img" id="menu-img-arena" src="assets/menu/arena.png" alt="arena" onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
-          <svg viewBox="0 0 96 96" fill="none">
+          <svg viewBox="0 0 120 100" fill="none">
             <defs>
-              <linearGradient id="gTrophy" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+              <linearGradient id="mArGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="40%" stop-color="#facc15"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+              <linearGradient id="mArBase" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#78350f"/><stop offset="100%" stop-color="#1c0d04"/></linearGradient>
+              <radialGradient id="mArGlow" cx="50%" cy="42%" r="48%"><stop offset="0%" stop-color="#fde047" stop-opacity="0.45"/><stop offset="100%" stop-color="#fde047" stop-opacity="0"/></radialGradient>
             </defs>
-            <path d="M26 18h44v20c0 14-10 24-22 26-12-2-22-12-22-26V18z" fill="url(#gTrophy)" stroke="#fef3c7" stroke-width="3"/>
-            <path d="M26 24H15c0 12 5 18 11 19M70 24h11c0 12-5 18-11 19" stroke="#fde047" stroke-width="3" fill="none"/>
-            <path d="M48 64v13M34 78h28" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
-            <path d="M48 28l3.2 6.8 7.5 1.1-5.4 5.3 1.3 7.5-6.6-3.5-6.6 3.5 1.3-7.5-5.4-5.3 7.5-1.1L48 28z" fill="#78350f"/>
+            <circle cx="60" cy="45" r="42" fill="url(#mArGlow)"/>
+            <!-- Laurel Wreath -->
+            <path d="M28 66c-9-8-12-21-7-33M92 66c9-8 12-21 7-33" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M22 46l-5-3M21 56l-5-1M98 46l5-3M99 56l5-1" stroke="#22c55e" stroke-width="2.8" stroke-linecap="round"/>
+            <!-- Trophy Handles -->
+            <path d="M36 22H23c0 15 6 24 16 25" stroke="url(#mArGold)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+            <path d="M84 22h13c0 15-6 24-16 25" stroke="url(#mArGold)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+            <!-- Trophy Cup -->
+            <path d="M34 15h52v22c0 17-11 28-26 30-15-2-26-13-26-30V15z" fill="url(#mArGold)" stroke="#0b131e" stroke-width="3.2" stroke-linejoin="round"/>
+            <!-- Specular Shine -->
+            <path d="M41 20v16c0 9 5 16 11 19" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+            <!-- Rim -->
+            <rect x="31" y="12" width="58" height="7" rx="3.5" fill="#fef08a" stroke="#0b131e" stroke-width="2.6"/>
+            <!-- Stem & Pedestal -->
+            <rect x="54" y="66" width="12" height="12" fill="url(#mArGold)" stroke="#0b131e" stroke-width="2.6"/>
+            <rect x="38" y="77" width="44" height="11" rx="3" fill="url(#mArBase)" stroke="#0b131e" stroke-width="2.8"/>
+            <rect x="44" y="80" width="32" height="4" rx="1.5" fill="#f59e0b"/>
+            <!-- Center Star -->
+            <path d="M60 27l3.8 7.8 8.6 1.2-6.2 6.1 1.5 8.5L60 46.5l-7.7 4.1 1.5-8.5-6.2-6.1 8.6-1.2L60 27z" fill="#78350f" stroke="#fef08a" stroke-width="1.3"/>
+            <path d="M92 16l2 4 4 2-4 2-2 4-2-4-4-2 4-2 2-4z" fill="#fef08a"/>
           </svg>
         </div>
         <div>
@@ -1092,13 +1188,24 @@
       <div class="menu-tile" id="tile-events">
         <div class="menu-tile-glow"></div>
         <div class="menu-svg-wrap" data-menu-key="events">
-          <img class="menu-tile-img" id="menu-img-events" src="assets/menu/events.png" alt="events" onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
-          <svg viewBox="0 0 96 96" fill="none">
+          <svg viewBox="0 0 120 100" fill="none">
             <defs>
-              <linearGradient id="gEv" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e879f9"/><stop offset="100%" stop-color="#6b21a8"/></linearGradient>
+              <linearGradient id="mEvOrb" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f472b6"/><stop offset="50%" stop-color="#9333ea"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient>
+              <linearGradient id="mEvStar" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="50%" stop-color="#fde047"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+              <linearGradient id="mEvRing" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#22d3ee"/><stop offset="50%" stop-color="#f472b6"/><stop offset="100%" stop-color="#fde047"/></linearGradient>
             </defs>
-            <circle cx="48" cy="48" r="35" fill="url(#gEv)" stroke="#f5d0fe" stroke-width="3"/>
-            <path d="M48 22l6.5 14.5 15.5 2-11.5 10.8 2.8 15.7L48 57.5 34.7 65l2.8-15.7L26 38.5l15.5-2L48 22z" fill="#fde047"/>
+            <!-- Orbiting Ring Back -->
+            <ellipse cx="60" cy="50" rx="46" ry="18" transform="rotate(-18 60 50)" stroke="url(#mEvRing)" stroke-width="4" opacity="0.8"/>
+            <!-- Celestial Medallion -->
+            <circle cx="60" cy="50" r="31" fill="url(#mEvOrb)" stroke="#0b131e" stroke-width="3.2"/>
+            <circle cx="60" cy="50" r="26" fill="none" stroke="#f5d0fe" stroke-width="1.5" stroke-dasharray="5 3" opacity="0.7"/>
+            <!-- Faceted Star -->
+            <path d="M60 23l7.2 15.5 17 2.3-12.4 11.8 3 16.9L60 61.3l-14.8 8.2 3-16.9-12.4-11.8 17-2.3L60 23z" fill="url(#mEvStar)" stroke="#0b131e" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M60 23v38.3M60 47l24.2-6.2M60 47l-24.2-6.2" stroke="#b45309" stroke-width="1.2" opacity="0.45"/>
+            <!-- Orbiting Gems -->
+            <circle cx="20" cy="64" r="5" fill="#22d3ee" stroke="#0b131e" stroke-width="2"/>
+            <circle cx="101" cy="36" r="5.5" fill="#fde047" stroke="#0b131e" stroke-width="2"/>
+            <path d="M26 22l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2 2-4.5z" fill="#ffffff"/>
           </svg>
         </div>
         <div>
@@ -3122,22 +3229,6 @@ function renderHome() {
     strip.appendChild(div);
   }
   CardImgLoader.scan(strip);
-  ['deck', 'levels', 'friends', 'shop', 'arena', 'events'].forEach(k => {
-    const imgEl = document.getElementById(`menu-img-${k}`);
-    if (!imgEl) return;
-    let targetSrc = AssetEngine.resolve(`assets/menu/${k}.png`);
-    if (typeof EventSystem !== 'undefined' && EventSystem.events.length) {
-      for (const ev of EventSystem.events) {
-        if (ev.overrides?.menuImages?.[k]) {
-          targetSrc = EventSystem.resolveAsset(ev, ev.overrides.menuImages[k]);
-          break;
-        }
-      }
-    }
-    if (imgEl.getAttribute('src') !== targetSrc) {
-      imgEl.src = targetSrc;
-    }
-  });
 }
 
 function renderDeck() {
@@ -5300,19 +5391,30 @@ const EventSystem = {
       const subEl = document.getElementById('events-header-sub');
       this.resetAllOverrides();
       try {
-        const res = await this._fetchWithTimeout(EVENTS_INDEX_URL, { cache: 'no-store' }, 4000);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const idxData = await res.json();
-        const rawFiles = Array.isArray(idxData) ? idxData : (Array.isArray(idxData?.files) ? idxData.files : (Array.isArray(idxData?.events) ? idxData.events : []));
-        const eventFiles = rawFiles.map(x => typeof x === 'string' ? x : (x?.file || '')).filter(f => f.toLowerCase().endsWith('.event'));
+        let eventFiles = [];
+        try {
+          const res = await this._fetchWithTimeout(EVENTS_INDEX_URL, { cache: 'no-store' }, 5000);
+          if (res.ok) {
+            const idxData = await res.json();
+            const rawFiles = Array.isArray(idxData) ? idxData : (Array.isArray(idxData?.files) ? idxData.files : (Array.isArray(idxData?.events) ? idxData.events : []));
+            eventFiles = rawFiles.map(x => typeof x === 'string' ? x : (x?.file || x?.path || x?.url || '')).filter(f => f.toLowerCase().endsWith('.event'));
+          }
+        } catch (idxErr) {}
+
+        if (!eventFiles.length) {
+          await AssetEngine.initRepoIndex();
+          if (AssetEngine.repoIndexed) {
+            eventFiles = [...AssetEngine.repoPathMap.values()].filter(p => p.toLowerCase().endsWith('.event'));
+          }
+        }
 
         const loaded = [];
         const failedFiles = [];
         await Promise.all(eventFiles.map(async (fileName) => {
           try {
             if (typeof JSZip === 'undefined') return;
-            const url = fileName.startsWith('./') || fileName.startsWith('events/') ? fileName : `./events/${fileName}`;
-            const zRes = await this._fetchWithTimeout(url, { cache: 'no-store' }, 8000);
+            const url = fileName.startsWith('./') || fileName.startsWith('events/') || fileName.startsWith('http') ? fileName : `./events/${fileName}`;
+            const zRes = await this._fetchWithTimeout(url, { cache: 'no-store' }, 25000);
             if (!zRes.ok) { failedFiles.push(`${fileName} (${zRes.status})`); return; }
             const ev = await this.loadZipBuffer(await zRes.arrayBuffer());
             if (ev) loaded.push(ev);
@@ -6345,12 +6447,7 @@ async function runSplashBoot() {
   setProg(68, 'טוען אייקונים ותפריט...');
   const coreUrls = [
     AssetEngine.resolve('assets/coin.png'),
-    AssetEngine.resolve('assets/icon.png'),
-    ...['deck','levels','friends','shop','arena','events'].map(k => {
-      const ev = EventSystem.events?.[0];
-      if (ev?.overrides?.menuImages?.[k]) return EventSystem.resolveAsset(ev, ev.overrides.menuImages[k]);
-      return AssetEngine.resolve(`assets/menu/${k}.png`);
-    })
+    AssetEngine.resolve('assets/icon.png')
   ];
   await Promise.all(coreUrls.map(u => preloadAsset(u, 1400)));
 
