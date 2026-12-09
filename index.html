@@ -1826,8 +1826,8 @@ const Cloud = (function() {
     if (!client) init();
     if (!client) { setOnline(false); return false; }
     try {
-      if (typeof client.ping === 'function') await client.ping();
-      else await account.get();
+      const p = typeof client.ping === 'function' ? client.ping() : account.get();
+      await Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))]);
       setOnline(true); return true;
     } catch (e) {
       if (e && (e.code === 401 || e.code === 403)) { setOnline(true); return true; }
@@ -5115,47 +5115,63 @@ const EventSystem = {
     }
   },
 
-  async load(silent = true) {
-    const subEl = document.getElementById('events-header-sub');
-    this.resetAllOverrides();
+  _loadPromise: null,
+  _loadedOnce: false,
+  async _fetchWithTimeout(url, opts = {}, ms = 5000) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
     try {
-      const res = await fetch(EVENTS_INDEX_URL, { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const idxData = await res.json();
-      const rawFiles = Array.isArray(idxData) ? idxData : (Array.isArray(idxData?.files) ? idxData.files : (Array.isArray(idxData?.events) ? idxData.events : []));
-      const eventFiles = rawFiles.map(x => typeof x === 'string' ? x : (x?.file || '')).filter(f => f.toLowerCase().endsWith('.event'));
-
-      const loaded = [];
-      const failedFiles = [];
-      for (const fileName of eventFiles) {
-        try {
-          if (typeof JSZip === 'undefined') break;
-          const url = fileName.startsWith('./') || fileName.startsWith('events/') ? fileName : `./events/${fileName}`;
-          const zRes = await fetch(url, { cache: 'no-cache' });
-          if (!zRes.ok) { failedFiles.push(`${fileName} (${zRes.status})`); continue; }
-          const ev = await this.loadZipBuffer(await zRes.arrayBuffer());
-          if (ev) loaded.push(ev);
-        } catch (err) { failedFiles.push(fileName); }
-      }
-      this.events = loaded;
-      if (subEl) {
-        if (this.events.length) subEl.textContent = state.lang === 'en' ? `Active now: ${this.events.length}` : `פעילים כרגע: ${this.events.length} איבנטים`;
-        else if (failedFiles.length) subEl.textContent = `שגיאה בטעינת: ${failedFiles.join(', ')} — ודא ששם הקובץ ב-index.json תואם לקובץ בתיקיית events/`;
-        else subEl.textContent = state.lang === 'en' ? 'No active events right now' : 'אין איבנטים פעילים כרגע';
-      }
-    } catch (e) {
-      this.events = [];
-      if (subEl) subEl.textContent = state.lang === 'en' ? 'No active events right now (or load .event file manually)' : 'אין איבנטים פעילים או פתחת מקומית — אפשר לטעון קובץ .event ידנית!';
-      if (!silent) showToast('לא נמצאו קבצי .event פעילים בתיקיית events');
+      return await fetch(url, ctrl ? { ...opts, signal: ctrl.signal } : opts);
+    } finally {
+      if (t) clearTimeout(t);
     }
-    // Keep deck valid after event load/unload without wiping instance UIDs
-    sanitizeDeck();
-    updateHUD();
-    renderEvents();
-    renderHome();
-    renderDeck();
-    renderCollection();
-    CardImgLoader.prefetchOwnedCards();
+  },
+  async load(silent = true, force = false) {
+    if (!force && this._loadPromise) return this._loadPromise;
+    if (!force && this._loadedOnce) return;
+    this._loadPromise = (async () => {
+      const subEl = document.getElementById('events-header-sub');
+      this.resetAllOverrides();
+      try {
+        const res = await this._fetchWithTimeout(EVENTS_INDEX_URL, { cache: 'no-store' }, 4000);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const idxData = await res.json();
+        const rawFiles = Array.isArray(idxData) ? idxData : (Array.isArray(idxData?.files) ? idxData.files : (Array.isArray(idxData?.events) ? idxData.events : []));
+        const eventFiles = rawFiles.map(x => typeof x === 'string' ? x : (x?.file || '')).filter(f => f.toLowerCase().endsWith('.event'));
+
+        const loaded = [];
+        const failedFiles = [];
+        await Promise.all(eventFiles.map(async (fileName) => {
+          try {
+            if (typeof JSZip === 'undefined') return;
+            const url = fileName.startsWith('./') || fileName.startsWith('events/') ? fileName : `./events/${fileName}`;
+            const zRes = await this._fetchWithTimeout(url, { cache: 'no-cache' }, 8000);
+            if (!zRes.ok) { failedFiles.push(`${fileName} (${zRes.status})`); return; }
+            const ev = await this.loadZipBuffer(await zRes.arrayBuffer());
+            if (ev) loaded.push(ev);
+          } catch (err) { failedFiles.push(fileName); }
+        }));
+        this.events = loaded;
+        if (subEl) {
+          if (this.events.length) subEl.textContent = state.lang === 'en' ? `Active now: ${this.events.length}` : `פעילים כרגע: ${this.events.length} איבנטים`;
+          else if (failedFiles.length) subEl.textContent = `שגיאה בטעינת: ${failedFiles.join(', ')} — ודא ששם הקובץ ב-index.json תואם לקובץ בתיקיית events/`;
+          else subEl.textContent = state.lang === 'en' ? 'No active events right now' : 'אין איבנטים פעילים כרגע';
+        }
+      } catch (e) {
+        this.events = [];
+        if (subEl) subEl.textContent = state.lang === 'en' ? 'No active events right now (or load .event file manually)' : 'אין איבנטים פעילים או פתחת מקומית — אפשר לטעון קובץ .event ידנית!';
+        if (!silent) showToast('לא נמצאו קבצי .event פעילים בתיקיית events');
+      }
+      this._loadedOnce = true;
+      sanitizeDeck();
+      updateHUD();
+      renderEvents();
+      renderHome();
+      renderDeck();
+      renderCollection();
+      CardImgLoader.prefetchOwnedCards();
+    })().finally(() => { this._loadPromise = null; });
+    return this._loadPromise;
   },
 
   async loadZipBuffer(buf, ignoreSchedule = false) {
@@ -5168,14 +5184,14 @@ const EventSystem = {
     this.knownEvents = this.knownEvents || new Map();
     this.knownEvents.set(ev.id, { id: ev.id, title_he: ev.title_he || ev.id, startAt: ev.startAt, endAt: ev.endAt, inWindow: this.isEventActiveNow(ev, false) });
     if (!ignoreSchedule && !this.isEventActiveNow(ev, true)) return null;
-    for (const [entryName, entry] of Object.entries(zip.files)) {
-      if (entry.dir || /event\.json$/i.test(entryName)) continue;
+    await Promise.all(Object.entries(zip.files).map(async ([entryName, entry]) => {
+      if (entry.dir || /event\.json$/i.test(entryName)) return;
       const blob = await entry.async('blob');
       const bUrl = URL.createObjectURL(blob);
       const cleanName = entryName.replace(/^\.\//, '');
       this.zipAssetUrls.set(`${ev.id}:${cleanName}`, bUrl);
       this.globalAssetUrls.set(cleanName, bUrl);
-    }
+    }));
     if (ev.innerHtml && typeof ev.innerHtml === 'string') {
       const entry = zip.file(ev.innerHtml.replace(/^\.\//, ''));
       if (entry) this.innerHtmlMap.set(ev.id, await entry.async('string'));
@@ -5758,7 +5774,7 @@ function onLoggedInReady() {
   Cloud.subscribeGrants(applyAdminGrantsList);
   Cloud.fetchAdminGrants().then(applyAdminGrantsList).catch(()=>{});
   renderArena();
-  EventSystem.load(true);
+  if (!EventSystem._loadedOnce && !EventSystem._loadPromise) EventSystem.load(true);
   Cloud.fetchPendingBattleInvites().then(rows => { if (rows.length) handleIncomingBattleEvent(rows[0]); }).catch(()=>{});
   const params = new URLSearchParams(location.search);
   const inviteCode = params.get('friend');
@@ -6073,28 +6089,54 @@ function renderAdminEventsTab() {
   });
 }
 document.getElementById('admin-ev-upload-btn')?.addEventListener('click', () => document.getElementById('event-file-input')?.click());
-document.getElementById('admin-ev-refresh-btn')?.addEventListener('click', async () => { await (async function runSplashBoot() {
+document.getElementById('admin-ev-refresh-btn')?.addEventListener('click', async () => {
+  await EventSystem.load(true, true);
+  renderAdminEventsTab();
+});
+
+async function runSplashBoot() {
   const splash = document.getElementById('app-splash');
   const fill = document.getElementById('splash-fill');
   const statusEl = document.getElementById('splash-status');
   const titleEl = document.getElementById('splash-title');
   const subEl = document.getElementById('splash-sub');
+  let finished = false;
+  const finishSplash = () => {
+    if (finished) return;
+    finished = true;
+    if (fill) fill.style.width = '100%';
+    if (statusEl) statusEl.textContent = 'מוכן!';
+    setTimeout(() => {
+      if (splash) {
+        splash.classList.add('hidden');
+        setTimeout(() => { splash.style.display = 'none'; }, 380);
+      }
+      CardImgLoader.prefetchOwnedCards();
+    }, 140);
+  };
+  const failsafeTimer = setTimeout(finishSplash, 6500);
   const setProg = (pct, msg) => {
+    if (finished) return;
     if (fill) fill.style.width = pct + '%';
     if (statusEl && msg) statusEl.textContent = msg;
   };
-  const preloadAsset = (url) => new Promise(res => {
+  const preloadAsset = (url, ms = 1400) => new Promise(res => {
     if (!url) { res(); return; }
     const im = new Image();
-    const t = setTimeout(res, 2200);
+    const t = setTimeout(res, ms);
     im.onload = im.onerror = () => { clearTimeout(t); res(); };
     im.src = url;
   });
 
-  setProg(22, 'בודק אירועים עונתיים...');
+  // 1. Show base splash background immediately while checking events
+  setProg(18, 'טוען רקע...');
+  const baseBgPromise = preloadAsset(AssetEngine.resolve('assets/splash_bg.jpg'), 1500);
+
+  setProg(35, 'בודק אירועים עונתיים...');
   try {
-    await Promise.race([EventSystem.load(true), new Promise(r => setTimeout(r, 4000))]);
+    await Promise.race([EventSystem.load(true), new Promise(r => setTimeout(r, 4500))]);
   } catch (e) {}
+  await baseBgPromise;
 
   if (EventSystem.events && EventSystem.events.length > 0) {
     const ev = EventSystem.events[0];
@@ -6103,7 +6145,10 @@ document.getElementById('admin-ev-refresh-btn')?.addEventListener('click', async
     const spBgRel = ev.overrides?.splashBg || ev.overrides?.homeBg;
     if (spBgRel && splash) {
       const bgUrl = EventSystem.resolveAsset(ev, spBgRel);
-      if (bgUrl) splash.style.backgroundImage = `url("${bgUrl}")`;
+      if (bgUrl) {
+        await preloadAsset(bgUrl, 1200);
+        splash.style.backgroundImage = `url("${bgUrl}")`;
+      }
     }
     if (ev.music) {
       EventSystem.setupMusic(ev);
@@ -6119,34 +6164,28 @@ document.getElementById('admin-ev-refresh-btn')?.addEventListener('click', async
     }
   }
 
-  setProg(58, 'טוען אייקונים ותפריט...');
+  setProg(68, 'טוען אייקונים ותפריט...');
   const coreUrls = [
     AssetEngine.resolve('assets/coin.png'),
     AssetEngine.resolve('assets/icon.png'),
-    AssetEngine.resolve('assets/splash_bg.jpg'),
     ...['deck','levels','friends','shop','arena','events'].map(k => {
       const ev = EventSystem.events?.[0];
       if (ev?.overrides?.menuImages?.[k]) return EventSystem.resolveAsset(ev, ev.overrides.menuImages[k]);
       return AssetEngine.resolve(`assets/menu/${k}.png`);
     })
   ];
-  await Promise.all(coreUrls.map(preloadAsset));
+  await Promise.all(coreUrls.map(u => preloadAsset(u, 1400)));
 
-  setProg(88, 'מכין את הדק שלך...');
+  setProg(90, 'מכין את הדק שלך...');
   const deckCards = (typeof getDeckEntriesFromState === 'function')
     ? getDeckEntriesFromState().map(e => CARDS_BY_ID[e.id]?.framed_file).filter(Boolean)
     : [];
-  await Promise.all(deckCards.map(fp => preloadAsset(CardImgLoader.getPrimaryUrl(fp))));
+  await Promise.all(deckCards.map(fp => preloadAsset(CardImgLoader.getPrimaryUrl(fp), 1200)));
 
-  setProg(100, 'מוכן!');
-  setTimeout(() => {
-    if (splash) {
-      splash.classList.add('hidden');
-      setTimeout(() => { splash.style.display = 'none'; }, 420);
-    }
-    CardImgLoader.prefetchOwnedCards();
-  }, 180);
-})(); renderAdminEventsTab(); });
+  clearTimeout(failsafeTimer);
+  finishSplash();
+}
+runSplashBoot();
 document.getElementById('admin-tab-events')?.addEventListener('click', () => {
   document.getElementById('admin-tab-events').classList.add('active');
   document.getElementById('admin-tab-users')?.classList.remove('active');
