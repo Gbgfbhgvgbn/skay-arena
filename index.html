@@ -381,14 +381,17 @@
     0% { background-position: -120% 0; }
     100% { background-position: 120% 0; }
   }
+  @keyframes cardClimbIn {
+    0% { opacity: 0.25; clip-path: inset(85% 0 0 0); transform: translateY(12px); }
+    100% { opacity: 1; clip-path: inset(0 0 0 0); transform: translateY(0); }
+  }
   .card-img {
     position: absolute; top: 17px; left: 3px; width: calc(100% - 6px); height: calc(100% - 36px);
     object-fit: cover; display: block; z-index: 2; border-radius: 5px;
-    font-size: 0; color: transparent; opacity: 0;
-    clip-path: inset(100% 0 0 0); transform: translateY(14px);
-    transition: clip-path 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    font-size: 0; color: transparent; opacity: 1;
   }
-  .card-img.loaded { opacity: 1; clip-path: inset(0 0 0 0); transform: translateY(0); }
+  .card-img.climb-in { animation: cardClimbIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .card-img[data-failed="1"] { display: none !important; }
   .card-fallback {
     position: absolute; inset: 3px; z-index: 1; display: flex; flex-direction: column;
     align-items: center; justify-content: center; text-align: center; padding: 18px 4px 32px;
@@ -1508,12 +1511,6 @@ const AssetEngine = {
 AssetEngine.resolvedUrlCache = new Map();
 
 const CardImgLoader = {
-  io: null,
-  activeImgs: new Set(),
-  maxConcurrent: 14,
-  pending: [],
-  scrollBound: false,
-
   getPrimaryUrl(framedPath) {
     if (!framedPath) return '';
     if (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(framedPath)) {
@@ -1545,148 +1542,22 @@ const CardImgLoader = {
     return [...new Set(out)];
   },
 
-  pruneActive() {
-    for (const img of this.activeImgs) {
-      if (!img || !img.isConnected || img.classList.contains('loaded')) {
-        this.activeImgs.delete(img);
+  scan(root = document) {
+    if (!root) return;
+    root.querySelectorAll('img.card-img[data-framed-path]').forEach(img => {
+      const fp = img.dataset.framedPath;
+      if (!fp) return;
+      if (!img.getAttribute('src')) {
+        img.src = this.getPrimaryUrl(fp);
       }
-    }
-  },
-
-  resetPending() {
-    this.pending = this.pending.filter(j => j.img && j.img.isConnected && !j.img.classList.contains('loaded'));
-    this.pruneActive();
-  },
-
-  ensureObserver() {
-    if (!this.scrollBound) {
-      this.scrollBound = true;
-      const grid = document.getElementById('collection-grid');
-      if (grid) {
-        let raf = 0;
-        grid.addEventListener('scroll', () => {
-          if (raf) return;
-          raf = requestAnimationFrame(() => {
-            raf = 0;
-            this.scanVisible(grid);
-          });
-        }, { passive: true });
+      if (img.complete && img.naturalWidth > 0) {
+        handleCardImgLoad(img, fp, true);
       }
-    }
-    if (this.io || typeof IntersectionObserver === 'undefined') return;
-    this.io = new IntersectionObserver((entries) => {
-      for (const ent of entries) {
-        if (!ent.isIntersecting) continue;
-        const img = ent.target;
-        this.io.unobserve(img);
-        this.enqueueDirect(img, Number(img.dataset.priority || '2'));
-      }
-    }, { rootMargin: '320px 0px' });
-  },
-
-  isNearViewport(el) {
-    if (!el || !el.isConnected) return false;
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) return false;
-    return r.bottom >= -150 && r.top <= (window.innerHeight || 900) + 320;
-  },
-
-  enqueueDirect(img, prio = 2) {
-    if (!img || !img.isConnected) return;
-    const fp = img.dataset.framedPath;
-    if (!fp) return;
-    if (img.classList.contains('loaded')) return;
-    if (img.complete && img.naturalWidth > 0 && img.getAttribute('src')) {
-      handleCardImgLoad(img, fp);
-      return;
-    }
-    if (img.dataset.activated === fp) return;
-    img.dataset.activated = fp;
-    const isCached = AssetEngine.resolvedUrlCache?.has(fp)
-      || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp));
-    if (isCached || prio <= 1) {
-      this.startImg(img, fp, false);
-      return;
-    }
-    this.pending.push({ img, fp, prio });
-    this.pump();
-  },
-
-  startImg(img, fp, trackSlot = true) {
-    if (!img || !img.isConnected) return;
-    const url = this.getPrimaryUrl(fp);
-    if (!url) return;
-    if (trackSlot) {
-      this.activeImgs.add(img);
-      setTimeout(() => {
-        if (this.activeImgs.has(img)) {
-          this.activeImgs.delete(img);
-          this.pump();
-        }
-      }, 4500);
-    }
-    if (img.getAttribute('src') !== url) {
-      img.src = url;
-    }
-    if (img.complete && img.naturalWidth > 0) {
-      handleCardImgLoad(img, fp);
-    }
-  },
-
-  releaseSlot(img) {
-    if (img && this.activeImgs.delete(img)) {
-      this.pump();
-    }
-  },
-
-  pump() {
-    this.pruneActive();
-    while (this.activeImgs.size < this.maxConcurrent && this.pending.length > 0) {
-      const job = this.pending.shift();
-      if (!job.img || !job.img.isConnected || job.img.classList.contains('loaded')) continue;
-      this.startImg(job.img, job.fp, true);
-    }
+    });
   },
 
   scanVisible(root = document) {
-    if (!root) return;
-    this.pruneActive();
-    root.querySelectorAll('img.card-img[data-framed-path]').forEach(img => {
-      if (img.classList.contains('loaded')) return;
-      const fp = img.dataset.framedPath;
-      if (!fp) return;
-      if (img.complete && img.naturalWidth > 0 && img.getAttribute('src')) {
-        handleCardImgLoad(img, fp);
-        return;
-      }
-      if (img.dataset.activated) return;
-      if (this.isNearViewport(img)) {
-        if (this.io) this.io.unobserve(img);
-        this.enqueueDirect(img, Number(img.dataset.priority || '2'));
-      }
-    });
-    this.pump();
-  },
-
-  scan(root = document) {
-    if (!root) return;
-    this.ensureObserver();
-    this.resetPending();
-    const imgs = root.querySelectorAll('img.card-img[data-framed-path]');
-    imgs.forEach(img => {
-      if (img.classList.contains('loaded')) return;
-      const fp = img.dataset.framedPath;
-      if (!fp) return;
-      const prio = Number(img.dataset.priority || '2');
-      const isCached = AssetEngine.resolvedUrlCache?.has(fp)
-        || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp));
-      if (prio <= 1 || isCached || this.isNearViewport(img) || !this.io) {
-        if (this.io) this.io.unobserve(img);
-        this.enqueueDirect(img, prio);
-      } else {
-        this.io.observe(img);
-      }
-    });
+    this.scan(root);
   }
 };
 
@@ -1703,28 +1574,26 @@ function handleCardImgError(img, framedPath) {
     img.dataset.netRetried = '1';
     const primary = CardImgLoader.getPrimaryUrl(framedPath);
     setTimeout(() => {
-      if (!img.isConnected || img.classList.contains('loaded')) { CardImgLoader.releaseSlot(img); return; }
+      if (!img.isConnected || img.classList.contains('loaded')) return;
       img.removeAttribute('src');
       img.src = primary;
     }, 900);
     return;
   }
-  CardImgLoader.releaseSlot(img);
+  img.dataset.failed = '1';
   const fb = img.nextElementSibling;
   if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
 }
 
-function handleCardImgLoad(img, framedPath) {
+function handleCardImgLoad(img, framedPath, fromSync = false) {
   if (!img) return;
-  CardImgLoader.releaseSlot(img);
+  delete img.dataset.failed;
   img.style.display = 'block';
   if (!img.classList.contains('loaded')) {
-    requestAnimationFrame(() => {
-      if (img.isConnected) img.classList.add('loaded');
-    });
-    setTimeout(() => {
-      if (img.isConnected && !img.classList.contains('loaded')) img.classList.add('loaded');
-    }, 80);
+    img.classList.add('loaded');
+    if (!fromSync && !img.dataset.noClimb) {
+      img.classList.add('climb-in');
+    }
   }
   const fb = img.nextElementSibling;
   if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
@@ -2773,12 +2642,12 @@ function renderCardVisualHtml(c, cls = '', priority = 1) {
   const cached = CardImgLoader.getPrimaryUrl(c.framed_file);
   const isCachedReady = AssetEngine.resolvedUrlCache?.has(c.framed_file)
     || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(c.framed_file));
-  const initialSrc = (priority <= 1 || isCachedReady) ? cached : '';
+  const initialSrc = cached;
   const rCol = RARITY_COLOR[c.rarity] || '#64748b';
   const name = escapeHtml(cardDisplayName(c));
   const fpAttr = escapeAttr(c.framed_file);
   return `
-    <img class="card-img ${cls} ${isCachedReady ? 'loaded' : ''}" ${initialSrc ? `src="${escapeAttr(initialSrc)}"` : ''} data-framed-path="${fpAttr}" data-priority="${priority}" alt="${name}" loading="eager" decoding="async" onload="handleCardImgLoad(this, '${fpAttr}')" onerror="handleCardImgError(this, '${fpAttr}')">
+    <img class="card-img ${cls} ${isCachedReady ? 'loaded' : ''}" src="${escapeAttr(initialSrc)}" data-framed-path="${fpAttr}" data-priority="${priority}" ${isCachedReady ? 'data-no-climb="1"' : ''} alt="${name}" loading="eager" decoding="async" onload="handleCardImgLoad(this, '${fpAttr}')" onerror="handleCardImgError(this, '${fpAttr}')">
     <div class="card-fallback ${isCachedReady ? '' : 'shimmer'}" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #142236 88%);">
       <svg viewBox="0 0 64 64" style="width:32px;height:32px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));flex-shrink:0;">
         <circle cx="32" cy="32" r="28" fill="${rCol}22" stroke="${rCol}" stroke-width="2.5"/>
@@ -2802,9 +2671,10 @@ function cardInnerHTML(card, stats, opts = {}) {
   const fpAttr = escapeAttr(card.framed_file);
   const isCachedReady = AssetEngine.resolvedUrlCache?.has(card.framed_file)
     || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(card.framed_file));
-  const initialSrc = (prio <= 1 || isCachedReady) ? CardImgLoader.getPrimaryUrl(card.framed_file) : '';
+  const initialSrc = CardImgLoader.getPrimaryUrl(card.framed_file);
+  const loadMode = (prio <= 1 || isCachedReady || opts.eager) ? 'eager' : 'lazy';
   return `
-    <img class="card-img ${isCachedReady ? 'loaded' : ''}" ${initialSrc ? `src="${escapeAttr(initialSrc)}"` : ''} data-framed-path="${fpAttr}" data-priority="${prio}" alt="${name}" loading="eager" decoding="async" onload="handleCardImgLoad(this, '${fpAttr}')" onerror="handleCardImgError(this, '${fpAttr}')">
+    <img class="card-img ${isCachedReady ? 'loaded' : ''}" src="${escapeAttr(initialSrc)}" data-framed-path="${fpAttr}" data-priority="${prio}" ${isCachedReady ? 'data-no-climb="1"' : ''} alt="${name}" loading="${loadMode}" decoding="async" onload="handleCardImgLoad(this, '${fpAttr}')" onerror="handleCardImgError(this, '${fpAttr}')">
     <div class="card-fallback ${isCachedReady ? '' : 'shimmer'}" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #142236 88%);">
       <svg viewBox="0 0 64 64" style="width:32px;height:32px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));flex-shrink:0;">
         <circle cx="32" cy="32" r="28" fill="${rCol}22" stroke="${rCol}" stroke-width="2.5"/>
@@ -3007,14 +2877,14 @@ function renderCollection() {
     .filter(x => !q || x.c.name.toLowerCase().includes(q) || (x.c.name_he || '').toLowerCase().includes(q))
     .sort((a, b) => (RARITY_ORDER[b.c.rarity] - RARITY_ORDER[a.c.rarity]) || (b.inst.level - a.inst.level) || a.c.id.localeCompare(b.c.id));
 
-  list.forEach(({ inst, c }) => {
+  list.forEach(({ inst, c }, idx) => {
     const st = getCardStats(c, inst.level);
     const inDeck = state.deck.includes(inst.uid);
     const sameLvlCount = (state.cardInstances || []).filter(x => x.id === c.id && x.level === inst.level).length;
     const fuseReady = sameLvlCount >= 2 && inst.level < (c.max_level || 30);
     const card = document.createElement('div');
     card.className = `skay-card ${inDeck ? 'selected' : ''}`; card.dataset.rarity = c.rarity;
-    card.innerHTML = cardInnerHTML(c, st, { inDeck, fuseReady, instUid: inst.uid, showInfo: true });
+    card.innerHTML = cardInnerHTML(c, st, { inDeck, fuseReady, instUid: inst.uid, showInfo: true, eager: idx < 24 });
     const infoBtn = card.querySelector('.oc-info-btn');
     if (infoBtn) infoBtn.onclick = (ev) => { ev.stopPropagation(); showCardInspector(c, inst); };
     const fuseBtn = card.querySelector('.oc-fuse-ready');
