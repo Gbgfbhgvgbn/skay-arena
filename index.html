@@ -382,16 +382,32 @@
     100% { background-position: 120% 0; }
   }
   @keyframes cardClimbIn {
-    0% { opacity: 0.25; clip-path: inset(85% 0 0 0); transform: translateY(12px); }
+    0% { opacity: 0.15; clip-path: inset(100% 0 0 0); transform: translateY(18px); }
     100% { opacity: 1; clip-path: inset(0 0 0 0); transform: translateY(0); }
   }
   .card-img {
     position: absolute; top: 17px; left: 3px; width: calc(100% - 6px); height: calc(100% - 36px);
     object-fit: cover; display: block; z-index: 2; border-radius: 5px;
-    font-size: 0; color: transparent; opacity: 1;
+    font-size: 0; color: transparent; opacity: 0;
   }
-  .card-img.climb-in { animation: cardClimbIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .card-img.loaded { opacity: 1; clip-path: inset(0 0 0 0); transform: translateY(0); }
+  .card-img.climb-in { animation: cardClimbIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
   .card-img[data-failed="1"] { display: none !important; }
+  .card-cache-bar {
+    display: none; align-items: center; gap: 10px; padding: 5px 12px; margin-bottom: 6px;
+    background: linear-gradient(180deg, #1b365d 0%, #0f213b 100%);
+    border: 2px solid #0b131e; border-radius: 10px; box-shadow: 0 3px 0 #0b131e;
+    font-size: 11px; font-weight: 800; color: #e0f2fe; flex-shrink: 0;
+  }
+  .card-cache-bar.active { display: flex; }
+  .card-cache-track {
+    flex: 1; height: 9px; background: rgba(7, 13, 24, 0.85); border-radius: 999px;
+    border: 1.5px solid #0b131e; overflow: hidden;
+  }
+  .card-cache-fill {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #4ade80);
+    transition: width 0.2s ease; border-radius: 999px;
+  }
   .card-fallback {
     position: absolute; inset: 3px; z-index: 1; display: flex; flex-direction: column;
     align-items: center; justify-content: center; text-align: center; padding: 18px 4px 32px;
@@ -1069,7 +1085,12 @@
         <button class="chip" data-rarity="normal">Normal</button>
         <input type="text" class="search-input" id="search-cards" placeholder="חיפוש...">
       </div>
-      <div class="collection-grid" id="collection-grid"></div>
+      <div class="card-cache-bar" id="card-cache-bar">
+          <span id="card-cache-txt">מוריד קלפים למכשיר...</span>
+          <div class="card-cache-track"><div class="card-cache-fill" id="card-cache-fill"></div></div>
+          <span id="card-cache-pct" style="min-width:46px;text-align:left;color:#fde047;">0%</span>
+        </div>
+        <div class="collection-grid" id="collection-grid"></div>
     </div>
   </section>
 
@@ -1511,6 +1532,17 @@ const AssetEngine = {
 AssetEngine.resolvedUrlCache = new Map();
 
 const CardImgLoader = {
+  CACHE_NAME: 'skay-cards-v1',
+  inFlight: new Map(),
+  queue: [],
+  active: 0,
+  maxConcurrent: 4,
+  totalTarget: 0,
+  doneCount: 0,
+  okCount: 0,
+  queuedPaths: new Set(),
+  cacheSupported: (typeof caches !== 'undefined' && location.protocol.startsWith('http')),
+
   getPrimaryUrl(framedPath) {
     if (!framedPath) return '';
     if (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(framedPath)) {
@@ -1522,24 +1554,207 @@ const CardImgLoader = {
     return AssetEngine.resolve(framedPath);
   },
 
-  getErrorFallbacks(framedPath) {
+  getCandidates(framedPath) {
     if (!framedPath) return [];
     const norm = AssetEngine.normalizeRel(framedPath);
     const out = [];
-    if (AssetEngine.discoveredPrefix === null && !AssetEngine.blobMap.size) {
-      const stripped = norm.replace(/^assets\//i, '');
-      const legacy = stripped.replace(/^cards\//i, 'framed_cards/');
-      if (stripped !== norm) out.push(stripped);
-      if (legacy !== stripped && legacy !== norm) out.push(legacy);
+    if (AssetEngine.discoveredPrefix !== null && !AssetEngine.blobMap.size) {
+      out.push(AssetEngine.discoveredPrefix + norm);
+    } else {
+      out.push(norm);
     }
-    const base = (AssetEngine.discoveredPrefix || '') + norm;
-    if (/\.png$/i.test(base)) {
-      out.push(base.replace(/\.png$/i, '.jpg'));
-      out.push(base.replace(/\.png$/i, '.webp'));
-    } else if (/\.jpe?g$/i.test(base)) {
-      out.push(base.replace(/\.jpe?g$/i, '.png'));
+    const stripped = norm.replace(/^assets\//i, '');
+    const legacy = stripped.replace(/^cards\//i, 'framed_cards/');
+    if (stripped !== norm) out.push(stripped);
+    if (legacy !== stripped && legacy !== norm) out.push(legacy);
+    if (/\.png$/i.test(norm)) {
+      out.push(norm.replace(/\.png$/i, '.jpg'));
+      out.push(norm.replace(/\.png$/i, '.webp'));
+    } else if (/\.jpe?g$/i.test(norm)) {
+      out.push(norm.replace(/\.jpe?g$/i, '.png'));
     }
     return [...new Set(out)];
+  },
+
+  updateProgressUI() {
+    const bar = document.getElementById('card-cache-bar');
+    const txt = document.getElementById('card-cache-txt');
+    const fill = document.getElementById('card-cache-fill');
+    const pct = document.getElementById('card-cache-pct');
+    if (!bar || !txt || !fill || !pct) return;
+    if (this.totalTarget <= 0 || this.doneCount >= this.totalTarget) {
+      if (this.totalTarget > 0 && this.doneCount >= this.totalTarget) {
+        fill.style.width = '100%';
+        pct.textContent = `${this.okCount}/${this.totalTarget}`;
+        txt.textContent = (typeof state !== 'undefined' && state.lang === 'en')
+          ? `Cards cached on device (${this.okCount}/${this.totalTarget})`
+          : `הקלפים נשמרו במכשיר (${this.okCount}/${this.totalTarget})`;
+        clearTimeout(this._hideT);
+        this._hideT = setTimeout(() => bar.classList.remove('active'), 2200);
+      } else {
+        bar.classList.remove('active');
+      }
+      return;
+    }
+    bar.classList.add('active');
+    const p = Math.min(99, Math.round((this.doneCount / this.totalTarget) * 100));
+    fill.style.width = p + '%';
+    pct.textContent = `${this.doneCount}/${this.totalTarget}`;
+    txt.textContent = (typeof state !== 'undefined' && state.lang === 'en')
+      ? 'Downloading cards to device...'
+      : 'מוריד קלפים למכשיר...';
+  },
+
+  applyToMatchingImgs(framedPath, url, animate = true) {
+    if (!framedPath || !url) return;
+    document.querySelectorAll('img.card-img[data-framed-path]').forEach(img => {
+      if (img.dataset.framedPath !== framedPath) return;
+      delete img.dataset.failed;
+      if (img.getAttribute('src') !== url) {
+        img.src = url;
+      }
+      img.style.display = 'block';
+      if (!img.classList.contains('loaded')) {
+        img.classList.add('loaded');
+        if (animate) img.classList.add('climb-in');
+      }
+      const fb = img.nextElementSibling;
+      if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
+    });
+  },
+
+  async fetchAndCacheBlob(framedPath) {
+    if (AssetEngine.resolvedUrlCache.has(framedPath)) {
+      return AssetEngine.resolvedUrlCache.get(framedPath);
+    }
+    if (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(framedPath)) {
+      return EventSystem.globalAssetUrls.get(framedPath);
+    }
+    if (AssetEngine.blobMap.size > 0) {
+      const bUrl = AssetEngine.resolve(framedPath);
+      if (bUrl && bUrl.startsWith('blob:')) {
+        AssetEngine.resolvedUrlCache.set(framedPath, bUrl);
+        return bUrl;
+      }
+    }
+    if (this.inFlight.has(framedPath)) return this.inFlight.get(framedPath);
+
+    const task = (async () => {
+      const cands = this.getCandidates(framedPath);
+      let cache = null;
+      if (this.cacheSupported) {
+        try { cache = await caches.open(this.CACHE_NAME); } catch (e) {}
+      }
+      // 1. Check persistent device Cache API first!
+      if (cache) {
+        for (const cand of cands) {
+          try {
+            const hit = await cache.match(cand);
+            if (hit && hit.ok) {
+              const blob = await hit.blob();
+              if (blob && blob.size > 100) {
+                const bUrl = URL.createObjectURL(blob);
+                AssetEngine.resolvedUrlCache.set(framedPath, bUrl);
+                AssetEngine.recordSuccess(framedPath, cand);
+                return bUrl;
+              }
+            }
+          } catch (e) {}
+        }
+      }
+      // 2. Fetch over network (2 attempts per candidate max on transient error)
+      for (let pass = 0; pass < 2; pass++) {
+        for (const cand of cands) {
+          try {
+            const res = await fetch(cand, { cache: 'force-cache' });
+            if (!res.ok) continue;
+            const ctype = (res.headers.get('content-type') || '').toLowerCase();
+            if (ctype.includes('text/html')) continue;
+            const cloneForCache = res.clone();
+            const blob = await res.blob();
+            if (!blob || blob.size < 100) continue;
+            if (cache) {
+              cache.put(cand, cloneForCache).catch(() => {});
+            }
+            const bUrl = URL.createObjectURL(blob);
+            AssetEngine.resolvedUrlCache.set(framedPath, bUrl);
+            AssetEngine.recordSuccess(framedPath, cand);
+            return bUrl;
+          } catch (e) {}
+        }
+        if (pass === 0) await new Promise(r => setTimeout(r, 400));
+      }
+      return null;
+    })();
+
+    this.inFlight.set(framedPath, task);
+    try {
+      return await task;
+    } finally {
+      this.inFlight.delete(framedPath);
+    }
+  },
+
+  enqueue(framedPath, priority = 2) {
+    if (!framedPath) return;
+    if (AssetEngine.resolvedUrlCache.has(framedPath)) {
+      this.applyToMatchingImgs(framedPath, AssetEngine.resolvedUrlCache.get(framedPath), false);
+      return;
+    }
+    if (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(framedPath)) {
+      this.applyToMatchingImgs(framedPath, EventSystem.globalAssetUrls.get(framedPath), false);
+      return;
+    }
+    if (!location.protocol.startsWith('http')) {
+      // file:// mode: direct img.src fallback
+      return;
+    }
+    if (this.queuedPaths.has(framedPath)) return;
+    this.queuedPaths.add(framedPath);
+    this.totalTarget++;
+    this.queue.push({ framedPath, priority });
+    this.queue.sort((a, b) => a.priority - b.priority);
+    this.updateProgressUI();
+    this.pump();
+  },
+
+  pump() {
+    while (this.active < this.maxConcurrent && this.queue.length > 0) {
+      const job = this.queue.shift();
+      this.active++;
+      this.fetchAndCacheBlob(job.framedPath).then(bUrl => {
+        this.doneCount++;
+        if (bUrl) {
+          this.okCount++;
+          this.applyToMatchingImgs(job.framedPath, bUrl, true);
+        } else {
+          document.querySelectorAll('img.card-img[data-framed-path]').forEach(img => {
+            if (img.dataset.framedPath === job.framedPath) {
+              img.dataset.failed = '1';
+              const fb = img.nextElementSibling;
+              if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
+            }
+          });
+        }
+        this.updateProgressUI();
+      }).finally(() => {
+        this.active--;
+        this.pump();
+      });
+    }
+  },
+
+  prefetchOwnedCards() {
+    if (!location.protocol.startsWith('http') || typeof state === 'undefined') return;
+    const deckIds = new Set((typeof getDeckEntriesFromState === 'function' ? getDeckEntriesFromState() : []).map(e => e.id));
+    for (const id of deckIds) {
+      const c = CARDS_BY_ID[id];
+      if (c?.framed_file) this.enqueue(c.framed_file, 0);
+    }
+    for (const inst of (state.cardInstances || [])) {
+      const c = CARDS_BY_ID[inst.id];
+      if (c?.framed_file) this.enqueue(c.framed_file, 2);
+    }
   },
 
   scan(root = document) {
@@ -1547,11 +1762,20 @@ const CardImgLoader = {
     root.querySelectorAll('img.card-img[data-framed-path]').forEach(img => {
       const fp = img.dataset.framedPath;
       if (!fp) return;
-      if (!img.getAttribute('src')) {
-        img.src = this.getPrimaryUrl(fp);
-      }
-      if (img.complete && img.naturalWidth > 0) {
-        handleCardImgLoad(img, fp, true);
+      const prio = Number(img.dataset.priority || '2');
+      const cached = AssetEngine.resolvedUrlCache.get(fp)
+        || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp) ? EventSystem.globalAssetUrls.get(fp) : '');
+      if (cached) {
+        if (img.getAttribute('src') !== cached) img.src = cached;
+        if (!img.classList.contains('loaded')) {
+          img.classList.add('loaded');
+        }
+        const fb = img.nextElementSibling;
+        if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
+      } else if (location.protocol.startsWith('http')) {
+        this.enqueue(fp, prio);
+      } else {
+        if (!img.getAttribute('src')) img.src = AssetEngine.resolve(fp);
       }
     });
   },
@@ -1563,21 +1787,8 @@ const CardImgLoader = {
 
 function handleCardImgError(img, framedPath) {
   if (!img || !framedPath) return;
-  const fallbacks = CardImgLoader.getErrorFallbacks(framedPath);
-  const idx = Number(img.dataset.fbIdx || '0');
-  if (idx < fallbacks.length) {
-    img.dataset.fbIdx = String(idx + 1);
-    img.src = fallbacks[idx];
-    return;
-  }
-  if (!img.dataset.netRetried) {
-    img.dataset.netRetried = '1';
-    const primary = CardImgLoader.getPrimaryUrl(framedPath);
-    setTimeout(() => {
-      if (!img.isConnected || img.classList.contains('loaded')) return;
-      img.removeAttribute('src');
-      img.src = primary;
-    }, 900);
+  if (location.protocol.startsWith('http')) {
+    CardImgLoader.enqueue(framedPath, 1);
     return;
   }
   img.dataset.failed = '1';
@@ -2642,12 +2853,12 @@ function renderCardVisualHtml(c, cls = '', priority = 1) {
   const cached = CardImgLoader.getPrimaryUrl(c.framed_file);
   const isCachedReady = AssetEngine.resolvedUrlCache?.has(c.framed_file)
     || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(c.framed_file));
-  const initialSrc = cached;
+  const initialSrc = (isCachedReady || !location.protocol.startsWith('http')) ? cached : '';
   const rCol = RARITY_COLOR[c.rarity] || '#64748b';
   const name = escapeHtml(cardDisplayName(c));
   const fpAttr = escapeAttr(c.framed_file);
   return `
-    <img class="card-img ${cls} ${isCachedReady ? 'loaded' : ''}" src="${escapeAttr(initialSrc)}" data-framed-path="${fpAttr}" data-priority="${priority}" ${isCachedReady ? 'data-no-climb="1"' : ''} alt="${name}" loading="eager" decoding="async" onload="handleCardImgLoad(this, '${fpAttr}')" onerror="handleCardImgError(this, '${fpAttr}')">
+    <img class="card-img ${cls} ${isCachedReady ? 'loaded' : ''}" ${initialSrc ? `src="${escapeAttr(initialSrc)}"` : ''} data-framed-path="${fpAttr}" data-priority="${priority}" ${isCachedReady ? 'data-no-climb="1"' : ''} alt="${name}" loading="eager" decoding="async" onload="handleCardImgLoad(this, '${fpAttr}')" onerror="handleCardImgError(this, '${fpAttr}')">
     <div class="card-fallback ${isCachedReady ? '' : 'shimmer'}" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #142236 88%);">
       <svg viewBox="0 0 64 64" style="width:32px;height:32px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));flex-shrink:0;">
         <circle cx="32" cy="32" r="28" fill="${rCol}22" stroke="${rCol}" stroke-width="2.5"/>
@@ -2671,10 +2882,9 @@ function cardInnerHTML(card, stats, opts = {}) {
   const fpAttr = escapeAttr(card.framed_file);
   const isCachedReady = AssetEngine.resolvedUrlCache?.has(card.framed_file)
     || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(card.framed_file));
-  const initialSrc = CardImgLoader.getPrimaryUrl(card.framed_file);
-  const loadMode = (prio <= 1 || isCachedReady || opts.eager) ? 'eager' : 'lazy';
+  const initialSrc = (isCachedReady || !location.protocol.startsWith('http')) ? CardImgLoader.getPrimaryUrl(card.framed_file) : '';
   return `
-    <img class="card-img ${isCachedReady ? 'loaded' : ''}" src="${escapeAttr(initialSrc)}" data-framed-path="${fpAttr}" data-priority="${prio}" ${isCachedReady ? 'data-no-climb="1"' : ''} alt="${name}" loading="${loadMode}" decoding="async" onload="handleCardImgLoad(this, '${fpAttr}')" onerror="handleCardImgError(this, '${fpAttr}')">
+    <img class="card-img ${isCachedReady ? 'loaded' : ''}" ${initialSrc ? `src="${escapeAttr(initialSrc)}"` : ''} data-framed-path="${fpAttr}" data-priority="${prio}" ${isCachedReady ? 'data-no-climb="1"' : ''} alt="${name}" loading="eager" decoding="async" onload="handleCardImgLoad(this, '${fpAttr}')" onerror="handleCardImgError(this, '${fpAttr}')">
     <div class="card-fallback ${isCachedReady ? '' : 'shimmer'}" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #142236 88%);">
       <svg viewBox="0 0 64 64" style="width:32px;height:32px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));flex-shrink:0;">
         <circle cx="32" cy="32" r="28" fill="${rCol}22" stroke="${rCol}" stroke-width="2.5"/>
@@ -4983,6 +5193,7 @@ const EventSystem = {
     renderHome();
     renderDeck();
     renderCollection();
+    CardImgLoader.prefetchOwnedCards();
   },
 
   async loadZipBuffer(buf, ignoreSchedule = false) {
