@@ -393,21 +393,59 @@
   .card-img.loaded { opacity: 1; clip-path: inset(0 0 0 0); transform: translateY(0); }
   .card-img.climb-in { animation: cardClimbIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
   .card-img[data-failed="1"] { display: none !important; }
-  .card-cache-bar {
-    display: none; align-items: center; gap: 10px; padding: 5px 12px; margin-bottom: 6px;
-    background: linear-gradient(180deg, #1b365d 0%, #0f213b 100%);
-    border: 2px solid #0b131e; border-radius: 10px; box-shadow: 0 3px 0 #0b131e;
-    font-size: 11px; font-weight: 800; color: #e0f2fe; flex-shrink: 0;
+  .skay-card.unowned-card {
+    filter: grayscale(1) saturate(0.25); opacity: 0.56;
+    border-style: dashed;
   }
-  .card-cache-bar.active { display: flex; }
-  .card-cache-track {
-    flex: 1; height: 9px; background: rgba(7, 13, 24, 0.85); border-radius: 999px;
-    border: 1.5px solid #0b131e; overflow: hidden;
+  .skay-card.unowned-card:hover { opacity: 0.82; }
+  .oc-unowned-tag {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 6; background: rgba(11, 19, 30, 0.86); color: #cbd5e1;
+    border: 1.5px solid #475569; border-radius: 999px; padding: 2px 7px;
+    font-size: 8px; font-weight: 900; pointer-events: none; white-space: nowrap;
   }
-  .card-cache-fill {
-    height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #4ade80);
-    transition: width 0.2s ease; border-radius: 999px;
+  #app-splash {
+    position: absolute; inset: 0; z-index: 9999;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    background-image: url('assets/splash_bg.jpg');
+    background-color: #0d1d33;
+    background-size: cover; background-position: center 35%;
+    transition: opacity 0.4s ease; padding: 14px 24px 18px; text-align: center;
   }
+  #app-splash.hidden { opacity: 0; pointer-events: none; }
+  #app-splash::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(9,21,38,0.12) 0%, rgba(9,21,38,0.35) 55%, rgba(9,21,38,0.88) 100%);
+    pointer-events: none;
+  }
+  .splash-card {
+    position: relative; z-index: 2; width: min(560px, 90%);
+    background: linear-gradient(180deg, rgba(27,54,93,0.92) 0%, rgba(15,33,59,0.96) 100%);
+    border: 2.5px solid #0b131e; border-radius: 14px; padding: 10px 16px;
+    box-shadow: 0 5px 0 #0b131e, 0 12px 28px rgba(0,0,0,0.65);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .splash-logo {
+    width: 50px; height: 50px; border-radius: 12px; border: 2px solid #0b131e;
+    box-shadow: 0 3px 0 #0b131e; object-fit: cover; background: #142a48; flex-shrink: 0;
+  }
+  .splash-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; text-align: start; }
+  .splash-head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .splash-title {
+    font-size: 16px; font-weight: 900; color: #fde047;
+    text-shadow: 0 2px 0 #0b131e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .splash-sub { font-size: 10.5px; font-weight: 700; color: #bae6fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .splash-track {
+    width: 100%; height: 11px; background: #091322; border-radius: 999px;
+    border: 2px solid #0b131e; overflow: hidden;
+  }
+  .splash-fill {
+    height: 100%; width: 12%; border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8 0%, #4ade80 60%, #fde047 100%);
+    transition: width 0.25s ease;
+  }
+  .splash-status { font-size: 10px; font-weight: 800; color: #e2e8f0; white-space: nowrap; }
   .card-fallback {
     position: absolute; inset: 3px; z-index: 1; display: flex; flex-direction: column;
     align-items: center; justify-content: center; text-align: center; padding: 18px 4px 32px;
@@ -871,7 +909,21 @@
 </head>
 <body>
 
+
 <div id="app-shell">
+<div id="app-splash">
+  <div class="splash-card" id="splash-card">
+    <img class="splash-logo" id="splash-logo" src="assets/icon.png" alt="Skay" onerror="this.style.display='none';">
+    <div class="splash-body">
+      <div class="splash-head-row">
+        <div class="splash-title" id="splash-title">SKAY: THE GAME</div>
+        <div class="splash-status" id="splash-status">טוען נכסי משחק...</div>
+      </div>
+      <div class="splash-sub" id="splash-sub">מכין את הזירה...</div>
+      <div class="splash-track"><div class="splash-fill" id="splash-fill"></div></div>
+    </div>
+  </div>
+</div>
   <header class="top-hud">
     <div class="hud-left">
       <div class="hud-pill hud-menu-pills" id="hud-coins" title="מטבעות">0</div>
@@ -1085,12 +1137,7 @@
         <button class="chip" data-rarity="normal">Normal</button>
         <input type="text" class="search-input" id="search-cards" placeholder="חיפוש...">
       </div>
-      <div class="card-cache-bar" id="card-cache-bar">
-          <span id="card-cache-txt">מוריד קלפים למכשיר...</span>
-          <div class="card-cache-track"><div class="card-cache-fill" id="card-cache-fill"></div></div>
-          <span id="card-cache-pct" style="min-width:46px;text-align:left;color:#fde047;">0%</span>
-        </div>
-        <div class="collection-grid" id="collection-grid"></div>
+      <div class="collection-grid" id="collection-grid"></div>
     </div>
   </section>
 
@@ -1223,6 +1270,7 @@
       </div>
       <div style="display:flex;gap:6px;">
         <button class="btn active" id="admin-tab-users">משתמשים</button>
+        <button class="btn" id="admin-tab-events">ניהול איבנטים</button>
         <button class="btn" id="admin-tab-logs">לוגים ורשומות שרת</button>
         <input type="file" id="event-file-input" accept=".event,.zip" style="display:none;">
         <button class="btn btn-purple" id="btn-events-upload">בדוק קובץ .event</button>
@@ -1240,6 +1288,16 @@
       <div class="admin-panel" id="admin-user-detail">
         <div style="margin:auto;color:var(--text-muted);font-size:12px;">בחר משתמש מהרשימה כדי לצפות בפרטים ולנהל אותו</div>
       </div>
+    </div>
+    <div id="admin-events-wrap" class="admin-panel" style="display:none;flex:1;overflow-y:auto;gap:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span class="pane-title">שליטה באיבנטים פעילים והעלאת קובץ .event</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-purple" id="admin-ev-upload-btn">העלה קובץ .event לממשק</button>
+          <button class="btn btn-gold" id="admin-ev-refresh-btn">רענן רשימה</button>
+        </div>
+      </div>
+      <div id="admin-events-list" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
     <div id="admin-logs-wrap" class="admin-panel" style="display:none;flex:1;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -1478,7 +1536,7 @@ const AssetEngine = {
   normalizeRel(relPath) {
     if (!relPath) return '';
     if (/^(https?:|blob:|data:|assets\/)/i.test(relPath)) return relPath;
-    if (/^(menu|manu|cards|packs|power_icons|power_cards_effect|power_animation_effect|sounds|coin\.png|icon\.png)/i.test(relPath)) {
+    if (/^(menu|manu|cards|packs|power_icons|power_cards_effect|power_animation_effect|sounds|coin\.png|icon\.png|splash_bg\.jpg)/i.test(relPath)) {
       return 'assets/' + relPath;
     }
     return relPath;
@@ -1532,16 +1590,10 @@ const AssetEngine = {
 AssetEngine.resolvedUrlCache = new Map();
 
 const CardImgLoader = {
-  CACHE_NAME: 'skay-cards-v1',
-  inFlight: new Map(),
-  queue: [],
-  active: 0,
-  maxConcurrent: 4,
-  totalTarget: 0,
-  doneCount: 0,
-  okCount: 0,
-  queuedPaths: new Set(),
-  cacheSupported: (typeof caches !== 'undefined' && location.protocol.startsWith('http')),
+  bgStarted: false,
+  bgQueue: [],
+  bgActive: 0,
+  bgMaxConcurrent: 2,
 
   getPrimaryUrl(framedPath) {
     if (!framedPath) return '';
@@ -1554,242 +1606,24 @@ const CardImgLoader = {
     return AssetEngine.resolve(framedPath);
   },
 
-  getCandidates(framedPath) {
+  getErrorFallbacks(framedPath) {
     if (!framedPath) return [];
     const norm = AssetEngine.normalizeRel(framedPath);
     const out = [];
-    if (AssetEngine.discoveredPrefix !== null && !AssetEngine.blobMap.size) {
-      out.push(AssetEngine.discoveredPrefix + norm);
-    } else {
-      out.push(norm);
+    if (AssetEngine.discoveredPrefix === null && !AssetEngine.blobMap.size) {
+      const stripped = norm.replace(/^assets\//i, '');
+      const legacy = stripped.replace(/^cards\//i, 'framed_cards/');
+      if (stripped !== norm) out.push(stripped);
+      if (legacy !== stripped && legacy !== norm) out.push(legacy);
     }
-    const stripped = norm.replace(/^assets\//i, '');
-    const legacy = stripped.replace(/^cards\//i, 'framed_cards/');
-    if (stripped !== norm) out.push(stripped);
-    if (legacy !== stripped && legacy !== norm) out.push(legacy);
-    if (/\.png$/i.test(norm)) {
-      out.push(norm.replace(/\.png$/i, '.jpg'));
-      out.push(norm.replace(/\.png$/i, '.webp'));
-    } else if (/\.jpe?g$/i.test(norm)) {
-      out.push(norm.replace(/\.jpe?g$/i, '.png'));
+    const base = (AssetEngine.discoveredPrefix || '') + norm;
+    if (/\.png$/i.test(base)) {
+      out.push(base.replace(/\.png$/i, '.jpg'));
+      out.push(base.replace(/\.png$/i, '.webp'));
+    } else if (/\.jpe?g$/i.test(base)) {
+      out.push(base.replace(/\.jpe?g$/i, '.png'));
     }
     return [...new Set(out)];
-  },
-
-  updateProgressUI() {
-    const bar = document.getElementById('card-cache-bar');
-    const txt = document.getElementById('card-cache-txt');
-    const fill = document.getElementById('card-cache-fill');
-    const pct = document.getElementById('card-cache-pct');
-    if (!bar || !txt || !fill || !pct) return;
-    if (this.totalTarget <= 0 || this.doneCount >= this.totalTarget) {
-      if (this.totalTarget > 0 && this.doneCount >= this.totalTarget) {
-        fill.style.width = '100%';
-        pct.textContent = `${this.okCount}/${this.totalTarget}`;
-        txt.textContent = (typeof state !== 'undefined' && state.lang === 'en')
-          ? `Cards cached on device (${this.okCount}/${this.totalTarget})`
-          : `הקלפים נשמרו במכשיר (${this.okCount}/${this.totalTarget})`;
-        clearTimeout(this._hideT);
-        if (this.okCount < this.totalTarget) {
-          txt.textContent = (typeof state !== 'undefined' && state.lang === 'en')
-            ? `Loaded ${this.okCount}/${this.totalTarget} cards`
-            : `נטענו ${this.okCount}/${this.totalTarget} קלפים`;
-          if (!document.getElementById('btn-card-cache-retry')) {
-            const rb = document.createElement('button');
-            rb.id = 'btn-card-cache-retry';
-            rb.className = 'btn';
-            rb.style.cssText = 'padding:2px 8px;font-size:10px;min-height:0;';
-            rb.textContent = (typeof state !== 'undefined' && state.lang === 'en') ? 'Retry' : 'נסה שוב';
-            rb.onclick = () => {
-              rb.remove();
-              this.retryFailed();
-            };
-            bar.appendChild(rb);
-          }
-        } else {
-          document.getElementById('btn-card-cache-retry')?.remove();
-          this._hideT = setTimeout(() => bar.classList.remove('active'), 2200);
-        }
-      } else {
-        bar.classList.remove('active');
-      }
-      return;
-    }
-    bar.classList.add('active');
-    const p = Math.min(99, Math.round((this.doneCount / this.totalTarget) * 100));
-    fill.style.width = p + '%';
-    pct.textContent = `${this.doneCount}/${this.totalTarget}`;
-    txt.textContent = (typeof state !== 'undefined' && state.lang === 'en')
-      ? 'Downloading cards to device...'
-      : 'מוריד קלפים למכשיר...';
-  },
-
-  applyToMatchingImgs(framedPath, url, animate = true) {
-    if (!framedPath || !url) return;
-    document.querySelectorAll('img.card-img[data-framed-path]').forEach(img => {
-      if (img.dataset.framedPath !== framedPath) return;
-      delete img.dataset.failed;
-      if (img.getAttribute('src') !== url) {
-        img.src = url;
-      }
-      img.style.display = 'block';
-      if (!img.classList.contains('loaded')) {
-        img.classList.add('loaded');
-        if (animate) img.classList.add('climb-in');
-      }
-      const fb = img.nextElementSibling;
-      if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
-    });
-  },
-
-  async fetchAndCacheBlob(framedPath) {
-    if (AssetEngine.resolvedUrlCache.has(framedPath)) {
-      return AssetEngine.resolvedUrlCache.get(framedPath);
-    }
-    if (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(framedPath)) {
-      return EventSystem.globalAssetUrls.get(framedPath);
-    }
-    if (AssetEngine.blobMap.size > 0) {
-      const bUrl = AssetEngine.resolve(framedPath);
-      if (bUrl && bUrl.startsWith('blob:')) {
-        AssetEngine.resolvedUrlCache.set(framedPath, bUrl);
-        return bUrl;
-      }
-    }
-    if (this.inFlight.has(framedPath)) return this.inFlight.get(framedPath);
-
-    const task = (async () => {
-      const cands = this.getCandidates(framedPath);
-      let cache = null;
-      if (this.cacheSupported) {
-        try { cache = await caches.open(this.CACHE_NAME); } catch (e) {}
-      }
-      // 1. Check persistent device Cache API first!
-      if (cache) {
-        for (const cand of cands) {
-          try {
-            const hit = await cache.match(cand);
-            if (hit && hit.ok) {
-              const blob = await hit.blob();
-              if (blob && blob.size > 100) {
-                const bUrl = URL.createObjectURL(blob);
-                AssetEngine.resolvedUrlCache.set(framedPath, bUrl);
-                AssetEngine.recordSuccess(framedPath, cand);
-                return bUrl;
-              }
-            }
-          } catch (e) {}
-        }
-      }
-      // 2. Fetch over network (2 attempts per candidate max on transient error)
-      for (let pass = 0; pass < 2; pass++) {
-        for (const cand of cands) {
-          try {
-            const res = await fetch(cand, { cache: pass === 0 ? 'default' : 'no-cache' });
-            if (!res.ok) continue;
-            const ctype = (res.headers.get('content-type') || '').toLowerCase();
-            if (ctype.includes('text/html')) continue;
-            const cloneForCache = res.clone();
-            const blob = await res.blob();
-            if (!blob || blob.size < 100) continue;
-            if (cache) {
-              cache.put(cand, cloneForCache).catch(() => {});
-            }
-            const bUrl = URL.createObjectURL(blob);
-            AssetEngine.resolvedUrlCache.set(framedPath, bUrl);
-            AssetEngine.recordSuccess(framedPath, cand);
-            return bUrl;
-          } catch (e) {}
-        }
-        if (pass === 0) await new Promise(r => setTimeout(r, 400));
-      }
-      return null;
-    })();
-
-    this.inFlight.set(framedPath, task);
-    try {
-      return await task;
-    } finally {
-      this.inFlight.delete(framedPath);
-    }
-  },
-
-  retryFailed() {
-    const failedPaths = [];
-    for (const fp of this.queuedPaths) {
-      if (!AssetEngine.resolvedUrlCache.has(fp) && !(typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp))) {
-        failedPaths.push(fp);
-      }
-    }
-    if (!failedPaths.length) return;
-    for (const fp of failedPaths) {
-      this.queuedPaths.delete(fp);
-      this.totalTarget = Math.max(0, this.totalTarget - 1);
-      this.doneCount = Math.max(0, this.doneCount - 1);
-    }
-    for (const fp of failedPaths) this.enqueue(fp, 1);
-  },
-
-  enqueue(framedPath, priority = 2) {
-    if (!framedPath) return;
-    if (AssetEngine.resolvedUrlCache.has(framedPath)) {
-      this.applyToMatchingImgs(framedPath, AssetEngine.resolvedUrlCache.get(framedPath), false);
-      return;
-    }
-    if (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(framedPath)) {
-      this.applyToMatchingImgs(framedPath, EventSystem.globalAssetUrls.get(framedPath), false);
-      return;
-    }
-    if (!location.protocol.startsWith('http')) {
-      // file:// mode: direct img.src fallback
-      return;
-    }
-    if (this.queuedPaths.has(framedPath)) return;
-    this.queuedPaths.add(framedPath);
-    this.totalTarget++;
-    this.queue.push({ framedPath, priority });
-    this.queue.sort((a, b) => a.priority - b.priority);
-    this.updateProgressUI();
-    this.pump();
-  },
-
-  pump() {
-    while (this.active < this.maxConcurrent && this.queue.length > 0) {
-      const job = this.queue.shift();
-      this.active++;
-      this.fetchAndCacheBlob(job.framedPath).then(bUrl => {
-        this.doneCount++;
-        if (bUrl) {
-          this.okCount++;
-          this.applyToMatchingImgs(job.framedPath, bUrl, true);
-        } else {
-          document.querySelectorAll('img.card-img[data-framed-path]').forEach(img => {
-            if (img.dataset.framedPath === job.framedPath) {
-              img.dataset.failed = '1';
-              const fb = img.nextElementSibling;
-              if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
-            }
-          });
-        }
-        this.updateProgressUI();
-      }).finally(() => {
-        this.active--;
-        this.pump();
-      });
-    }
-  },
-
-  prefetchOwnedCards() {
-    if (!location.protocol.startsWith('http') || typeof state === 'undefined') return;
-    const deckIds = new Set((typeof getDeckEntriesFromState === 'function' ? getDeckEntriesFromState() : []).map(e => e.id));
-    for (const id of deckIds) {
-      const c = CARDS_BY_ID[id];
-      if (c?.framed_file) this.enqueue(c.framed_file, 0);
-    }
-    for (const inst of (state.cardInstances || [])) {
-      const c = CARDS_BY_ID[inst.id];
-      if (c?.framed_file) this.enqueue(c.framed_file, 2);
-    }
   },
 
   scan(root = document) {
@@ -1797,33 +1631,80 @@ const CardImgLoader = {
     root.querySelectorAll('img.card-img[data-framed-path]').forEach(img => {
       const fp = img.dataset.framedPath;
       if (!fp) return;
-      const prio = Number(img.dataset.priority || '2');
-      const cached = AssetEngine.resolvedUrlCache.get(fp)
-        || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp) ? EventSystem.globalAssetUrls.get(fp) : '');
-      if (cached) {
-        if (img.getAttribute('src') !== cached) img.src = cached;
-        if (!img.classList.contains('loaded')) {
-          img.classList.add('loaded');
-        }
-        const fb = img.nextElementSibling;
-        if (fb && fb.classList.contains('card-fallback')) fb.classList.remove('shimmer');
-      } else if (location.protocol.startsWith('http')) {
-        this.enqueue(fp, prio);
-      } else {
-        if (!img.getAttribute('src')) img.src = AssetEngine.resolve(fp);
+      const target = this.getPrimaryUrl(fp);
+      if (!img.getAttribute('src') && target) {
+        img.src = target;
+      }
+      if (img.complete && img.naturalWidth > 0) {
+        handleCardImgLoad(img, fp, true);
       }
     });
   },
 
   scanVisible(root = document) {
     this.scan(root);
+  },
+
+  prefetchOwnedCards() {
+    if (this.bgStarted || typeof GAME_DATA === 'undefined') return;
+    this.bgStarted = true;
+    const seen = new Set();
+    const pushPath = (fp) => {
+      if (!fp || seen.has(fp) || AssetEngine.resolvedUrlCache.has(fp)) return;
+      if (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(fp)) return;
+      seen.add(fp);
+      this.bgQueue.push(fp);
+    };
+    if (typeof getDeckEntriesFromState === 'function') {
+      getDeckEntriesFromState().forEach(e => { const c = CARDS_BY_ID[e.id]; if (c) pushPath(c.framed_file); });
+    }
+    if (typeof state !== 'undefined' && Array.isArray(state.cardInstances)) {
+      state.cardInstances.forEach(inst => { const c = CARDS_BY_ID[inst.id]; if (c) pushPath(c.framed_file); });
+    }
+    (GAME_DATA.cards || []).forEach(c => pushPath(c.framed_file));
+    this.pumpBg();
+  },
+
+  pumpBg() {
+    while (this.bgActive < this.bgMaxConcurrent && this.bgQueue.length > 0) {
+      const fp = this.bgQueue.shift();
+      if (AssetEngine.resolvedUrlCache.has(fp)) continue;
+      this.bgActive++;
+      const url = this.getPrimaryUrl(fp);
+      const probe = new Image();
+      probe.decoding = 'async';
+      const done = () => {
+        this.bgActive--;
+        setTimeout(() => this.pumpBg(), 80);
+      };
+      probe.onload = () => {
+        AssetEngine.resolvedUrlCache.set(fp, url);
+        AssetEngine.recordSuccess(fp, url);
+        done();
+      };
+      probe.onerror = done;
+      probe.src = url;
+    }
   }
 };
 
 function handleCardImgError(img, framedPath) {
   if (!img || !framedPath) return;
-  if (location.protocol.startsWith('http')) {
-    CardImgLoader.enqueue(framedPath, 1);
+  const fallbacks = CardImgLoader.getErrorFallbacks(framedPath);
+  const idx = Number(img.dataset.fbIdx || '0');
+  if (idx < fallbacks.length) {
+    img.dataset.fbIdx = String(idx + 1);
+    img.src = fallbacks[idx];
+    return;
+  }
+  if (!img.dataset.netRetried) {
+    img.dataset.netRetried = '1';
+    const primary = CardImgLoader.getPrimaryUrl(framedPath);
+    setTimeout(() => {
+      if (!img.isConnected || img.classList.contains('loaded')) return;
+      img.removeAttribute('src');
+      img.src = primary;
+    }, 900);
     return;
   }
   img.dataset.failed = '1';
@@ -2433,11 +2314,9 @@ const Cloud = (function() {
 
 // ==================== GAME DATA ====================
 const GAME_DATA = {"cards":[{"id":"legend_skyline_skay","name":"Skyline Skay","name_he":"סקאיי קו הרקיע","rarity":"legend","roles":["Attacker","Controller"],"max_level":26,"hp":2083,"attack":109,"attack_speed":1.09,"scaling":{"hp_per_level":118,"attack_per_level":6.2},"powers":[{"power_id":"energy_drink","quantity":3},{"power_id":"ice","quantity":3},{"power_id":"venom_vial","quantity":4},{"power_id":"dynamite","quantity":4}],"legend_ability_id":"legend_skyline_tempest","framed_file":"assets/cards/legend/skyline_skay.png"},{"id":"legend_crystaskay","name":"Crystaskay","name_he":"קריסטסקאיי","rarity":"legend","roles":["Defender","Controller"],"max_level":25,"hp":2232,"attack":91,"attack_speed":0.94,"scaling":{"hp_per_level":118,"attack_per_level":6.2},"powers":[{"power_id":"venom_vial","quantity":4},{"power_id":"hourglass","quantity":3},{"power_id":"smoke_bomb","quantity":5},{"power_id":"magnet","quantity":5},{"power_id":"anchor","quantity":3}],"legend_ability_id":"legend_prism_refraction","framed_file":"assets/cards/legend/crystaskay.png"},{"id":"legend_belly_up_skay","name":"Belly-Up Skay","name_he":"סקאיי בטן-למעלה","rarity":"legend","roles":["Support","Defender"],"max_level":27,"hp":2367,"attack":81,"attack_speed":1.0,"scaling":{"hp_per_level":118,"attack_per_level":6.2},"powers":[{"power_id":"phoenix_feather","quantity":3},{"power_id":"beer","quantity":3},{"power_id":"cake","quantity":5},{"power_id":"magnet","quantity":5}],"legend_ability_id":"legend_cosmic_belly_zen","framed_file":"assets/cards/legend/belly_up_skay.png"},{"id":"legend_the_sking","name":"The Sking","name_he":"הסקינג המלך","rarity":"legend","roles":["Support","Bruiser"],"max_level":25,"hp":2107,"attack":90,"attack_speed":1.06,"scaling":{"hp_per_level":118,"attack_per_level":6.2},"powers":[{"power_id":"dynamite","quantity":5},{"power_id":"cake","quantity":3},{"power_id":"bread","quantity":5},{"power_id":"energy_drink","quantity":3}],"legend_ability_id":"legend_royal_decree","framed_file":"assets/cards/legend/the_sking.png"},{"id":"legend_streetwalk_skay","name":"Streetwalk Skay","name_he":"סקאיי רחוב","rarity":"legend","roles":["Assassin","Attacker"],"max_level":25,"hp":1919,"attack":125,"attack_speed":1.21,"scaling":{"hp_per_level":118,"attack_per_level":6.2},"powers":[{"power_id":"vampire_fang","quantity":3},{"power_id":"smoke_bomb","quantity":5},{"power_id":"venom_vial","quantity":5},{"power_id":"lightning_bolt","quantity":5}],"legend_ability_id":"legend_neon_phantom_rush","framed_file":"assets/cards/legend/streetwalk_skay.png"},{"id":"legend_sir_skaylot","name":"Sir Skaylot","name_he":"סר סקאיילוט","rarity":"legend","roles":["Bruiser","Defender"],"max_level":28,"hp":2364,"attack":85,"attack_speed":0.95,"scaling":{"hp_per_level":118,"attack_per_level":6.2},"powers":[{"power_id":"vampire_fang","quantity":4},{"power_id":"shield","quantity":5},{"power_id":"mirror_shard","quantity":3},{"power_id":"phoenix_feather","quantity":4},{"power_id":"bread","quantity":5}],"legend_ability_id":"legend_dragonfire_oath","framed_file":"assets/cards/legend/sir_skaylot.png"},{"id":"legend_cuddle_toy_skay","name":"Cuddle-Toy Skay","name_he":"סקאיי בובת-חיבוק","rarity":"legend","roles":["Defender","Support"],"max_level":27,"hp":2248,"attack":79,"attack_speed":0.94,"scaling":{"hp_per_level":118,"attack_per_level":6.2},"powers":[{"power_id":"magnet","quantity":4},{"power_id":"mirror_shard","quantity":5},{"power_id":"shield","quantity":5},{"power_id":"beer","quantity":4},{"power_id":"cake","quantity":3}],"legend_ability_id":"legend_plushie_fortress","framed_file":"assets/cards/legend/cuddle_toy_skay.png"},{"id":"legend_skairy","name":"Skairy","name_he":"סקאיירי הפיה","rarity":"legend","roles":["Controller","Support"],"max_level":27,"hp":2115,"attack":90,"attack_speed":1.09,"scaling":{"hp_per_level":118,"attack_per_level":6.2},"powers":[{"power_id":"bread","quantity":4},{"power_id":"phoenix_feather","quantity":5},{"power_id":"venom_vial","quantity":3},{"power_id":"anchor","quantity":3},{"power_id":"smoke_bomb","quantity":5}],"legend_ability_id":"legend_emerald_overgrowth","framed_file":"assets/cards/legend/skairy.png"},{"id":"mythical_sofa_nap_skay","name":"Sofa-Nap Skay","name_he":"סקאיי תנומת-ספה","rarity":"mythical","roles":["Support","Controller"],"max_level":21,"hp":1867,"attack":80,"attack_speed":1.1,"scaling":{"hp_per_level":105,"attack_per_level":5.6},"powers":[{"power_id":"beer","quantity":4},{"power_id":"bread","quantity":3},{"power_id":"cake","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/mythical/sofa_nap_skay.png"},{"id":"mythical_astro_skay","name":"Astro-Skay","name_he":"אסטרו-סקאיי","rarity":"mythical","roles":["Attacker","Bruiser"],"max_level":21,"hp":1777,"attack":99,"attack_speed":1.01,"scaling":{"hp_per_level":105,"attack_per_level":5.6},"powers":[{"power_id":"shield","quantity":4},{"power_id":"energy_drink","quantity":2},{"power_id":"vampire_fang","quantity":2},{"power_id":"lightning_bolt","quantity":4}],"legend_ability_id":null,"framed_file":"assets/cards/mythical/astro_skay.png"},{"id":"mythical_chef_skay","name":"Chef Skay","name_he":"שף סקאיי","rarity":"mythical","roles":["Support","Controller"],"max_level":21,"hp":1738,"attack":81,"attack_speed":1.08,"scaling":{"hp_per_level":105,"attack_per_level":5.6},"powers":[{"power_id":"beer","quantity":3},{"power_id":"ice","quantity":3},{"power_id":"shield","quantity":2},{"power_id":"phoenix_feather","quantity":4}],"legend_ability_id":null,"framed_file":"assets/cards/mythical/chef_skay.png"},{"id":"mythical_skay_blossom","name":"Skay Blossom","name_he":"סקאיי פריחה","rarity":"mythical","roles":["Support","Controller"],"max_level":21,"hp":1864,"attack":85,"attack_speed":1.04,"scaling":{"hp_per_level":105,"attack_per_level":5.6},"powers":[{"power_id":"venom_vial","quantity":3},{"power_id":"bread","quantity":4},{"power_id":"hourglass","quantity":3},{"power_id":"phoenix_feather","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/mythical/skay_blossom.png"},{"id":"mythical_steamskay","name":"Steamskay","name_he":"סטימסקאיי","rarity":"mythical","roles":["Support","Controller"],"max_level":21,"hp":1854,"attack":81,"attack_speed":1.1,"scaling":{"hp_per_level":105,"attack_per_level":5.6},"powers":[{"power_id":"shield","quantity":4},{"power_id":"bread","quantity":2},{"power_id":"cake","quantity":4}],"legend_ability_id":null,"framed_file":"assets/cards/mythical/steamskay.png"},{"id":"mythical_rug_lounge_skay","name":"Rug-Lounge Skay","name_he":"סקאיי שטיח","rarity":"mythical","roles":["Bruiser","Defender"],"max_level":20,"hp":2191,"attack":74,"attack_speed":0.96,"scaling":{"hp_per_level":105,"attack_per_level":5.6},"powers":[{"power_id":"energy_drink","quantity":3},{"power_id":"bread","quantity":3},{"power_id":"shield","quantity":4}],"legend_ability_id":null,"framed_file":"assets/cards/mythical/rug_lounge_skay.png"},{"id":"mythical_24k_skay","name":"24K Skay","name_he":"סקאיי זהב 24K","rarity":"mythical","roles":["Bruiser","Defender"],"max_level":20,"hp":2029,"attack":78,"attack_speed":0.91,"scaling":{"hp_per_level":105,"attack_per_level":5.6},"powers":[{"power_id":"mirror_shard","quantity":2},{"power_id":"bread","quantity":3},{"power_id":"energy_drink","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/mythical/24k_skay.png"},{"id":"mythical_fireskay","name":"Fireskay","name_he":"סקאיי כבאי","rarity":"mythical","roles":["Bruiser","Defender"],"max_level":20,"hp":2078,"attack":74,"attack_speed":0.96,"scaling":{"hp_per_level":105,"attack_per_level":5.6},"powers":[{"power_id":"shield","quantity":4},{"power_id":"dynamite","quantity":4},{"power_id":"energy_drink","quantity":4},{"power_id":"phoenix_feather","quantity":4}],"legend_ability_id":null,"framed_file":"assets/cards/mythical/fireskay.png"},{"id":"mythical_captain_skaybeard","name":"Captain Skaybeard","name_he":"קפטן זקן-סקאיי","rarity":"mythical","roles":["Controller","Attacker"],"max_level":20,"hp":1742,"attack":101,"attack_speed":1.1,"scaling":{"hp_per_level":105,"attack_per_level":5.6},"powers":[{"power_id":"energy_drink","quantity":3},{"power_id":"vampire_fang","quantity":4},{"power_id":"anchor","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/mythical/captain_skaybeard.png"},{"id":"mythical_cyberskay_2077","name":"Cyberskay 2077","name_he":"סייברסקאיי 2077","rarity":"mythical","roles":["Attacker","Bruiser"],"max_level":22,"hp":1849,"attack":102,"attack_speed":1.09,"scaling":{"hp_per_level":105,"attack_per_level":5.6},"powers":[{"power_id":"vampire_fang","quantity":4},{"power_id":"shield","quantity":3},{"power_id":"bread","quantity":4},{"power_id":"lucky_clover","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/mythical/cyberskay_2077.png"},{"id":"special_loveskay","name":"Loveskay","name_he":"לאבסקאיי","rarity":"special","roles":["Support","Controller"],"max_level":20,"hp":1552,"attack":73,"attack_speed":1.02,"scaling":{"hp_per_level":95,"attack_per_level":5.0},"powers":[{"power_id":"smoke_bomb","quantity":3},{"power_id":"hourglass","quantity":2},{"power_id":"beer","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/special/loveskay.png"},{"id":"rare_window_watch_skay","name":"Window-Watch Skay","name_he":"סקאיי משקיף","rarity":"rare","roles":["Attacker"],"max_level":20,"hp":1326,"attack":88,"attack_speed":1.1,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"dynamite","quantity":3},{"power_id":"lucky_clover","quantity":3},{"power_id":"lightning_bolt","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/rare/window_watch_skay.png"},{"id":"rare_farmer_skay","name":"Farmer Skay","name_he":"סקאיי חקלאי","rarity":"rare","roles":["Defender"],"max_level":15,"hp":1761,"attack":51,"attack_speed":0.87,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"shield","quantity":2},{"power_id":"bread","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/rare/farmer_skay.png"},{"id":"rare_officer_skay","name":"Officer Skay","name_he":"השוטר סקאיי","rarity":"rare","roles":["Controller"],"max_level":17,"hp":1400,"attack":77,"attack_speed":1.09,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"venom_vial","quantity":2},{"power_id":"hourglass","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/rare/officer_skay.png"},{"id":"rare_skay_aviator","name":"Skay-Aviator","name_he":"סקאיי טייס","rarity":"rare","roles":["Bruiser"],"max_level":20,"hp":1622,"attack":67,"attack_speed":0.98,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"vampire_fang","quantity":3},{"power_id":"dynamite","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/rare/skay_aviator.png"},{"id":"rare_sherlock_skay","name":"Sherlock Skay","name_he":"שרלוק סקאיי","rarity":"rare","roles":["Controller"],"max_level":18,"hp":1518,"attack":76,"attack_speed":1.07,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"ice","quantity":1},{"power_id":"venom_vial","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/rare/sherlock_skay.png"},{"id":"rare_skaywizard","name":"Skaywizard","name_he":"סקאיי הקוסם","rarity":"rare","roles":["Controller"],"max_level":20,"hp":1521,"attack":76,"attack_speed":1.07,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"venom_vial","quantity":1},{"power_id":"hourglass","quantity":2},{"power_id":"ice","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/rare/skaywizard.png"},{"id":"rare_rockskay","name":"Rockskay","name_he":"רוקסקאיי","rarity":"rare","roles":["Attacker"],"max_level":20,"hp":1357,"attack":87,"attack_speed":1.08,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"energy_drink","quantity":3},{"power_id":"dynamite","quantity":3},{"power_id":"lightning_bolt","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/rare/rockskay.png"},{"id":"rare_surfer_skay","name":"Surfer Skay","name_he":"סקאיי גולש","rarity":"rare","roles":["Defender"],"max_level":18,"hp":1844,"attack":52,"attack_speed":0.85,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"mirror_shard","quantity":3},{"power_id":"bread","quantity":1},{"power_id":"phoenix_feather","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/rare/surfer_skay.png"},{"id":"rare_dr_skay","name":"Dr. Skay","name_he":"ד\"ר סקאיי","rarity":"rare","roles":["Support"],"max_level":16,"hp":1442,"attack":61,"attack_speed":1.09,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"shield","quantity":1},{"power_id":"cake","quantity":3},{"power_id":"bread","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/rare/dr_skay.png"},{"id":"rare_skay_shinobi","name":"Skay-Shinobi","name_he":"סקאיי שינובי","rarity":"rare","roles":["Assassin"],"max_level":15,"hp":1279,"attack":96,"attack_speed":1.3,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"venom_vial","quantity":3},{"power_id":"hourglass","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/rare/skay_shinobi.png"},{"id":"rare_snowskay","name":"Snowskay","name_he":"סקאיי שלג","rarity":"rare","roles":["Controller"],"max_level":15,"hp":1476,"attack":71,"attack_speed":1.04,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"hourglass","quantity":1},{"power_id":"ice","quantity":2},{"power_id":"venom_vial","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/rare/snowskay.png"},{"id":"rare_good_boy_skay","name":"Good-Boy Skay","name_he":"סקאיי ילד-טוב","rarity":"rare","roles":["Support"],"max_level":15,"hp":1384,"attack":60,"attack_speed":1.01,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"shield","quantity":1},{"power_id":"bread","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/rare/good_boy_skay.png"},{"id":"rare_superskay","name":"Superskay","name_he":"סופרסקאיי","rarity":"rare","roles":["Bruiser"],"max_level":15,"hp":1524,"attack":69,"attack_speed":0.96,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"shield","quantity":2},{"power_id":"dynamite","quantity":3},{"power_id":"energy_drink","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/rare/superskay.png"},{"id":"rare_lord_skay","name":"Lord Skay","name_he":"לורד סקאיי","rarity":"rare","roles":["Attacker"],"max_level":15,"hp":1327,"attack":88,"attack_speed":1.16,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"dynamite","quantity":3},{"power_id":"lucky_clover","quantity":1},{"power_id":"lightning_bolt","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/rare/lord_skay.png"},{"id":"rare_skayboy","name":"Skayboy","name_he":"סקאייבוי","rarity":"rare","roles":["Assassin"],"max_level":15,"hp":1353,"attack":93,"attack_speed":1.28,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"lucky_clover","quantity":1},{"power_id":"hourglass","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/rare/skayboy.png"},{"id":"rare_skaynaldo","name":"Skaynaldo","name_he":"סקאיינלדו","rarity":"rare","roles":["Support"],"max_level":15,"hp":1466,"attack":59,"attack_speed":1.05,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"cake","quantity":2},{"power_id":"phoenix_feather","quantity":3},{"power_id":"shield","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/rare/skaynaldo.png"},{"id":"rare_skaymurai","name":"Skaymurai","name_he":"סקאיימוראי","rarity":"rare","roles":["Bruiser"],"max_level":15,"hp":1594,"attack":73,"attack_speed":0.99,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"vampire_fang","quantity":3},{"power_id":"shield","quantity":2},{"power_id":"bread","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/rare/skaymurai.png"},{"id":"rare_professor_skay_phd","name":"Professor Skay PhD","name_he":"פרופ' סקאיי","rarity":"rare","roles":["Defender"],"max_level":15,"hp":1746,"attack":54,"attack_speed":0.84,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"magnet","quantity":2},{"power_id":"phoenix_feather","quantity":3},{"power_id":"shield","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/rare/professor_skay_phd.png"},{"id":"rare_bumble_skay","name":"Bumble-Skay","name_he":"סקאיי דבורה","rarity":"rare","roles":["Defender"],"max_level":17,"hp":1773,"attack":55,"attack_speed":0.85,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"magnet","quantity":1},{"power_id":"phoenix_feather","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/rare/bumble_skay.png"},{"id":"rare_pharaoh_skay","name":"Pharaoh Skay","name_he":"פרעה סקאיי","rarity":"rare","roles":["Defender"],"max_level":15,"hp":1772,"attack":54,"attack_speed":0.92,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"bread","quantity":2},{"power_id":"magnet","quantity":1},{"power_id":"phoenix_feather","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/rare/pharaoh_skay.png"},{"id":"rare_picasskay","name":"Picasskay","name_he":"פיקאסקאיי","rarity":"rare","roles":["Defender"],"max_level":17,"hp":1864,"attack":54,"attack_speed":0.89,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"phoenix_feather","quantity":1},{"power_id":"bread","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/rare/picasskay.png"},{"id":"rare_skayking","name":"Skayking","name_he":"סקאייקינג","rarity":"rare","roles":["Defender"],"max_level":15,"hp":1771,"attack":52,"attack_speed":0.91,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"bread","quantity":2},{"power_id":"magnet","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/rare/skayking.png"},{"id":"rare_pillow_paws_skay","name":"Pillow-Paws Skay","name_he":"סקאיי כריות","rarity":"rare","roles":["Defender"],"max_level":15,"hp":1756,"attack":51,"attack_speed":0.84,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"mirror_shard","quantity":2},{"power_id":"magnet","quantity":3},{"power_id":"bread","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/rare/pillow_paws_skay.png"},{"id":"rare_iceskay","name":"Iceskay","name_he":"אייסקאיי","rarity":"rare","roles":["Controller"],"max_level":18,"hp":1426,"attack":78,"attack_speed":1.04,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"hourglass","quantity":3},{"power_id":"smoke_bomb","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/rare/iceskay.png"},{"id":"rare_scuba_skay","name":"Scuba Skay","name_he":"סקאיי צוללן","rarity":"rare","roles":["Controller"],"max_level":18,"hp":1505,"attack":74,"attack_speed":1.09,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"hourglass","quantity":3},{"power_id":"ice","quantity":3},{"power_id":"anchor","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/rare/scuba_skay.png"},{"id":"rare_santa_skay","name":"Santa Skay","name_he":"סנטה סקאיי","rarity":"rare","roles":["Support"],"max_level":15,"hp":1360,"attack":56,"attack_speed":1.07,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"beer","quantity":3},{"power_id":"cake","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/rare/santa_skay.png"},{"id":"rare_builder_skay","name":"Builder Skay","name_he":"סקאיי בנאי","rarity":"rare","roles":["Defender"],"max_level":16,"hp":1719,"attack":50,"attack_speed":0.87,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"magnet","quantity":1},{"power_id":"bread","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/rare/builder_skay.png"},{"id":"rare_skaylerina","name":"Skaylerina","name_he":"סקאיילרינה","rarity":"rare","roles":["Bruiser"],"max_level":15,"hp":1622,"attack":71,"attack_speed":0.95,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"bread","quantity":1},{"power_id":"vampire_fang","quantity":3}],"legend_ability_id":null,"framed_file":"assets/cards/rare/skaylerina.png"},{"id":"rare_dj_skay","name":"DJ Skay","name_he":"דיג'יי סקאיי","rarity":"rare","roles":["Support"],"max_level":18,"hp":1400,"attack":58,"attack_speed":1.05,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"bread","quantity":2},{"power_id":"phoenix_feather","quantity":1},{"power_id":"cake","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/rare/dj_skay.png"},{"id":"rare_skaymail","name":"Skaymail","name_he":"סקאיי דוור","rarity":"rare","roles":["Bruiser"],"max_level":15,"hp":1507,"attack":69,"attack_speed":1.0,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"dynamite","quantity":3},{"power_id":"energy_drink","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/rare/skaymail.png"},{"id":"rare_skaysaurus","name":"Skaysaurus","name_he":"סקאייזאורוס","rarity":"rare","roles":["Bruiser"],"max_level":20,"hp":1526,"attack":70,"attack_speed":0.93,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"shield","quantity":3},{"power_id":"dynamite","quantity":2},{"power_id":"bread","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/rare/skaysaurus.png"},{"id":"rare_skay_federer","name":"Skay Federer","name_he":"סקאיי פדרר","rarity":"rare","roles":["Bruiser"],"max_level":20,"hp":1589,"attack":70,"attack_speed":1.03,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"energy_drink","quantity":1},{"power_id":"dynamite","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/rare/skay_federer.png"},{"id":"rare_guard_skay","name":"Guard Skay","name_he":"סקאיי משמר","rarity":"rare","roles":["Defender"],"max_level":18,"hp":1709,"attack":50,"attack_speed":0.9,"scaling":{"hp_per_level":85,"attack_per_level":4.6},"powers":[{"power_id":"phoenix_feather","quantity":3},{"power_id":"bread","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/rare/guard_skay.png"},{"id":"normal_blep_skay","name":"Blep Skay","name_he":"בלפ סקאיי","rarity":"normal","roles":["Bruiser"],"max_level":10,"hp":1260,"attack":62,"attack_speed":0.98,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"energy_drink","quantity":2},{"power_id":"shield","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/blep_skay.png"},{"id":"normal_skay_potter","name":"Skay Potter","name_he":"סקאיי פוטר","rarity":"normal","roles":["Defender"],"max_level":10,"hp":1519,"attack":43,"attack_speed":0.9,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"mirror_shard","quantity":2},{"power_id":"shield","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skay_potter.png"},{"id":"normal_comfy_skay","name":"Comfy Skay","name_he":"סקאיי קפוצ'ון","rarity":"normal","roles":["Defender"],"max_level":12,"hp":1478,"attack":44,"attack_speed":0.9,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"bread","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/comfy_skay.png"},{"id":"normal_sleepy_skay","name":"Sleepy Skay","name_he":"סקאיי ישנוני","rarity":"normal","roles":["Controller"],"max_level":10,"hp":1242,"attack":61,"attack_speed":1.11,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"venom_vial","quantity":1},{"power_id":"smoke_bomb","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/sleepy_skay.png"},{"id":"normal_skaybozo","name":"Skaybozo","name_he":"סקאייבוזו","rarity":"normal","roles":["Defender"],"max_level":11,"hp":1477,"attack":45,"attack_speed":0.88,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"phoenix_feather","quantity":2},{"power_id":"shield","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skaybozo.png"},{"id":"normal_skayngel","name":"Skayngel","name_he":"סקאיי מלאך","rarity":"normal","roles":["Support"],"max_level":10,"hp":1193,"attack":48,"attack_speed":1.0,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"bread","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skayngel.png"},{"id":"normal_lil_skayvil","name":"Lil Skayvil","name_he":"סקאיי שדון","rarity":"normal","roles":["Attacker"],"max_level":10,"hp":1092,"attack":76,"attack_speed":1.13,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"lucky_clover","quantity":2},{"power_id":"vampire_fang","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/lil_skayvil.png"},{"id":"normal_skaycorn","name":"Skaycorn","name_he":"סקאיי חד-קרן","rarity":"normal","roles":["Bruiser"],"max_level":11,"hp":1353,"attack":59,"attack_speed":0.95,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"dynamite","quantity":2},{"power_id":"bread","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skaycorn.png"},{"id":"normal_skayador","name":"Skayador","name_he":"סקאיי מטאדור","rarity":"normal","roles":["Bruiser"],"max_level":12,"hp":1266,"attack":59,"attack_speed":0.95,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"energy_drink","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skayador.png"},{"id":"normal_sailor_skay","name":"Sailor Skay","name_he":"סקאיי מלח","rarity":"normal","roles":["Controller"],"max_level":13,"hp":1213,"attack":65,"attack_speed":1.11,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"hourglass","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/sailor_skay.png"},{"id":"normal_skay_tyson","name":"Skay Tyson","name_he":"סקאיי טייסון","rarity":"normal","roles":["Attacker"],"max_level":11,"hp":1088,"attack":71,"attack_speed":1.13,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"lucky_clover","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skay_tyson.png"},{"id":"normal_skaystein","name":"Skaystein","name_he":"סקאיינשטיין","rarity":"normal","roles":["Controller"],"max_level":12,"hp":1277,"attack":61,"attack_speed":1.08,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"anchor","quantity":1},{"power_id":"smoke_bomb","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skaystein.png"},{"id":"normal_ref_skay","name":"Ref Skay","name_he":"השופט סקאיי","rarity":"normal","roles":["Controller"],"max_level":10,"hp":1226,"attack":62,"attack_speed":1.06,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"smoke_bomb","quantity":2},{"power_id":"venom_vial","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/ref_skay.png"},{"id":"normal_skaymummy","name":"Skaymummy","name_he":"סקאיי מומיה","rarity":"normal","roles":["Defender"],"max_level":15,"hp":1504,"attack":45,"attack_speed":0.91,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"bread","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skaymummy.png"},{"id":"normal_count_skaycula","name":"Count Skaycula","name_he":"הרוזן סקאייקולה","rarity":"normal","roles":["Attacker"],"max_level":10,"hp":1177,"attack":71,"attack_speed":1.08,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"energy_drink","quantity":2},{"power_id":"vampire_fang","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/count_skaycula.png"},{"id":"normal_lucky_skay","name":"Lucky Skay","name_he":"סקאיי בר-מזל","rarity":"normal","roles":["Support"],"max_level":15,"hp":1222,"attack":47,"attack_speed":1.06,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"cake","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/lucky_skay.png"},{"id":"normal_skay_bryant","name":"Skay Bryant","name_he":"סקאיי בריאנט","rarity":"normal","roles":["Bruiser"],"max_level":10,"hp":1319,"attack":56,"attack_speed":0.99,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"dynamite","quantity":2},{"power_id":"bread","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skay_bryant.png"},{"id":"normal_bariskay","name":"Bariskay","name_he":"בריסטה סקאיי","rarity":"normal","roles":["Support"],"max_level":11,"hp":1249,"attack":49,"attack_speed":1.01,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"bread","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/bariskay.png"},{"id":"normal_disco_skay","name":"Disco Skay","name_he":"דיסקו סקאיי","rarity":"normal","roles":["Assassin"],"max_level":12,"hp":1145,"attack":76,"attack_speed":1.28,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"lightning_bolt","quantity":2},{"power_id":"smoke_bomb","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/disco_skay.png"},{"id":"normal_skaynda","name":"Skaynda","name_he":"סקאיינדה","rarity":"normal","roles":["Bruiser"],"max_level":12,"hp":1336,"attack":59,"attack_speed":0.94,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"vampire_fang","quantity":1},{"power_id":"shield","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skaynda.png"},{"id":"normal_gamer_skay","name":"Gamer Skay","name_he":"גיימר סקאיי","rarity":"normal","roles":["Defender"],"max_level":10,"hp":1508,"attack":46,"attack_speed":0.86,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"mirror_shard","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/gamer_skay.png"},{"id":"normal_puppy_eyes_skay","name":"Puppy-Eyes Skay","name_he":"סקאיי עיני-גור","rarity":"normal","roles":["Bruiser"],"max_level":13,"hp":1267,"attack":62,"attack_speed":1.03,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"bread","quantity":1},{"power_id":"dynamite","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/puppy_eyes_skay.png"},{"id":"normal_beekeeper_skay","name":"Beekeeper Skay","name_he":"סקאיי כוורן","rarity":"normal","roles":["Bruiser"],"max_level":13,"hp":1349,"attack":57,"attack_speed":0.99,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"energy_drink","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/beekeeper_skay.png"},{"id":"normal_baywatch_skay","name":"Baywatch Skay","name_he":"סקאיי מציל","rarity":"normal","roles":["Bruiser"],"max_level":10,"hp":1267,"attack":62,"attack_speed":1.01,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"vampire_fang","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/baywatch_skay.png"},{"id":"normal_skayachi","name":"Skayachi","name_he":"סקאייאצ'י","rarity":"normal","roles":["Attacker"],"max_level":10,"hp":1083,"attack":76,"attack_speed":1.15,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"dynamite","quantity":1},{"power_id":"lightning_bolt","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skayachi.png"},{"id":"normal_skayelf","name":"Skayelf","name_he":"סקאיי אלף","rarity":"normal","roles":["Attacker"],"max_level":13,"hp":1119,"attack":75,"attack_speed":1.16,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"vampire_fang","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skayelf.png"},{"id":"normal_gondolier_skay","name":"Gondolier Skay","name_he":"סקאיי גונדולייר","rarity":"normal","roles":["Support"],"max_level":13,"hp":1154,"attack":49,"attack_speed":1.06,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"cake","quantity":2},{"power_id":"phoenix_feather","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/gondolier_skay.png"},{"id":"normal_skayster","name":"Skayster","name_he":"סקאיי ליצן","rarity":"normal","roles":["Controller"],"max_level":10,"hp":1272,"attack":63,"attack_speed":1.05,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"venom_vial","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skayster.png"},{"id":"normal_bandana_skay","name":"Bandana Skay","name_he":"סקאיי בנדנה","rarity":"normal","roles":["Support"],"max_level":15,"hp":1169,"attack":49,"attack_speed":0.99,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"shield","quantity":2},{"power_id":"bread","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/bandana_skay.png"},{"id":"normal_lumber_skay","name":"Lumber-Skay","name_he":"סקאיי חוטב","rarity":"normal","roles":["Bruiser"],"max_level":10,"hp":1374,"attack":57,"attack_speed":0.94,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"energy_drink","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/lumber_skay.png"},{"id":"normal_skay_ruth","name":"Skay Ruth","name_he":"סקאיי בייסבול","rarity":"normal","roles":["Defender"],"max_level":12,"hp":1551,"attack":46,"attack_speed":0.91,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"shield","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skay_ruth.png"},{"id":"normal_scareskay","name":"Scareskay","name_he":"דחליל סקאיי","rarity":"normal","roles":["Support"],"max_level":13,"hp":1234,"attack":48,"attack_speed":1.09,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"beer","quantity":1},{"power_id":"phoenix_feather","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/scareskay.png"},{"id":"normal_dapper_skay","name":"Dapper Skay","name_he":"סקאיי מהודר","rarity":"normal","roles":["Assassin"],"max_level":15,"hp":1164,"attack":78,"attack_speed":1.29,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"lightning_bolt","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/dapper_skay.png"},{"id":"normal_safari_skay","name":"Safari Skay","name_he":"סקאיי ספארי","rarity":"normal","roles":["Attacker"],"max_level":10,"hp":1178,"attack":77,"attack_speed":1.11,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"dynamite","quantity":2},{"power_id":"vampire_fang","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/safari_skay.png"},{"id":"normal_robin_skay","name":"Robin Skay","name_he":"רובין סקאיי","rarity":"normal","roles":["Attacker"],"max_level":10,"hp":1162,"attack":71,"attack_speed":1.11,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"lightning_bolt","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/robin_skay.png"},{"id":"normal_puffer_skay","name":"Puffer Skay","name_he":"סקאיי מעיל-פוך","rarity":"normal","roles":["Support"],"max_level":13,"hp":1235,"attack":49,"attack_speed":1.02,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"beer","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/puffer_skay.png"},{"id":"normal_skaybit","name":"Skaybit","name_he":"סקאיי צפרדע","rarity":"normal","roles":["Assassin"],"max_level":11,"hp":1165,"attack":77,"attack_speed":1.3,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"smoke_bomb","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skaybit.png"},{"id":"normal_skayshark","name":"Skayshark","name_he":"סקאיי כריש","rarity":"normal","roles":["Attacker"],"max_level":10,"hp":1084,"attack":73,"attack_speed":1.08,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"vampire_fang","quantity":1},{"power_id":"dynamite","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skayshark.png"},{"id":"normal_synthskay","name":"Synthskay","name_he":"סינת'סקאיי","rarity":"normal","roles":["Attacker"],"max_level":15,"hp":1101,"attack":71,"attack_speed":1.16,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"vampire_fang","quantity":2},{"power_id":"lucky_clover","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/synthskay.png"},{"id":"normal_clayskay","name":"Clayskay","name_he":"קלייסקאיי","rarity":"normal","roles":["Controller"],"max_level":13,"hp":1212,"attack":62,"attack_speed":1.07,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"anchor","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/clayskay.png"},{"id":"normal_8_bit_skay","name":"8-Bit Skay","name_he":"סקאיי 8-ביט","rarity":"normal","roles":["Attacker"],"max_level":10,"hp":1180,"attack":71,"attack_speed":1.1,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"energy_drink","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/8_bit_skay.png"},{"id":"normal_daisy_skay","name":"Daisy Skay","name_he":"סקאיי חיננית","rarity":"normal","roles":["Support"],"max_level":12,"hp":1190,"attack":49,"attack_speed":1.02,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"bread","quantity":1},{"power_id":"cake","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/daisy_skay.png"},{"id":"normal_teddy_nap_skay","name":"Teddy-Nap Skay","name_he":"סקאיי דובי","rarity":"normal","roles":["Controller"],"max_level":10,"hp":1255,"attack":61,"attack_speed":1.12,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"ice","quantity":1},{"power_id":"anchor","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/teddy_nap_skay.png"},{"id":"normal_lady_skay","name":"Lady-Skay","name_he":"סקאיי פרת-משה","rarity":"normal","roles":["Assassin"],"max_level":13,"hp":1091,"attack":81,"attack_speed":1.26,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"venom_vial","quantity":1},{"power_id":"hourglass","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/lady_skay.png"},{"id":"normal_skaybear","name":"Skaybear","name_he":"סקאיי דובון","rarity":"normal","roles":["Assassin"],"max_level":10,"hp":1108,"attack":76,"attack_speed":1.3,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"smoke_bomb","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skaybear.png"},{"id":"normal_jockey_skay","name":"Jockey Skay","name_he":"סקאיי ג'וקי","rarity":"normal","roles":["Controller"],"max_level":13,"hp":1258,"attack":64,"attack_speed":1.09,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"ice","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/jockey_skay.png"},{"id":"normal_hiker_skay","name":"Hiker Skay","name_he":"סקאיי מטייל","rarity":"normal","roles":["Controller"],"max_level":10,"hp":1297,"attack":64,"attack_speed":1.07,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"anchor","quantity":1},{"power_id":"ice","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/hiker_skay.png"},{"id":"normal_skayco","name":"Skayco","name_he":"סקאיי טאקו","rarity":"normal","roles":["Attacker"],"max_level":13,"hp":1132,"attack":72,"attack_speed":1.11,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"lucky_clover","quantity":1},{"power_id":"lightning_bolt","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skayco.png"},{"id":"normal_hot_skay","name":"Hot-Skay","name_he":"סקאיי נקניקייה","rarity":"normal","roles":["Controller"],"max_level":11,"hp":1243,"attack":60,"attack_speed":1.11,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"hourglass","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/hot_skay.png"},{"id":"normal_bana_skay","name":"Bana-Skay","name_he":"בנה-סקאיי","rarity":"normal","roles":["Assassin"],"max_level":11,"hp":1098,"attack":78,"attack_speed":1.26,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"lucky_clover","quantity":1},{"power_id":"venom_vial","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/bana_skay.png"},{"id":"normal_strawskay","name":"Strawskay","name_he":"תות-סקאיי","rarity":"normal","roles":["Attacker"],"max_level":13,"hp":1147,"attack":73,"attack_speed":1.15,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"energy_drink","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/strawskay.png"},{"id":"normal_skaytle","name":"Skaytle","name_he":"סקאיי צב","rarity":"normal","roles":["Defender"],"max_level":10,"hp":1590,"attack":47,"attack_speed":0.84,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"phoenix_feather","quantity":2},{"power_id":"mirror_shard","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skaytle.png"},{"id":"normal_pea_skay","name":"Pea-Skay","name_he":"סקאיי טווס","rarity":"normal","roles":["Defender"],"max_level":10,"hp":1489,"attack":46,"attack_speed":0.89,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"bread","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/pea_skay.png"},{"id":"normal_skay_schumacher","name":"Skay Schumacher","name_he":"סקאיי שומאכר","rarity":"normal","roles":["Attacker"],"max_level":10,"hp":1093,"attack":76,"attack_speed":1.12,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"dynamite","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skay_schumacher.png"},{"id":"normal_commando_skay","name":"Commando Skay","name_he":"קומנדו סקאיי","rarity":"normal","roles":["Bruiser"],"max_level":11,"hp":1259,"attack":60,"attack_speed":0.95,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"shield","quantity":2},{"power_id":"energy_drink","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/commando_skay.png"},{"id":"normal_koalaskay","name":"Koalaskay","name_he":"קואלה-סקאיי","rarity":"normal","roles":["Assassin"],"max_level":10,"hp":1115,"attack":77,"attack_speed":1.24,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"lightning_bolt","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/koalaskay.png"},{"id":"normal_knit_skay","name":"Knit-Skay","name_he":"סקאיי סוודר","rarity":"normal","roles":["Attacker"],"max_level":13,"hp":1083,"attack":74,"attack_speed":1.08,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"vampire_fang","quantity":2},{"power_id":"energy_drink","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/knit_skay.png"},{"id":"normal_rainskay","name":"Rainskay","name_he":"סקאיי גשם","rarity":"normal","roles":["Attacker"],"max_level":13,"hp":1143,"attack":73,"attack_speed":1.1,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"lightning_bolt","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/rainskay.png"},{"id":"normal_spa_skay","name":"Spa Skay","name_he":"סקאיי ספא","rarity":"normal","roles":["Support"],"max_level":12,"hp":1147,"attack":48,"attack_speed":1.07,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"cake","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/spa_skay.png"},{"id":"normal_nigiri_skay","name":"Nigiri Skay","name_he":"ניגירי סקאיי","rarity":"normal","roles":["Assassin"],"max_level":15,"hp":1095,"attack":80,"attack_speed":1.25,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"lucky_clover","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/nigiri_skay.png"},{"id":"normal_melon_skay","name":"Melon Skay","name_he":"אבטיח-סקאיי","rarity":"normal","roles":["Assassin"],"max_level":13,"hp":1123,"attack":77,"attack_speed":1.29,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"hourglass","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/melon_skay.png"},{"id":"normal_bronze_skay","name":"Bronze Skay","name_he":"סקאיי ברונזה","rarity":"normal","roles":["Defender"],"max_level":10,"hp":1484,"attack":43,"attack_speed":0.93,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"magnet","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/bronze_skay.png"},{"id":"normal_aquarelle_skay","name":"Aquarelle Skay","name_he":"סקאיי אקוורל","rarity":"normal","roles":["Assassin"],"max_level":10,"hp":1105,"attack":77,"attack_speed":1.29,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"hourglass","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/aquarelle_skay.png"},{"id":"normal_upside_down_skay","name":"Upside-Down Skay","name_he":"סקאיי הפוך","rarity":"normal","roles":["Assassin"],"max_level":12,"hp":1163,"attack":77,"attack_speed":1.25,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"lightning_bolt","quantity":1},{"power_id":"hourglass","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/upside_down_skay.png"},{"id":"normal_groovy_skay","name":"Groovy Skay","name_he":"גרובי סקאיי","rarity":"normal","roles":["Defender"],"max_level":10,"hp":1533,"attack":43,"attack_speed":0.87,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"mirror_shard","quantity":1},{"power_id":"bread","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/groovy_skay.png"},{"id":"normal_skaydolph","name":"Skaydolph","name_he":"סקאיידולף","rarity":"normal","roles":["Attacker"],"max_level":10,"hp":1176,"attack":78,"attack_speed":1.08,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"vampire_fang","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skaydolph.png"},{"id":"normal_skaybunny","name":"Skaybunny","name_he":"סקאיי ארנבון","rarity":"normal","roles":["Defender"],"max_level":12,"hp":1490,"attack":44,"attack_speed":0.92,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"bread","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skaybunny.png"},{"id":"normal_foxy_skay","name":"Foxy Skay","name_he":"שועל-סקאיי","rarity":"normal","roles":["Support"],"max_level":13,"hp":1183,"attack":50,"attack_speed":1.0,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"phoenix_feather","quantity":1},{"power_id":"beer","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/foxy_skay.png"},{"id":"normal_pineskay","name":"Pineskay","name_he":"אננס-סקאיי","rarity":"normal","roles":["Support"],"max_level":10,"hp":1178,"attack":47,"attack_speed":1.03,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"shield","quantity":1},{"power_id":"phoenix_feather","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/pineskay.png"},{"id":"normal_avocaskay","name":"Avocaskay","name_he":"אבוקדו-סקאיי","rarity":"normal","roles":["Bruiser"],"max_level":12,"hp":1339,"attack":61,"attack_speed":0.98,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"vampire_fang","quantity":2},{"power_id":"bread","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/avocaskay.png"},{"id":"normal_pumpskay","name":"Pumpskay","name_he":"דלעת-סקאיי","rarity":"normal","roles":["Bruiser"],"max_level":10,"hp":1356,"attack":62,"attack_speed":0.99,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"dynamite","quantity":2},{"power_id":"vampire_fang","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/pumpskay.png"},{"id":"normal_skayboo","name":"Skayboo","name_he":"סקאיי רוח","rarity":"normal","roles":["Controller"],"max_level":15,"hp":1250,"attack":61,"attack_speed":1.07,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"venom_vial","quantity":2},{"power_id":"anchor","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skayboo.png"},{"id":"normal_denim_skay","name":"Denim Skay","name_he":"ג'ינס-סקאיי","rarity":"normal","roles":["Support"],"max_level":13,"hp":1163,"attack":50,"attack_speed":1.0,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"beer","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/denim_skay.png"},{"id":"normal_boss_skay","name":"Boss Skay","name_he":"בוס סקאיי","rarity":"normal","roles":["Support"],"max_level":10,"hp":1170,"attack":50,"attack_speed":1.01,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"shield","quantity":1},{"power_id":"beer","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/boss_skay.png"},{"id":"normal_nurse_skay","name":"Nurse Skay","name_he":"סקאיי אחות","rarity":"normal","roles":["Support"],"max_level":10,"hp":1181,"attack":51,"attack_speed":1.08,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"bread","quantity":1},{"power_id":"phoenix_feather","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/nurse_skay.png"},{"id":"normal_super_skayio","name":"Super Skayio","name_he":"סופר סקאייו","rarity":"normal","roles":["Bruiser"],"max_level":15,"hp":1358,"attack":60,"attack_speed":1.03,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"dynamite","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/super_skayio.png"},{"id":"normal_mcskay","name":"McSkay","name_he":"מק'סקאיי","rarity":"normal","roles":["Support"],"max_level":11,"hp":1209,"attack":51,"attack_speed":1.08,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"shield","quantity":2},{"power_id":"cake","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/mcskay.png"},{"id":"normal_skaytoberfest","name":"Skaytoberfest","name_he":"סקאייברפסט","rarity":"normal","roles":["Bruiser"],"max_level":15,"hp":1254,"attack":61,"attack_speed":0.94,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"energy_drink","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skaytoberfest.png"},{"id":"normal_skay_caesar","name":"Skay Caesar","name_he":"סקאיי קיסר","rarity":"normal","roles":["Controller"],"max_level":11,"hp":1281,"attack":61,"attack_speed":1.04,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"ice","quantity":1},{"power_id":"anchor","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/skay_caesar.png"},{"id":"normal_marble_skay","name":"Marble Skay","name_he":"סקאיי שיש","rarity":"normal","roles":["Defender"],"max_level":11,"hp":1513,"attack":45,"attack_speed":0.92,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"magnet","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/marble_skay.png"},{"id":"normal_moo_skay","name":"Moo-Skay","name_he":"מו-סקאיי","rarity":"normal","roles":["Support"],"max_level":11,"hp":1210,"attack":52,"attack_speed":1.03,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"shield","quantity":2},{"power_id":"cake","quantity":2}],"legend_ability_id":null,"framed_file":"assets/cards/normal/moo_skay.png"},{"id":"normal_sketch_skay","name":"Sketch-Skay","name_he":"סקאיי סקיצה","rarity":"normal","roles":["Attacker"],"max_level":15,"hp":1182,"attack":71,"attack_speed":1.16,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"dynamite","quantity":2},{"power_id":"lucky_clover","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/sketch_skay.png"},{"id":"normal_galaxskay","name":"Galaxskay","name_he":"גלקסקאיי","rarity":"normal","roles":["Assassin"],"max_level":10,"hp":1117,"attack":81,"attack_speed":1.28,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"smoke_bomb","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/galaxskay.png"},{"id":"normal_sunskay","name":"Sunskay","name_he":"סקאיי חמנייה","rarity":"normal","roles":["Bruiser"],"max_level":10,"hp":1269,"attack":59,"attack_speed":0.97,"scaling":{"hp_per_level":75,"attack_per_level":4.0},"powers":[{"power_id":"shield","quantity":1},{"power_id":"energy_drink","quantity":1}],"legend_ability_id":null,"framed_file":"assets/cards/normal/sunskay.png"}],"powers":{"shield":{"id":"shield","name":"Aegis Shield","name_he":"מגן אגיס","desc":"Blocks a dynamic amount of incoming damage from hitting this character every few turns.","desc_he":"מעניק מגן הסופג נזק נכנס כל כמה תורות.","icon":"power_icons/shield.svg","card_effect_video":"power_cards_effect/shield.mp4","animation_effect_video":"power_animation_effect/shield.mp4"},"bread":{"id":"bread","name":"Hearty Bread","name_he":"לחם מחזק","desc":"Restores a dynamic amount of HP to this character every few turns.","desc_he":"מרפא חיים לעצמו כל כמה תורות.","icon":"power_icons/bread.svg","card_effect_video":"power_cards_effect/bread.mp4","animation_effect_video":"power_animation_effect/bread.mp4"},"energy_drink":{"id":"energy_drink","name":"Turbo Energy Drink","name_he":"משקה אנרגיה","desc":"Boosts this character's attack power by a dynamic amount every few turns.","desc_he":"מגביר את עוצמת ההתקפה של עצמו כל כמה תורות.","icon":"power_icons/energy_drink.svg","card_effect_video":"power_cards_effect/energy_drink.mp4","animation_effect_video":"power_animation_effect/energy_drink.mp4"},"cake":{"id":"cake","name":"Celebration Cake","name_he":"עוגת חגיגה","desc":"Restores a small dynamic amount of HP to all allied characters every few turns.","desc_he":"מרפא את כל חברי הקבוצה כל כמה תורות.","icon":"power_icons/cake.svg","card_effect_video":"power_cards_effect/cake.mp4","animation_effect_video":"power_animation_effect/cake.mp4"},"beer":{"id":"beer","name":"Tavern Brew","name_he":"שיכר טברנה","desc":"Increases all allied characters' attack by a small dynamic amount every few turns.","desc_he":"מגביר את ההתקפה של כל חברי הקבוצה כל כמה תורות.","icon":"power_icons/beer.svg","card_effect_video":"power_cards_effect/beer.mp4","animation_effect_video":"power_animation_effect/beer.mp4"},"ice":{"id":"ice","name":"Frostbite Ice","name_he":"קרח מקפיא","desc":"Freezes a random enemy every dynamic number of turns for 1 turn: frozen targets cannot attack, trigger powers, or receive HP/attack buffs from teammates.","desc_he":"מקפיא אויב אקראי לתור אחד (לא תוקף ולא מפעיל כוחות).","icon":"power_icons/ice.svg","card_effect_video":"power_cards_effect/ice.mp4","animation_effect_video":"power_animation_effect/ice.mp4"},"dynamite":{"id":"dynamite","name":"Boom Dynamite","name_he":"דינמיט","desc":"Detonates every dynamic number of turns, dealing a dynamic amount of damage to all enemies.","desc_he":"מתפוצץ ופוגע בכל האויבים בו-זמנית.","icon":"power_icons/dynamite.svg","card_effect_video":"power_cards_effect/dynamite.mp4","animation_effect_video":"power_animation_effect/dynamite.mp4"},"venom_vial":{"id":"venom_vial","name":"Venom Vial","name_he":"בקבוקון ארס","desc":"Poisons a random enemy every few turns, dealing dynamic damage over 2 turns and reducing their healing received by 35%.","desc_he":"מרעיל אויב ל-2 תורות ומפחית לו ריפוי ב-35%.","icon":"power_icons/venom_vial.svg","card_effect_video":"power_cards_effect/venom_vial.mp4","animation_effect_video":"power_animation_effect/venom_vial.mp4"},"lightning_bolt":{"id":"lightning_bolt","name":"Storm Lightning","name_he":"ברק סופה","desc":"Strikes the highest-attack enemy every few turns for dynamic burst damage that pierces 50% of shields.","desc_he":"מכה באויב עם ההתקפה הגבוהה ביותר וחודר 50% מגן.","icon":"power_icons/lightning_bolt.svg","card_effect_video":"power_cards_effect/lightning_bolt.mp4","animation_effect_video":"power_animation_effect/lightning_bolt.mp4"},"magnet":{"id":"magnet","name":"Iron Magnet","name_he":"מגנט ברזל","desc":"Pulls all enemy single-target attacks onto this character for 1 turn every few turns while reducing incoming damage.","desc_he":"מושך את כל ההתקפות אליו לתור אחד ומפחית נזק.","icon":"power_icons/magnet.svg","card_effect_video":"power_cards_effect/magnet.mp4","animation_effect_video":"power_animation_effect/magnet.mp4"},"mirror_shard":{"id":"mirror_shard","name":"Reflective Mirror","name_he":"רסיס מראה","desc":"Surrounds the character with reflective shards every few turns, bouncing a dynamic percentage of damage back to attackers.","desc_he":"מחזיר חלק מהנזק הנכנס חזרה לתוקף.","icon":"power_icons/mirror_shard.svg","card_effect_video":"power_cards_effect/mirror_shard.mp4","animation_effect_video":"power_animation_effect/mirror_shard.mp4"},"hourglass":{"id":"hourglass","name":"Chrono Hourglass","name_he":"שעון חול","desc":"Accelerates this character's attack speed dynamically every few turns, letting them strike faster.","desc_he":"מאיץ את מהירות התקיפה של עצמו.","icon":"power_icons/hourglass.svg","card_effect_video":"power_cards_effect/hourglass.mp4","animation_effect_video":"power_animation_effect/hourglass.mp4"},"vampire_fang":{"id":"vampire_fang","name":"Crimson Fang","name_he":"ניב ערפד","desc":"Passive & periodic surge that heals this character for a dynamic percentage of damage dealt by their attacks.","desc_he":"שואב חיים בכל התקפה באחוזים מהנזק שנגרם.","icon":"power_icons/vampire_fang.svg","card_effect_video":"power_cards_effect/vampire_fang.mp4","animation_effect_video":"power_animation_effect/vampire_fang.mp4"},"smoke_bomb":{"id":"smoke_bomb","name":"Shadow Smoke Bomb","name_he":"פצצת עשן","desc":"Deploys a smoke screen every few turns, granting a dynamic chance to dodge incoming attacks completely.","desc_he":"מעניק סיכוי להתחמק מהתקפות אויב.","icon":"power_icons/smoke_bomb.svg","card_effect_video":"power_cards_effect/smoke_bomb.mp4","animation_effect_video":"power_animation_effect/smoke_bomb.mp4"},"phoenix_feather":{"id":"phoenix_feather","name":"Phoenix Feather","name_he":"נוצת עוף החול","desc":"Once per battle, prevents fatal damage and revives this character with a dynamic percentage of their max HP.","desc_he":"פעם אחת בקרב: מחייה את הקלף לאחר מוות.","icon":"power_icons/phoenix_feather.svg","card_effect_video":"power_cards_effect/phoenix_feather.mp4","animation_effect_video":"power_animation_effect/phoenix_feather.mp4"},"anchor":{"id":"anchor","name":"Abyssal Anchor","name_he":"עוגן מעמקים","desc":"Drops a heavy anchor on a random enemy every few turns, slowing their attack speed dynamically for 2 turns.","desc_he":"מאט את מהירות התקיפה של אויב אקראי ל-2 תורות.","icon":"power_icons/anchor.svg","card_effect_video":"power_cards_effect/anchor.mp4","animation_effect_video":"power_animation_effect/anchor.mp4"},"lucky_clover":{"id":"lucky_clover","name":"Four-Leaf Clover","name_he":"תלתן מזל","desc":"Grants a dynamic critical hit chance for 2 turns every few turns, dealing 1.75x damage on critical strikes.","desc_he":"מעלה סיכוי לפגיעה קריטית פי 1.75 ל-2 תורות.","icon":"power_icons/lucky_clover.svg","card_effect_video":"power_cards_effect/lucky_clover.mp4","animation_effect_video":"power_animation_effect/lucky_clover.mp4"}},"legends":{"legend_skyline_tempest":{"id":"legend_skyline_tempest","name":"Skyline Tempest","name_he":"סופת קו הרקיע","desc":"Summons high-altitude gale winds every 4 turns, dealing massive wind damage to all enemies and boosting all allies' attack speed by 25% for 2 turns.","desc_he":"יכולת אגדית: נזק רוח לכל האויבים + האצה של 25% לכל הקבוצה.","icon":"power_icons/legend_skyline_tempest.svg","card_effect_video":"power_cards_effect/legend_skyline_tempest.mp4","animation_effect_video":"power_animation_effect/legend_skyline_tempest.mp4"},"legend_prism_refraction":{"id":"legend_prism_refraction","name":"Prismatic Refraction","name_he":"שבירת פריזמה","desc":"Erects a crystalline prism barrier every 4 turns, granting a massive shield to self and reflecting 40% of all incoming damage as radiant beams.","desc_he":"יכולת אגדית: מגן ענק של 30% חיים + החזרת 40% נזק.","icon":"power_icons/legend_prism_refraction.svg","card_effect_video":"power_cards_effect/legend_prism_refraction.mp4","animation_effect_video":"power_animation_effect/legend_prism_refraction.mp4"},"legend_cosmic_belly_zen":{"id":"legend_cosmic_belly_zen","name":"Cosmic Belly Zen","name_he":"זן קוסמי","desc":"Enters zero-gravity relaxation every 4 turns, cleansing debuffs, healing 22% max HP, and soothing one random enemy into skipping their next attack.","desc_he":"יכולת אגדית: מנקה השפעות שליליות, מרפא 22% ומרגיע אויב.","icon":"power_icons/legend_cosmic_belly_zen.svg","card_effect_video":"power_cards_effect/legend_cosmic_belly_zen.mp4","animation_effect_video":"power_animation_effect/legend_cosmic_belly_zen.mp4"},"legend_royal_decree":{"id":"legend_royal_decree","name":"Royal Decree","name_he":"צו מלכותי","desc":"Issues a sovereign command every 4 turns, inspiring all allies with +22% attack and a golden shield equal to 12% of their max HP.","desc_he":"יכולת אגדית: מעניק +22% התקפה ומגן זהב לכל חברי הקבוצה.","icon":"power_icons/legend_royal_decree.svg","card_effect_video":"power_cards_effect/legend_royal_decree.mp4","animation_effect_video":"power_animation_effect/legend_royal_decree.mp4"},"legend_neon_phantom_rush":{"id":"legend_neon_phantom_rush","name":"Neon Phantom Rush","name_he":"הסתערות פנטום","desc":"Dashes through enemy lines every 3 turns, striking the lowest-HP enemy twice for 75% attack each with guaranteed criticals.","desc_he":"יכולת אגדית: תוקף פעמיים בקריט מובטח את האויב החלש ביותר.","icon":"power_icons/legend_neon_phantom_rush.svg","card_effect_video":"power_cards_effect/legend_neon_phantom_rush.mp4","animation_effect_video":"power_animation_effect/legend_neon_phantom_rush.mp4"},"legend_dragonfire_oath":{"id":"legend_dragonfire_oath","name":"Dragonfire Oath","name_he":"שבועת אש דרקון","desc":"Unleashes sacred dragonfire every 4 turns, scorching all enemies for heavy burn damage over 2 turns while fortifying self with +30% armor.","desc_he":"יכולת אגדית: שורף את כל האויבים ל-2 תורות + 30% שריון עצמי.","icon":"power_icons/legend_dragonfire_oath.svg","card_effect_video":"power_cards_effect/legend_dragonfire_oath.mp4","animation_effect_video":"power_animation_effect/legend_dragonfire_oath.mp4"},"legend_plushie_fortress":{"id":"legend_plushie_fortress","name":"Plushie Fortress","name_he":"מבצר קטיפה","desc":"Wraps the entire team in enchanted plush armor every 4 turns, absorbing 20% of damage for 2 turns and healing the most injured ally for 20% max HP.","desc_he":"יכולת אגדית: מפחית 20% נזק לכל הקבוצה ומרפא את הפצוע ביותר.","icon":"power_icons/legend_plushie_fortress.svg","card_effect_video":"power_cards_effect/legend_plushie_fortress.mp4","animation_effect_video":"power_animation_effect/legend_plushie_fortress.mp4"},"legend_emerald_overgrowth":{"id":"legend_emerald_overgrowth","name":"Emerald Overgrowth","name_he":"צמיחת אמרלד","desc":"Awakens ancient forest roots every 4 turns, entangling 2 random enemies (slowing them by 35%) and blooming healing pollen for all allies.","desc_he":"יכולת אגדית: מאט 2 אויבים ב-35% ומרפא את כל הקבוצה.","icon":"power_icons/legend_emerald_overgrowth.svg","card_effect_video":"power_cards_effect/legend_emerald_overgrowth.mp4","animation_effect_video":"power_animation_effect/legend_emerald_overgrowth.mp4"}}};
+const REMOVED_EVENT_CARDS = new Set(['cosmic_frost_santa_skay', 'legend_reindeer_knight_skay', 'mythical_elf_helper_skay']);
 const ARCHIVED_EVENT_CARDS = [
-  {"id":"ho_ho_ho_skayleigh","name":"Skayleigh","name_he":"סקאיזחלת","rarity":"ho_ho_ho","permanent":true,"_eventId":"christmas_2026","_permanentEventCard":true,"roles":["Attacker","Support","Controller"],"max_level":30,"hp":2950,"attack":148,"attack_speed":1.24,"scaling":{"hp_per_level":145,"attack_per_level":7.5},"powers":[{"power_id":"ice","quantity":5},{"power_id":"cake","quantity":5},{"power_id":"dynamite","quantity":5},{"power_id":"phoenix_feather","quantity":4},{"power_id":"lucky_clover","quantity":4}],"legend_ability_id":"ho_sleigh_miracle","framed_file":"cards/skayleigh.jpg"},
-  {"id":"cosmic_frost_santa_skay","name":"Frost Santa Skay","name_he":"סנטה סקאיי הכפור","rarity":"cosmic","permanent":true,"_eventId":"christmas_2026","_permanentEventCard":true,"roles":["Controller","Support"],"max_level":30,"hp":2650,"attack":132,"attack_speed":1.14,"scaling":{"hp_per_level":132,"attack_per_level":6.8},"powers":[{"power_id":"ice","quantity":5},{"power_id":"cake","quantity":4},{"power_id":"shield","quantity":5},{"power_id":"phoenix_feather","quantity":3}],"legend_ability_id":"legend_royal_decree","framed_file":"cards/frost_santa_skay.jpg"},
-  {"id":"legend_reindeer_knight_skay","name":"Reindeer Knight Skay","name_he":"אביר האיילים סקאיי","rarity":"legend","permanent":true,"_eventId":"christmas_2026","_permanentEventCard":true,"roles":["Bruiser","Defender"],"max_level":28,"hp":2380,"attack":108,"attack_speed":1.08,"scaling":{"hp_per_level":118,"attack_per_level":6.2},"powers":[{"power_id":"shield","quantity":5},{"power_id":"vampire_fang","quantity":4},{"power_id":"lightning_bolt","quantity":4},{"power_id":"mirror_shard","quantity":4}],"legend_ability_id":"legend_dragonfire_oath","framed_file":"cards/reindeer_knight_skay.jpg"},
-  {"id":"mythical_elf_helper_skay","name":"Elf Helper Skay","name_he":"אלף המתנות סקאיי","rarity":"mythical","permanent":true,"_eventId":"christmas_2026","_permanentEventCard":true,"roles":["Support","Attacker"],"max_level":22,"hp":1920,"attack":98,"attack_speed":1.15,"scaling":{"hp_per_level":105,"attack_per_level":5.6},"powers":[{"power_id":"cake","quantity":4},{"power_id":"beer","quantity":4},{"power_id":"lucky_clover","quantity":3},{"power_id":"smoke_bomb","quantity":3}],"legend_ability_id":null,"framed_file":"cards/elf_helper_skay.jpg"}
+  {"id":"ho_ho_ho_skayleigh","name":"Skayleigh","name_he":"סקאיזחלת","rarity":"ho_ho_ho","permanent":true,"_eventId":"christmas_2026","_permanentEventCard":true,"roles":["Attacker","Support","Controller"],"max_level":30,"hp":2950,"attack":148,"attack_speed":1.24,"scaling":{"hp_per_level":145,"attack_per_level":7.5},"powers":[{"power_id":"ice","quantity":5},{"power_id":"cake","quantity":5},{"power_id":"dynamite","quantity":5},{"power_id":"phoenix_feather","quantity":4},{"power_id":"lucky_clover","quantity":4}],"legend_ability_id":"ho_sleigh_miracle","framed_file":"cards/skayleigh.jpg"}
 ];
 GAME_DATA.legends.ho_sleigh_miracle = GAME_DATA.legends.ho_sleigh_miracle || {
   id: 'ho_sleigh_miracle', name: 'Skayleigh Sleigh & Gingerbread', name_he: 'מזחלת הפלא ועוגיות ג\'ינג\'ר',
@@ -2680,7 +2559,19 @@ function getDeckEntriesFromState(st = state) {
     return null;
   }).filter(Boolean);
 }
+function stripRemovedEventCards() {
+  if (!state || !Array.isArray(state.cardInstances)) return;
+  const before = state.cardInstances.length;
+  state.cardInstances = state.cardInstances.filter(inst => !REMOVED_EVENT_CARDS.has(inst.id));
+  if (state.owned) {
+    for (const rid of REMOVED_EVENT_CARDS) delete state.owned[rid];
+  }
+  if (state.cardInstances.length !== before && typeof syncOwnedFromInstances === 'function') {
+    syncOwnedFromInstances();
+  }
+}
 function sanitizeDeck() {
+  stripRemovedEventCards();
   const seenChars = new Set();
   const clean = [];
   for (const key of (state.deck || [])) {
@@ -2888,12 +2779,12 @@ function renderCardVisualHtml(c, cls = '', priority = 1) {
   const cached = CardImgLoader.getPrimaryUrl(c.framed_file);
   const isCachedReady = AssetEngine.resolvedUrlCache?.has(c.framed_file)
     || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(c.framed_file));
-  const initialSrc = (isCachedReady || !location.protocol.startsWith('http')) ? cached : '';
+  const initialSrc = cached;
   const rCol = RARITY_COLOR[c.rarity] || '#64748b';
   const name = escapeHtml(cardDisplayName(c));
   const fpAttr = escapeAttr(c.framed_file);
   return `
-    <img class="card-img ${cls} ${isCachedReady ? 'loaded' : ''}" ${initialSrc ? `src="${escapeAttr(initialSrc)}"` : ''} data-framed-path="${fpAttr}" data-priority="${priority}" ${isCachedReady ? 'data-no-climb="1"' : ''} alt="${name}" loading="eager" decoding="async" onload="handleCardImgLoad(this, '${fpAttr}')" onerror="handleCardImgError(this, '${fpAttr}')">
+    <img class="card-img ${cls} ${isCachedReady ? 'loaded' : ''}" src="${escapeAttr(initialSrc)}" data-framed-path="${fpAttr}" data-priority="${priority}" ${isCachedReady ? 'data-no-climb="1"' : ''} alt="${name}" loading="eager" decoding="async" onload="handleCardImgLoad(this, '${fpAttr}')" onerror="handleCardImgError(this, '${fpAttr}')">
     <div class="card-fallback ${isCachedReady ? '' : 'shimmer'}" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #142236 88%);">
       <svg viewBox="0 0 64 64" style="width:32px;height:32px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));flex-shrink:0;">
         <circle cx="32" cy="32" r="28" fill="${rCol}22" stroke="${rCol}" stroke-width="2.5"/>
@@ -2917,9 +2808,10 @@ function cardInnerHTML(card, stats, opts = {}) {
   const fpAttr = escapeAttr(card.framed_file);
   const isCachedReady = AssetEngine.resolvedUrlCache?.has(card.framed_file)
     || (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(card.framed_file));
-  const initialSrc = (isCachedReady || !location.protocol.startsWith('http')) ? CardImgLoader.getPrimaryUrl(card.framed_file) : '';
+  const initialSrc = CardImgLoader.getPrimaryUrl(card.framed_file);
+  const loadMode = (prio <= 1 || isCachedReady || opts.eager) ? 'eager' : 'lazy';
   return `
-    <img class="card-img ${isCachedReady ? 'loaded' : ''}" ${initialSrc ? `src="${escapeAttr(initialSrc)}"` : ''} data-framed-path="${fpAttr}" data-priority="${prio}" ${isCachedReady ? 'data-no-climb="1"' : ''} alt="${name}" loading="eager" decoding="async" onload="handleCardImgLoad(this, '${fpAttr}')" onerror="handleCardImgError(this, '${fpAttr}')">
+    <img class="card-img ${isCachedReady ? 'loaded' : ''}" src="${escapeAttr(initialSrc)}" data-framed-path="${fpAttr}" data-priority="${prio}" ${isCachedReady ? 'data-no-climb="1"' : ''} alt="${name}" loading="${loadMode}" decoding="async" onload="handleCardImgLoad(this, '${fpAttr}')" onerror="handleCardImgError(this, '${fpAttr}')">
     <div class="card-fallback ${isCachedReady ? '' : 'shimmer'}" style="border-color:${rCol};background:radial-gradient(circle at 50% 30%, ${rCol}66, #142236 88%);">
       <svg viewBox="0 0 64 64" style="width:32px;height:32px;color:${rCol};filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));flex-shrink:0;">
         <circle cx="32" cy="32" r="28" fill="${rCol}22" stroke="${rCol}" stroke-width="2.5"/>
@@ -3115,21 +3007,30 @@ function renderCollection() {
   const grid = document.getElementById('collection-grid');
   grid.innerHTML = '';
   const q = searchQuery.trim().toLowerCase();
-  const list = (state.cardInstances || [])
+  const ownedList = (state.cardInstances || [])
     .map(inst => ({ inst, c: CARDS_BY_ID[inst.id] }))
     .filter(x => x.c)
     .filter(x => currentFilter === 'all' || x.c.rarity === currentFilter)
     .filter(x => !q || x.c.name.toLowerCase().includes(q) || (x.c.name_he || '').toLowerCase().includes(q))
-    .sort((a, b) => (RARITY_ORDER[b.c.rarity] - RARITY_ORDER[a.c.rarity]) || (b.inst.level - a.inst.level) || a.c.id.localeCompare(b.c.id));
+    .sort((a, b) => ((RARITY_ORDER[b.c.rarity] || 0) - (RARITY_ORDER[a.c.rarity] || 0)) || (b.inst.level - a.inst.level) || a.c.id.localeCompare(b.c.id));
 
-  list.forEach(({ inst, c }, idx) => {
+  const ownedIdSet = new Set((state.cardInstances || []).map(x => x.id));
+  const unownedList = (GAME_DATA.cards || [])
+    .filter(c => !ownedIdSet.has(c.id))
+    .filter(c => currentFilter === 'all' || c.rarity === currentFilter)
+    .filter(c => !q || c.name.toLowerCase().includes(q) || (c.name_he || '').toLowerCase().includes(q))
+    .sort((a, b) => ((RARITY_ORDER[b.rarity] || 0) - (RARITY_ORDER[a.rarity] || 0)) || a.id.localeCompare(b.id));
+
+  let renderIdx = 0;
+  ownedList.forEach(({ inst, c }) => {
     const st = getCardStats(c, inst.level);
     const inDeck = state.deck.includes(inst.uid);
     const sameLvlCount = (state.cardInstances || []).filter(x => x.id === c.id && x.level === inst.level).length;
     const fuseReady = sameLvlCount >= 2 && inst.level < (c.max_level || 30);
     const card = document.createElement('div');
     card.className = `skay-card ${inDeck ? 'selected' : ''}`; card.dataset.rarity = c.rarity;
-    card.innerHTML = cardInnerHTML(c, st, { inDeck, fuseReady, instUid: inst.uid, showInfo: true, eager: idx < 24 });
+    card.innerHTML = cardInnerHTML(c, st, { inDeck, fuseReady, instUid: inst.uid, showInfo: true, eager: renderIdx < 24 });
+    renderIdx++;
     const infoBtn = card.querySelector('.oc-info-btn');
     if (infoBtn) infoBtn.onclick = (ev) => { ev.stopPropagation(); showCardInspector(c, inst); };
     const fuseBtn = card.querySelector('.oc-fuse-ready');
@@ -3147,6 +3048,20 @@ function renderCollection() {
     card.dataset.instUid = inst.uid;
     grid.appendChild(card);
   });
+
+  unownedList.forEach(c => {
+    const st = getCardStats(c, 1);
+    const card = document.createElement('div');
+    card.className = 'skay-card unowned-card'; card.dataset.rarity = c.rarity;
+    card.innerHTML = cardInnerHTML(c, st, { showInfo: true, eager: renderIdx < 24 })
+      + `<span class="oc-unowned-tag">${state.lang === 'en' ? 'Unowned' : 'לא בבעלות'}</span>`;
+    renderIdx++;
+    const infoBtn = card.querySelector('.oc-info-btn');
+    if (infoBtn) infoBtn.onclick = (ev) => { ev.stopPropagation(); showCardInspector(c, null); };
+    card.onclick = () => showCardInspector(c, null);
+    grid.appendChild(card);
+  });
+
   CardImgLoader.scan(grid);
 }
 
@@ -3219,7 +3134,7 @@ function showCardInspector(c, own, onCloseCb) {
   if (isCollectionInst && (state.cardInstances || []).length > 5) {
     const sacCoins = getCardSacrificeCoins(c, own.level || 1);
     actions.push({
-      text: state.lang === 'en' ? `Sacrifice (+${sacCoins})` : `הקרב למטבעות (+${sacCoins})`,
+      html: `${state.lang === 'en' ? 'Sacrifice' : 'הקרב'} ${sacCoins.toLocaleString()} ${coinImgHtml('ico-sm')}`,
       danger: true,
       keepOpen: true,
       onClick: () => {
@@ -3948,7 +3863,7 @@ function showDialog(title, bodyHtml, actions) {
   (actions || []).forEach(a => {
     const b = document.createElement('button');
     b.className = `btn ${a.primary ? 'btn-play' : ''} ${a.danger ? 'btn-danger' : ''}`;
-    b.textContent = a.text;
+    if (a.html) b.innerHTML = a.html; else b.textContent = a.text;
     b.onclick = () => {
       if (!a.keepOpen) modal.classList.remove('open');
       if (a.onClick) a.onClick();
@@ -5042,8 +4957,20 @@ const EventSystem = {
   musicHomeOnly: true,
   innerHtmlMap: new Map(),
 
-  isEventActiveNow(ev) {
+  getPausedEvents() {
+    try { return new Set(JSON.parse(localStorage.getItem('skay_admin_paused_events') || '[]')); } catch (e) { return new Set(); }
+  },
+  isEventPaused(evId) {
+    return this.getPausedEvents().has(evId);
+  },
+  setEventPaused(evId, paused) {
+    const s = this.getPausedEvents();
+    if (paused) s.add(evId); else s.delete(evId);
+    try { localStorage.setItem('skay_admin_paused_events', JSON.stringify([...s])); } catch (e) {}
+  },
+  isEventActiveNow(ev, respectPause = true) {
     if (!ev || ev.enabled === false) return false;
+    if (respectPause && this.isEventPaused(ev.id)) return false;
     const now = new Date();
     const nowMs = now.getTime();
     if (ev.startAt && Date.parse(ev.startAt) > nowMs) return false;
@@ -5237,7 +5164,10 @@ const EventSystem = {
     const jsonFile = zip.file('event.json') || zip.file(/event\.json$/i)[0];
     if (!jsonFile) return null;
     const ev = safeJsonParse(await jsonFile.async('string'));
-    if (!ev || (!ignoreSchedule && !this.isEventActiveNow(ev))) return null;
+    if (!ev) return null;
+    this.knownEvents = this.knownEvents || new Map();
+    this.knownEvents.set(ev.id, { id: ev.id, title_he: ev.title_he || ev.id, startAt: ev.startAt, endAt: ev.endAt, inWindow: this.isEventActiveNow(ev, false) });
+    if (!ignoreSchedule && !this.isEventActiveNow(ev, true)) return null;
     for (const [entryName, entry] of Object.entries(zip.files)) {
       if (entry.dir || /event\.json$/i.test(entryName)) continue;
       const blob = await entry.async('blob');
@@ -6112,13 +6042,131 @@ async function selectAdminUser(uid) {
   };
 }
 
+function renderAdminEventsTab() {
+  const list = document.getElementById('admin-events-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const known = EventSystem.knownEvents ? [...EventSystem.knownEvents.values()] : [];
+  if (!known.length) {
+    list.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">לא נמצאו איבנטים ידועים. העלה קובץ .event או רענן.</div>';
+    return;
+  }
+  known.forEach(ev => {
+    const paused = EventSystem.isEventPaused(ev.id);
+    const activeNow = EventSystem.events.some(x => x.id === ev.id);
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(15,23,42,0.75);border:1.5px solid #334155;';
+    row.innerHTML = `
+      <div>
+        <div style="font-size:13px;font-weight:900;color:#fde047;">${escapeHtml(ev.title_he)} <span style="font-size:10px;color:#94a3b8;">(${escapeHtml(ev.id)})</span></div>
+        <div style="font-size:10.5px;color:#bae6fd;">סטטוס: <strong>${paused ? 'מושבת ידנית ע״י מנהל' : (activeNow ? 'פעיל כרגע' : (ev.inWindow ? 'כבוי' : 'מחוץ לתאריך'))}</strong></div>
+      </div>
+      <button class="btn ${paused ? 'btn-play' : 'btn-danger'}">${paused ? 'המשך / הפעל איבנט' : 'כבה / השהה איבנט'}</button>
+    `;
+    row.querySelector('button').onclick = async () => {
+      EventSystem.setEventPaused(ev.id, !paused);
+      await EventSystem.load(true);
+      renderAdminEventsTab();
+      showToast(!paused ? `האיבנט "${ev.title_he}" הושבת!` : `האיבנט "${ev.title_he}" הופעל מחדש!`);
+    };
+    list.appendChild(row);
+  });
+}
+document.getElementById('admin-ev-upload-btn')?.addEventListener('click', () => document.getElementById('event-file-input')?.click());
+document.getElementById('admin-ev-refresh-btn')?.addEventListener('click', async () => { await (async function runSplashBoot() {
+  const splash = document.getElementById('app-splash');
+  const fill = document.getElementById('splash-fill');
+  const statusEl = document.getElementById('splash-status');
+  const titleEl = document.getElementById('splash-title');
+  const subEl = document.getElementById('splash-sub');
+  const setProg = (pct, msg) => {
+    if (fill) fill.style.width = pct + '%';
+    if (statusEl && msg) statusEl.textContent = msg;
+  };
+  const preloadAsset = (url) => new Promise(res => {
+    if (!url) { res(); return; }
+    const im = new Image();
+    const t = setTimeout(res, 2200);
+    im.onload = im.onerror = () => { clearTimeout(t); res(); };
+    im.src = url;
+  });
+
+  setProg(22, 'בודק אירועים עונתיים...');
+  try {
+    await Promise.race([EventSystem.load(true), new Promise(r => setTimeout(r, 4000))]);
+  } catch (e) {}
+
+  if (EventSystem.events && EventSystem.events.length > 0) {
+    const ev = EventSystem.events[0];
+    if (titleEl) titleEl.textContent = ev.title_he || 'SKAY: THE GAME';
+    if (subEl) subEl.textContent = ev.desc_he || 'אירוע מיוחד פעיל!';
+    const spBgRel = ev.overrides?.splashBg || ev.overrides?.homeBg;
+    if (spBgRel && splash) {
+      const bgUrl = EventSystem.resolveAsset(ev, spBgRel);
+      if (bgUrl) splash.style.backgroundImage = `url("${bgUrl}")`;
+    }
+    if (ev.music) {
+      EventSystem.setupMusic(ev);
+      if (EventSystem.musicAudio && !EventSystem.musicMuted) {
+        EventSystem.musicAudio.play().catch(() => {
+          const unlock = () => {
+            if (EventSystem.musicAudio && !EventSystem.musicMuted) EventSystem.musicAudio.play().catch(()=>{});
+          };
+          window.addEventListener('pointerdown', unlock, { once: true, passive: true });
+          window.addEventListener('keydown', unlock, { once: true });
+        });
+      }
+    }
+  }
+
+  setProg(58, 'טוען אייקונים ותפריט...');
+  const coreUrls = [
+    AssetEngine.resolve('assets/coin.png'),
+    AssetEngine.resolve('assets/icon.png'),
+    AssetEngine.resolve('assets/splash_bg.jpg'),
+    ...['deck','levels','friends','shop','arena','events'].map(k => {
+      const ev = EventSystem.events?.[0];
+      if (ev?.overrides?.menuImages?.[k]) return EventSystem.resolveAsset(ev, ev.overrides.menuImages[k]);
+      return AssetEngine.resolve(`assets/menu/${k}.png`);
+    })
+  ];
+  await Promise.all(coreUrls.map(preloadAsset));
+
+  setProg(88, 'מכין את הדק שלך...');
+  const deckCards = (typeof getDeckEntriesFromState === 'function')
+    ? getDeckEntriesFromState().map(e => CARDS_BY_ID[e.id]?.framed_file).filter(Boolean)
+    : [];
+  await Promise.all(deckCards.map(fp => preloadAsset(CardImgLoader.getPrimaryUrl(fp))));
+
+  setProg(100, 'מוכן!');
+  setTimeout(() => {
+    if (splash) {
+      splash.classList.add('hidden');
+      setTimeout(() => { splash.style.display = 'none'; }, 420);
+    }
+    CardImgLoader.prefetchOwnedCards();
+  }, 180);
+})(); renderAdminEventsTab(); });
+document.getElementById('admin-tab-events')?.addEventListener('click', () => {
+  document.getElementById('admin-tab-events').classList.add('active');
+  document.getElementById('admin-tab-users')?.classList.remove('active');
+  document.getElementById('admin-tab-logs')?.classList.remove('active');
+  document.getElementById('admin-events-wrap').style.display = 'flex';
+  document.getElementById('admin-users-wrap').style.display = 'none';
+  document.getElementById('admin-logs-wrap').style.display = 'none';
+  renderAdminEventsTab();
+});
 document.getElementById('admin-tab-users').addEventListener('click', () => {
+  document.getElementById('admin-tab-events')?.classList.remove('active');
+  document.getElementById('admin-events-wrap').style.display = 'none';
   document.getElementById('admin-users-wrap').style.display = 'grid';
   document.getElementById('admin-logs-wrap').style.display = 'none';
   document.getElementById('admin-tab-users').classList.add('active');
   document.getElementById('admin-tab-logs').classList.remove('active');
 });
 document.getElementById('admin-tab-logs').addEventListener('click', () => {
+  document.getElementById('admin-tab-events')?.classList.remove('active');
+  document.getElementById('admin-events-wrap').style.display = 'none';
   document.getElementById('admin-users-wrap').style.display = 'none';
   document.getElementById('admin-logs-wrap').style.display = 'flex';
   document.getElementById('admin-tab-logs').classList.add('active');
