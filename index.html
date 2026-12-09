@@ -1588,6 +1588,42 @@ const AssetEngine = {
 };
 
 AssetEngine.resolvedUrlCache = new Map();
+AssetEngine.repoPathMap = new Map();
+AssetEngine.repoBaseMap = new Map();
+AssetEngine.repoIndexed = false;
+AssetEngine.repoIndexPromise = null;
+
+AssetEngine.initRepoIndex = function() {
+  if (this.repoIndexPromise) return this.repoIndexPromise;
+  this.repoIndexPromise = (async () => {
+    try {
+      const host = location.hostname || '';
+      if (!host.endsWith('.github.io')) return;
+      const owner = host.split('.')[0];
+      const parts = (location.pathname || '/').split('/').filter(Boolean);
+      const repo = parts[0] || `${owner}.github.io`;
+      for (const branch of ['main', 'master']) {
+        const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`, { cache: 'default' });
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (!Array.isArray(data.tree)) continue;
+        for (const item of data.tree) {
+          if (item.type !== 'blob' || !item.path) continue;
+          const p = item.path;
+          if (!/\.(png|jpe?g|webp|gif|svg|wav|mp3|ogg|event|json)$/i.test(p)) continue;
+          this.repoPathMap.set(p.toLowerCase(), p);
+          const base = p.split('/').pop().toLowerCase();
+          const stem = base.replace(/\.[^.]+$/, '');
+          if (!this.repoBaseMap.has(base)) this.repoBaseMap.set(base, p);
+          if (!this.repoBaseMap.has(stem)) this.repoBaseMap.set(stem, p);
+        }
+        this.repoIndexed = true;
+        break;
+      }
+    } catch (e) {}
+  })();
+  return this.repoIndexPromise;
+};
 
 const CardImgLoader = {
   bgStarted: false,
@@ -1619,24 +1655,38 @@ const CardImgLoader = {
   getCandidates(framedPath) {
     if (!framedPath) return [];
     const out = [];
+    if (typeof EventSystem !== 'undefined' && EventSystem.globalAssetUrls?.has(framedPath)) {
+      out.push(EventSystem.globalAssetUrls.get(framedPath));
+    }
+    const norm = AssetEngine.normalizeRel(framedPath);
+    const stripped = norm.replace(/^assets\//i, '');
+    const file = norm.split('/').pop().toLowerCase();
+    const stem = file.replace(/\.[^.]+$/, '');
+    if (AssetEngine.repoIndexed) {
+      if (AssetEngine.repoPathMap.has(norm.toLowerCase())) out.push(AssetEngine.repoPathMap.get(norm.toLowerCase()));
+      if (AssetEngine.repoPathMap.has(stripped.toLowerCase())) out.push(AssetEngine.repoPathMap.get(stripped.toLowerCase()));
+      if (AssetEngine.repoBaseMap.has(file)) out.push(AssetEngine.repoBaseMap.get(file));
+      if (AssetEngine.repoBaseMap.has(stem)) out.push(AssetEngine.repoBaseMap.get(stem));
+    }
     const primary = this.getPrimaryUrl(framedPath);
     if (primary) out.push(primary);
-    const norm = AssetEngine.normalizeRel(framedPath);
-    if (AssetEngine.discoveredPrefix === null && !AssetEngine.blobMap.size) {
-      const stripped = norm.replace(/^assets\//i, '');
-      const legacy = stripped.replace(/^cards\//i, 'framed_cards/');
-      if (stripped !== norm) out.push(stripped);
-      if (legacy !== stripped && legacy !== norm) out.push(legacy);
-    }
-    const base = (AssetEngine.discoveredPrefix || '') + norm;
-    if (/\.png$/i.test(base)) {
-      if (this.discoveredExt === '.jpg') out.unshift(base.replace(/\.png$/i, '.jpg'));
-      else out.push(base.replace(/\.png$/i, '.jpg'));
-      if (this.discoveredExt === '.webp') out.unshift(base.replace(/\.png$/i, '.webp'));
-      else out.push(base.replace(/\.png$/i, '.webp'));
-    } else if (/\.jpe?g$/i.test(base)) {
-      out.push(base.replace(/\.jpe?g$/i, '.png'));
-      out.push(base.replace(/\.jpe?g$/i, '.webp'));
+    const baseVariants = [
+      norm,
+      stripped,
+      norm.replace(/assets\/cards\//i, 'assets/framed_cards/'),
+      stripped.replace(/^cards\//i, 'framed_cards/'),
+      'assets/cards/' + file,
+      'cards/' + file
+    ];
+    for (const v of baseVariants) {
+      out.push(v);
+      if (/\.png$/i.test(v)) {
+        out.push(v.replace(/\.png$/i, '.jpg'));
+        out.push(v.replace(/\.png$/i, '.webp'));
+      } else if (/\.jpe?g$/i.test(v)) {
+        out.push(v.replace(/\.jpe?g$/i, '.png'));
+        out.push(v.replace(/\.jpe?g$/i, '.webp'));
+      }
     }
     return [...new Set(out.filter(Boolean))];
   },
@@ -6243,6 +6293,17 @@ async function runSplashBoot() {
     const t = setTimeout(res, ms);
     im.onload = im.onerror = () => { clearTimeout(t); res(); };
     im.src = url;
+  });
+
+  // 0. Index repo paths in background if on GitHub Pages
+  const repoIdxPromise = AssetEngine.initRepoIndex().then(() => {
+    if (AssetEngine.repoIndexed) {
+      const sp = AssetEngine.repoBaseMap.get('splash_bg.jpg') || AssetEngine.repoBaseMap.get('splash_bg');
+      if (sp && splash && (!EventSystem.events || !EventSystem.events.length)) {
+        splash.style.backgroundImage = `url("${sp}")`;
+      }
+      CardImgLoader.prioritizeVisible();
+    }
   });
 
   // 1. Show base splash background immediately while checking events
