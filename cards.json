@@ -1,0 +1,720 @@
+{
+  "legend": [
+    [
+      {
+        "index": 1,
+        "file": "skyline_skay.webp",
+        "name": "Skyline Skay"
+      },
+      {
+        "index": 2,
+        "file": "crystaskay.webp",
+        "name": "Crystaskay"
+      }
+    ],
+    [
+      {
+        "index": 1,
+        "file": "belly_up_skay.webp",
+        "name": "Belly-Up Skay"
+      },
+      {
+        "index": 2,
+        "file": "the_sking.webp",
+        "name": "The Sking"
+      }
+    ],
+    [
+      {
+        "index": 1,
+        "file": "streetwalk_skay.webp",
+        "name": "Streetwalk Skay"
+      },
+      {
+        "index": 2,
+        "file": "sir_skaylot.webp",
+        "name": "Sir Skaylot"
+      }
+    ],
+    [
+      {
+        "index": 1,
+        "file": "cuddle_toy_skay.webp",
+        "name": "Cuddle-Toy Skay"
+      },
+      {
+        "index": 2,
+        "file": "skairy.webp",
+        "name": "Skairy"
+      }
+    ]
+  ],
+  "mythical": [
+    [
+      {
+        "index": 1,
+        "file": "sofa_nap_skay.webp",
+        "name": "Sofa-Nap Skay"
+      },
+      {
+        "index": 2,
+        "file": "astro_skay.webp",
+        "name": "Astro-Skay"
+      },
+      {
+        "index": 3,
+        "file": "chef_skay.webp",
+        "name": "Chef Skay"
+      },
+      {
+        "index": 4,
+        "file": "skay_blossom.webp",
+        "name": "Skay Blossom"
+      },
+      {
+        "index": 5,
+        "file": "steamskay.webp",
+        "name": "Steamskay"
+      }
+    ],
+    [
+      {
+        "index": 1,
+        "file": "rug_lounge_skay.webp",
+        "name": "Rug-Lounge Skay"
+      },
+      {
+        "index": 2,
+        "file": "24k_skay.webp",
+        "name": "24K Skay"
+      },
+      {
+        "index": 3,
+        "file": "fireskay.webp",
+        "name": "Fireskay"
+      },
+      {
+        "index": 4,
+        "file": "captain_skaybeard.webp",
+        "name": "Captain Skaybeard"
+      },
+      {
+        "index": 5,
+        "file": "cyberskay_2077.webp",
+        "name": "Cyberskay 2077"
+      }
+    ]
+  ],
+  "rare": [
+    [
+      {
+        "index": 1,
+        "file": "window_watch_skay.webp",
+        "name": "Window-Watch Skay"
+      },
+      {
+        "index": 2,
+        "file": "farmer_skay.webp",
+        "name": "Farmer Skay"
+      },
+      {
+        "index": 3,
+        "file": "officer_skay.webp",
+        "name": "Officer Skay"
+      },
+      {
+        "index": 4,
+        "file": "skay_aviator.webp",
+        "name": "Skay-Aviator"
+      },
+      {
+        "index": 5,
+        "file": "sherlock_skay.webp",
+        "name": "Sherlock Skay"
+      },
+      {
+        "index": 6,
+        "file": "skaywizard.webp",
+        "name": "Skaywizard"
+      },
+      {
+        "index": 7,
+        "file": "rockskay.webp",
+        "name": "Rockskay"
+      },
+      {
+        "index": 8,
+        "file": "surfer_skay.webp",
+        "name": "Surfer Skay"
+      },
+      {
+        "index": 9,
+        "file": "dr_skay.webp",
+        "name": "Dr. Skay"
+      },
+      {
+        "index": 10,
+        "file": "skay_shinobi.webp",
+        "name": "Skay-Shinobi"
+      },
+      {
+        "index": 11,
+        "file": "snowskay.webp",
+        "name": "Snowskay"
+      }
+    ],
+    [
+      {
+        "index": 1,
+        "file": "good_boy_skay.webp",
+        "name": "Good-Boy Skay"
+      },
+      {
+        "index": 2,
+        "file": "superskay.webp",
+        "name": "Superskay"
+      },
+      {
+        "index": 3,
+        "file": "lord_skay.webp",
+        "name": "Lord Skay"
+      },
+      {
+        "index": 4,
+        "file": "skayboy.webp",
+        "name": "Skayboy"
+      },
+      {
+        "index": 5,
+        "file": "skaynaldo.webp",
+        "name": "Skaynaldo"
+      },
+      {
+        "index": 6,
+        "file": "skaymurai.webp",
+        "name": "Skaymurai"
+      },
+      {
+        "index": 7,
+        "file": "professor_skay_phd.webp",
+        "name": "Professor Skay PhD"
+      },
+      {
+        "index": 8,
+        "file": "bumble_skay.webp",
+        "name": "Bumble-Skay"
+      },
+      {
+        "index": 9,
+        "file": "pharaoh_skay.webp",
+        "name": "Pharaoh Skay"
+      },
+      {
+        "index": 10,
+        "file": "picasskay.webp",
+        "name": "Picasskay"
+      },
+      {
+        "index": 11,
+        "file": "skayking.webp",
+        "name": "Skayking"
+      }
+    ],
+    [
+      {
+        "index": 1,
+        "file": "pillow_paws_skay.webp",
+        "name": "Pillow-Paws Skay"
+      },
+      {
+        "index": 2,
+        "file": "iceskay.webp",
+        "name": "Iceskay"
+      },
+      {
+        "index": 3,
+        "file": "scuba_skay.webp",
+        "name": "Scuba Skay"
+      },
+      {
+        "index": 4,
+        "file": "santa_skay.webp",
+        "name": "Santa Skay"
+      },
+      {
+        "index": 5,
+        "file": "builder_skay.webp",
+        "name": "Builder Skay"
+      },
+      {
+        "index": 6,
+        "file": "skaylerina.webp",
+        "name": "Skaylerina"
+      },
+      {
+        "index": 7,
+        "file": "dj_skay.webp",
+        "name": "DJ Skay"
+      },
+      {
+        "index": 8,
+        "file": "skaymail.webp",
+        "name": "Skaymail"
+      },
+      {
+        "index": 9,
+        "file": "skaysaurus.webp",
+        "name": "Skaysaurus"
+      },
+      {
+        "index": 10,
+        "file": "skay_federer.webp",
+        "name": "Skay Federer"
+      },
+      {
+        "index": 11,
+        "file": "guard_skay.webp",
+        "name": "Guard Skay"
+      }
+    ]
+  ],
+  "normal": [
+    [
+      {
+        "index": 1,
+        "file": "blep_skay.webp",
+        "name": "Blep Skay"
+      },
+      {
+        "index": 2,
+        "file": "skay_potter.webp",
+        "name": "Skay Potter"
+      },
+      {
+        "index": 3,
+        "file": "comfy_skay.webp",
+        "name": "Comfy Skay"
+      },
+      {
+        "index": 4,
+        "file": "sleepy_skay.webp",
+        "name": "Sleepy Skay"
+      },
+      {
+        "index": 5,
+        "file": "skaybozo.webp",
+        "name": "Skaybozo"
+      },
+      {
+        "index": 6,
+        "file": "skayngel.webp",
+        "name": "Skayngel"
+      },
+      {
+        "index": 7,
+        "file": "lil_skayvil.webp",
+        "name": "Lil Skayvil"
+      },
+      {
+        "index": 8,
+        "file": "skaycorn.webp",
+        "name": "Skaycorn"
+      },
+      {
+        "index": 9,
+        "file": "skayador.webp",
+        "name": "Skayador"
+      },
+      {
+        "index": 10,
+        "file": "sailor_skay.webp",
+        "name": "Sailor Skay"
+      },
+      {
+        "index": 11,
+        "file": "skay_tyson.webp",
+        "name": "Skay Tyson"
+      },
+      {
+        "index": 12,
+        "file": "skaystein.webp",
+        "name": "Skaystein"
+      },
+      {
+        "index": 13,
+        "file": "ref_skay.webp",
+        "name": "Ref Skay"
+      },
+      {
+        "index": 14,
+        "file": "skaymummy.webp",
+        "name": "Skaymummy"
+      },
+      {
+        "index": 15,
+        "file": "count_skaycula.webp",
+        "name": "Count Skaycula"
+      },
+      {
+        "index": 16,
+        "file": "lucky_skay.webp",
+        "name": "Lucky Skay"
+      },
+      {
+        "index": 17,
+        "file": "skay_bryant.webp",
+        "name": "Skay Bryant"
+      },
+      {
+        "index": 18,
+        "file": "bariskay.webp",
+        "name": "Bariskay"
+      },
+      {
+        "index": 19,
+        "file": "disco_skay.webp",
+        "name": "Disco Skay"
+      },
+      {
+        "index": 20,
+        "file": "skaynda.webp",
+        "name": "Skaynda"
+      },
+      {
+        "index": 21,
+        "file": "gamer_skay.webp",
+        "name": "Gamer Skay"
+      }
+    ],
+    [
+      {
+        "index": 1,
+        "file": "puppy_eyes_skay.webp",
+        "name": "Puppy-Eyes Skay"
+      },
+      {
+        "index": 2,
+        "file": "beekeeper_skay.webp",
+        "name": "Beekeeper Skay"
+      },
+      {
+        "index": 3,
+        "file": "baywatch_skay.webp",
+        "name": "Baywatch Skay"
+      },
+      {
+        "index": 4,
+        "file": "skayachi.webp",
+        "name": "Skayachi"
+      },
+      {
+        "index": 5,
+        "file": "skayelf.webp",
+        "name": "Skayelf"
+      },
+      {
+        "index": 6,
+        "file": "gondolier_skay.webp",
+        "name": "Gondolier Skay"
+      },
+      {
+        "index": 7,
+        "file": "skayster.webp",
+        "name": "Skayster"
+      },
+      {
+        "index": 8,
+        "file": "bandana_skay.webp",
+        "name": "Bandana Skay"
+      },
+      {
+        "index": 9,
+        "file": "lumber_skay.webp",
+        "name": "Lumber-Skay"
+      },
+      {
+        "index": 10,
+        "file": "skay_ruth.webp",
+        "name": "Skay Ruth"
+      },
+      {
+        "index": 11,
+        "file": "scareskay.webp",
+        "name": "Scareskay"
+      },
+      {
+        "index": 12,
+        "file": "dapper_skay.webp",
+        "name": "Dapper Skay"
+      },
+      {
+        "index": 13,
+        "file": "safari_skay.webp",
+        "name": "Safari Skay"
+      },
+      {
+        "index": 14,
+        "file": "robin_skay.webp",
+        "name": "Robin Skay"
+      },
+      {
+        "index": 15,
+        "file": "puffer_skay.webp",
+        "name": "Puffer Skay"
+      },
+      {
+        "index": 16,
+        "file": "skaybit.webp",
+        "name": "Skaybit"
+      },
+      {
+        "index": 17,
+        "file": "skayshark.webp",
+        "name": "Skayshark"
+      },
+      {
+        "index": 18,
+        "file": "synthskay.webp",
+        "name": "Synthskay"
+      },
+      {
+        "index": 19,
+        "file": "clayskay.webp",
+        "name": "Clayskay"
+      },
+      {
+        "index": 20,
+        "file": "8_bit_skay.webp",
+        "name": "8-Bit Skay"
+      },
+      {
+        "index": 21,
+        "file": "daisy_skay.webp",
+        "name": "Daisy Skay"
+      }
+    ],
+    [
+      {
+        "index": 1,
+        "file": "teddy_nap_skay.webp",
+        "name": "Teddy-Nap Skay"
+      },
+      {
+        "index": 2,
+        "file": "lady_skay.webp",
+        "name": "Lady-Skay"
+      },
+      {
+        "index": 3,
+        "file": "skaybear.webp",
+        "name": "Skaybear"
+      },
+      {
+        "index": 4,
+        "file": "jockey_skay.webp",
+        "name": "Jockey Skay"
+      },
+      {
+        "index": 5,
+        "file": "hiker_skay.webp",
+        "name": "Hiker Skay"
+      },
+      {
+        "index": 6,
+        "file": "skayco.webp",
+        "name": "Skayco"
+      },
+      {
+        "index": 7,
+        "file": "hot_skay.webp",
+        "name": "Hot-Skay"
+      },
+      {
+        "index": 8,
+        "file": "bana_skay.webp",
+        "name": "Bana-Skay"
+      },
+      {
+        "index": 9,
+        "file": "strawskay.webp",
+        "name": "Strawskay"
+      },
+      {
+        "index": 10,
+        "file": "skaytle.webp",
+        "name": "Skaytle"
+      },
+      {
+        "index": 11,
+        "file": "pea_skay.webp",
+        "name": "Pea-Skay"
+      },
+      {
+        "index": 12,
+        "file": "skay_schumacher.webp",
+        "name": "Skay Schumacher"
+      },
+      {
+        "index": 13,
+        "file": "commando_skay.webp",
+        "name": "Commando Skay"
+      },
+      {
+        "index": 14,
+        "file": "koalaskay.webp",
+        "name": "Koalaskay"
+      },
+      {
+        "index": 15,
+        "file": "knit_skay.webp",
+        "name": "Knit-Skay"
+      },
+      {
+        "index": 16,
+        "file": "rainskay.webp",
+        "name": "Rainskay"
+      },
+      {
+        "index": 17,
+        "file": "spa_skay.webp",
+        "name": "Spa Skay"
+      },
+      {
+        "index": 18,
+        "file": "nigiri_skay.webp",
+        "name": "Nigiri Skay"
+      },
+      {
+        "index": 19,
+        "file": "melon_skay.webp",
+        "name": "Melon Skay"
+      },
+      {
+        "index": 20,
+        "file": "bronze_skay.webp",
+        "name": "Bronze Skay"
+      },
+      {
+        "index": 21,
+        "file": "aquarelle_skay.webp",
+        "name": "Aquarelle Skay"
+      }
+    ],
+    [
+      {
+        "index": 1,
+        "file": "upside_down_skay.webp",
+        "name": "Upside-Down Skay"
+      },
+      {
+        "index": 2,
+        "file": "groovy_skay.webp",
+        "name": "Groovy Skay"
+      },
+      {
+        "index": 3,
+        "file": "skaydolph.webp",
+        "name": "Skaydolph"
+      },
+      {
+        "index": 4,
+        "file": "skaybunny.webp",
+        "name": "Skaybunny"
+      },
+      {
+        "index": 5,
+        "file": "foxy_skay.webp",
+        "name": "Foxy Skay"
+      },
+      {
+        "index": 6,
+        "file": "pineskay.webp",
+        "name": "Pineskay"
+      },
+      {
+        "index": 7,
+        "file": "avocaskay.webp",
+        "name": "Avocaskay"
+      },
+      {
+        "index": 8,
+        "file": "pumpskay.webp",
+        "name": "Pumpskay"
+      },
+      {
+        "index": 9,
+        "file": "skayboo.webp",
+        "name": "Skayboo"
+      },
+      {
+        "index": 10,
+        "file": "denim_skay.webp",
+        "name": "Denim Skay"
+      },
+      {
+        "index": 11,
+        "file": "boss_skay.webp",
+        "name": "Boss Skay"
+      },
+      {
+        "index": 12,
+        "file": "nurse_skay.webp",
+        "name": "Nurse Skay"
+      },
+      {
+        "index": 13,
+        "file": "super_skayio.webp",
+        "name": "Super Skayio"
+      },
+      {
+        "index": 14,
+        "file": "mcskay.webp",
+        "name": "McSkay"
+      },
+      {
+        "index": 15,
+        "file": "skaytoberfest.webp",
+        "name": "Skaytoberfest"
+      },
+      {
+        "index": 16,
+        "file": "skay_caesar.webp",
+        "name": "Skay Caesar"
+      },
+      {
+        "index": 17,
+        "file": "marble_skay.webp",
+        "name": "Marble Skay"
+      },
+      {
+        "index": 18,
+        "file": "moo_skay.webp",
+        "name": "Moo-Skay"
+      },
+      {
+        "index": 19,
+        "file": "sketch_skay.webp",
+        "name": "Sketch-Skay"
+      },
+      {
+        "index": 20,
+        "file": "galaxskay.webp",
+        "name": "Galaxskay"
+      },
+      {
+        "index": 21,
+        "file": "sunskay.webp",
+        "name": "Sunskay"
+      }
+    ]
+  ],
+  "special": [
+    [
+      {
+        "index": 1,
+        "file": "loveskay.webp",
+        "name": "Loveskay"
+      }
+    ]
+  ]
+}
