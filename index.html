@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1a120b">
 <title>Skay: The Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
 <link rel="manifest" id="pwa-manifest">
 <script src="https://cdn.jsdelivr.net/npm/appwrite@29.5.0"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -37,27 +40,30 @@
 
   html, body {
     margin: 0; padding: 0; position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden;
-    background: #120b07;
+    background: #132840;
     color: var(--text-cream);
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     touch-action: manipulation;
   }
 
   #app-shell {
-    display: flex; flex-direction: column; width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    position: fixed; inset: 0; width: 100%; height: 100%;
     background:
       radial-gradient(circle at 50% 15%, rgba(147, 197, 253, 0.28) 0%, transparent 55%),
       repeating-conic-gradient(from 0deg at 50% 45%, rgba(255,255,255,0.03) 0deg 10deg, transparent 10deg 20deg),
       linear-gradient(180deg, #4b89c8 0%, #264d78 52%, #132840 100%);
-    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-    overflow: hidden; position: relative;
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    overflow: hidden;
     container-type: size;
   }
 
   @media (orientation: portrait) {
-    :root { --app-w: 100dvh; --app-h: 100vw; }
+    :root { --app-w: var(--vh, 100dvh); --app-h: var(--vw, 100vw); }
     #app-shell {
-      position: fixed; top: 0; left: 0; width: 100dvh; height: 100vw;
+      position: fixed; top: 0; left: 0; right: auto; bottom: auto;
+      width: var(--vh, 100dvh); height: var(--vw, 100vw);
+      padding: env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px) env(safe-area-inset-top, 0px);
       transform: rotate(90deg) translateY(-100%); transform-origin: top left;
     }
   }
@@ -68,12 +74,16 @@
 
   /* ================= TOP HUD ================= */
   .top-hud {
-    height: 42px; min-height: 42px;
+    height: calc(42px + env(safe-area-inset-top, 0px)); min-height: calc(42px + env(safe-area-inset-top, 0px));
+    width: 100%; flex-shrink: 0;
     background: linear-gradient(180deg, #36699c 0%, #1c3a59 100%);
     border-bottom: 2.5px solid #0b131e;
     box-shadow: 0 3px 10px rgba(0,0,0,0.45), inset 0 1.5px 0 rgba(255,255,255,0.28);
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 8px; gap: 6px; z-index: 30;
+    padding: env(safe-area-inset-top, 0px) 8px 0; gap: 6px; z-index: 30;
+  }
+  @media (orientation: portrait) {
+    .top-hud { height: 36px; min-height: 36px; padding: 0 8px; }
   }
   .hud-left { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: none; }
   .hud-left::-webkit-scrollbar { display: none; }
@@ -160,7 +170,7 @@
     .menu-tile { padding: 4px 5px; border-radius: 10px; }
   }
 
-  .view-screen { flex: 1; min-height: 0; display: none; position: relative; overflow: hidden; }
+  .view-screen { flex: 1; width: 100%; min-width: 0; min-height: 0; display: none; position: relative; overflow: hidden; }
   .view-screen.active { display: flex; }
 
   /* ================= HOME HUB ================= */
@@ -904,6 +914,94 @@
   }
   #home-event-bar { display: none; gap: 6px; flex-wrap: wrap; align-items: center; background: rgba(45, 22, 58, 0.85); border: 1.5px solid var(--border-gold); border-radius: 10px; padding: 5px 10px; flex-shrink: 0; }
   #home-event-bar.show { display: flex; }
+
+  /* === COMMERCIAL UI OVERHAUL === */
+  .top-hud {
+    background: linear-gradient(180deg, #254b7a 0%, #132947 65%, #0d1d33 100%);
+    border-bottom: 3px solid #070d17;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.55), inset 0 1.5px 0 rgba(255,255,255,0.28);
+  }
+  .hud-pill, .user-profile-pill {
+    background: linear-gradient(180deg, rgba(16, 30, 52, 0.94), rgba(8, 16, 30, 0.96));
+    border: 1.5px solid rgba(147, 197, 253, 0.35);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px rgba(0,0,0,0.4);
+  }
+  .btn {
+    border: 2px solid #070d17;
+    border-radius: 10px;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.55), inset 0 -2px 0 rgba(0,0,0,0.18), 0 3px 0 #070d17, 0 5px 10px rgba(0,0,0,0.35);
+    text-shadow: 0 1px 0 rgba(255,255,255,0.35);
+    transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease, box-shadow 0.12s ease;
+  }
+  .btn-play, .btn-gold, .btn-purple, .btn-danger {
+    text-shadow: 0 1.5px 1px rgba(0,0,0,0.65);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.38), inset 0 -2px 0 rgba(0,0,0,0.25), 0 3px 0 #070d17, 0 5px 12px rgba(0,0,0,0.45);
+  }
+  .btn:active { transform: translateY(2px) scale(0.97); box-shadow: 0 1px 0 #070d17; }
+  .home-hero, .deck-pane, .collection-pane, .levels-header, .friends-sidebar, .friends-main, .shop-header, .arena-hero, .admin-panel {
+    background: linear-gradient(180deg, rgba(31, 61, 99, 0.94) 0%, rgba(16, 34, 58, 0.97) 100%);
+    border: 2px solid #070d17;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.22), 0 5px 0 #070d17, 0 10px 24px rgba(0,0,0,0.45);
+  }
+  .menu-tile {
+    background: linear-gradient(180deg, #275182 0%, #152e4d 62%, #0e2036 100%);
+    border: 2.5px solid #070d17;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.28), inset 0 -4px 12px rgba(0,0,0,0.35), 0 5px 0 #070d17, 0 10px 22px rgba(0,0,0,0.48);
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, filter 0.18s ease;
+  }
+  .menu-tile::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 42%; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0) 100%);
+    border-radius: inherit;
+  }
+  #tile-deck { background: linear-gradient(180deg, #29558c 0%, #163052 65%, #0e1f38 100%); }
+  #tile-levels { background: linear-gradient(180deg, #6b2d3b 0%, #3d1824 65%, #240d15 100%); }
+  #tile-friends { background: linear-gradient(180deg, #4b3178 0%, #2a1a4a 65%, #180e2e 100%); }
+  #tile-shop { background: linear-gradient(180deg, #1d5e4b 0%, #0f382d 65%, #08211b 100%); }
+  #tile-arena { background: linear-gradient(180deg, #7a4b16 0%, #472a0b 65%, #291705 100%); }
+  #tile-events { background: linear-gradient(180deg, #5c2773 0%, #341445 65%, #1e0a29 100%); }
+  .menu-tile h2 { text-shadow: 0 2px 0 #070d17, 0 4px 10px rgba(0,0,0,0.6); }
+  .tile-badge {
+    background: rgba(7, 13, 23, 0.85);
+    border: 1.5px solid rgba(253, 224, 71, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+  }
+  .level-node, .shop-card, .wheel-panel, .arena-rank-card, .dialog-box, .friend-row {
+    background: linear-gradient(180deg, rgba(29, 56, 92, 0.96) 0%, rgba(14, 30, 52, 0.98) 100%);
+    border: 2px solid #070d17;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.2), 0 4px 0 #070d17, 0 8px 18px rgba(0,0,0,0.45);
+  }
+  .level-node.boss {
+    background: linear-gradient(180deg, #6e2323 0%, #380e0e 100%);
+    border-color: #f97316;
+  }
+  .level-node.current {
+    border-color: #4ade80;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.25), 0 0 18px rgba(74, 222, 128, 0.45), 0 4px 0 #070d17;
+  }
+  .shop-card.legend {
+    background: linear-gradient(180deg, #78420a 0%, #361b04 100%);
+    border-color: #fde047;
+  }
+  .shop-card.ultra {
+    background: linear-gradient(180deg, #521d78 0%, #260b3b 100%);
+    border-color: #c084fc;
+  }
+  .chat-messages, .friend-code-box {
+    background: rgba(8, 16, 28, 0.85);
+    border: 1.5px solid rgba(147, 197, 253, 0.25);
+  }
+  .chat-bubble { background: #1c3657; border: 1px solid rgba(147, 197, 253, 0.28); }
+  .chat-bubble.me { background: #1e5631; border-color: #4ade80; }
+  #view-battle {
+    background:
+      radial-gradient(ellipse at 50% 50%, rgba(45, 110, 92, 0.65) 0%, rgba(15, 42, 48, 0.92) 60%, #091524 100%);
+  }
+  #view-battle::before {
+    content: ''; position: absolute; left: 4%; right: 4%; top: 50%; height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(253, 224, 71, 0.35), transparent);
+    pointer-events: none; z-index: 5;
+  }
 </style>
 <style id="event-dynamic-style"></style>
 </head>
@@ -1590,7 +1688,16 @@ function enterFullscreenLandscape() {
   } catch (e) {}
 }
 let fsAttempted = false;
-window.addEventListener('resize', () => { if (Battle.running) Battle.layoutArena(); });
+function syncViewportSize() {
+  const w = (window.visualViewport && window.visualViewport.width) || document.documentElement.clientWidth || window.innerWidth;
+  const h = (window.visualViewport && window.visualViewport.height) || document.documentElement.clientHeight || window.innerHeight;
+  document.documentElement.style.setProperty('--vw', `${Math.ceil(w)}px`);
+  document.documentElement.style.setProperty('--vh', `${Math.ceil(h)}px`);
+}
+syncViewportSize();
+window.addEventListener('resize', () => { syncViewportSize(); if (Battle.running) Battle.layoutArena(); });
+window.addEventListener('orientationchange', () => { setTimeout(syncViewportSize, 60); setTimeout(syncViewportSize, 260); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewportSize);
 window.addEventListener('pointerdown', () => { if (!fsAttempted) { fsAttempted = true; enterFullscreenLandscape(); } }, { passive: true });
 
 window.addEventListener('error', (ev) => { console.warn('Skay: The Game recovered error:', ev.message); });
@@ -3809,6 +3916,8 @@ function renderLuckyWheel() {
 
   const leg = getDailyLegendCard();
   if (box && leg) {
+    box.style.cursor = 'pointer';
+    box.onclick = () => showCardInspector(leg, { level: 1 });
     box.innerHTML = `
       <div style="width:34px;height:50px;position:relative;border-radius:5px;overflow:hidden;border:1.5px solid #fde047;flex-shrink:0;">
         ${renderCardVisualHtml(leg)}
@@ -4098,7 +4207,11 @@ function openPackModal(kind, serverGranted = null) {
             </div>
           </div>`;
         w.onclick = () => {
-          if (w.classList.contains('flipped') || w.classList.contains('flipping')) return;
+          if (w.classList.contains('flipped')) {
+            showCardInspector(g.card, { level: state.owned[g.card.id]?.level || 1 });
+            return;
+          }
+          if (w.classList.contains('flipping')) return;
           w.classList.add('flipping'); SFX.hit();
           setTimeout(() => { w.classList.remove('flipping'); w.classList.add('flipped'); }, 150);
         };
@@ -5742,6 +5855,11 @@ function renderEvents() {
           <div style="font-size:10.5px;color:var(--text-muted);margin:4px 0;">${escapeHtml(item.desc_he || item.desc || '')}</div>
         </div>
         <button class="btn ${canBuy ? 'btn-gold' : ''}" style="width:100%;" ${canBuy ? '' : 'disabled'}>${cost === 0 ? 'קח מתנה!' : `${svgIco(ev.currencyIcon || 'snowflake', 'ico-sm')} קנה ב-${cost}`}</button>`;
+      const previewCard = card.querySelector('.skay-card');
+      if (previewCard && shopCardObj) {
+        previewCard.style.cursor = 'pointer';
+        previewCard.onclick = (e2) => { e2.stopPropagation(); showCardInspector(shopCardObj, { level: 1 }); };
+      }
       const infoBtn = card.querySelector('.oc-info-btn');
       if (infoBtn && shopCardObj) infoBtn.onclick = (e2) => { e2.stopPropagation(); showCardInspector(shopCardObj, { level: 1 }); };
       card.querySelector('button').onclick = () => {
